@@ -169,6 +169,7 @@ private fun FuelHubRoute(
         }
     }
     LaunchedEffect(sheetOpen) { if (sheetOpen) fuelVm.onSheetOpened() }
+    val pendingUploads by fuelVm.pendingUploads.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
         historyVm.refreshIfStale()
         nearbyVm.refreshIfStale()
@@ -179,7 +180,13 @@ private fun FuelHubRoute(
             more = false
             fuelVm.acknowledgeSubmitted()
             historyVm.refresh(forceNetwork = true)
-            snackbar.showSnackbar("Fillup saved")
+            snackbar.showSnackbar(
+                if (form.submittedOffline) {
+                    "Server unreachable — fillup saved on the phone, it uploads when the server is back"
+                } else {
+                    "Fillup saved"
+                },
+            )
         }
     }
     LaunchedEffect(form.errorMessage) {
@@ -199,6 +206,7 @@ private fun FuelHubRoute(
         onOpenFillup = onOpenFillup,
         onLog = { sheetOpen = true },
         snackbarHostState = snackbar,
+        pendingUploads = pendingUploads,
         nearbyCard = {
             NearbyPricesCard(
                 state = nearby,
@@ -263,6 +271,8 @@ internal fun FuelHubContent(
     onOpenFillup: (String) -> Unit = {},
     onLog: () -> Unit = {},
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
+    /** Fillups saved on the phone while the server was unreachable. */
+    pendingUploads: Int = 0,
     /** The "Nearby prices" card, under range / last fill. Null hides it. */
     nearbyCard: (@Composable () -> Unit)? = null,
 ) {
@@ -372,6 +382,20 @@ internal fun FuelHubContent(
             ) {
                 item(key = "hub-header") {
                     FuelHubHeader(range = ui.range, lastFill = state.data.maxByOrNull { it.fillupDate })
+                }
+                if (pendingUploads > 0) {
+                    item(key = "pending-uploads") {
+                        Text(
+                            if (pendingUploads == 1) {
+                                "1 fillup saved on the phone, waiting for the server"
+                            } else {
+                                "$pendingUploads fillups saved on the phone, waiting for the server"
+                            },
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.tertiary,
+                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                        )
+                    }
                 }
                 if (nearbyCard != null) {
                     item(key = "nearby-prices") { nearbyCard() }
