@@ -117,13 +117,65 @@ class LogBuffer @Inject constructor(
 
     fun snapshotSize(): Int = synchronized(buffer) { buffer.size }
 
+    /** Per-message repeat window: (window start ms, lines kept, lines folded). */
+    private class Repeat(var startMs: Long, var kept: Int, var folded: Int)
+    private val repeats = HashMap<String, Repeat>()
+
+    /**
+     * Fold a message that repeats more than [REPEAT_LIMIT] times a minute
+     * into one "repeated N more times" line when its minute is up.
+     *
+     * During the Nov 26–28 2026 outage the phone logged "mqtt disconnected"
+     * and "http request failed" every few seconds; at that rate the
+     * 1000-line ring was all retries within minutes and the lines that
+     * explained the drive were evicted before the server came back.
+     * Errors are never folded.
+     */
+    private fun admit(level: Level, message: String, nowMs: Long): Pair<List<LogEntry>, Boolean> {
+        val summaries = ArrayList<LogEntry>(0)
+        val it = repeats.entries.iterator()
+        while (it.hasNext()) {
+            val (msg, r) = it.next()
+            if (nowMs - r.startMs < REPEAT_WINDOW_MS) continue
+            if (r.folded > 0) {
+                summaries += LogEntry(
+                    clientTs = Instant.ofEpochMilli(nowMs),
+                    level = Level.INFO,
+                    message = "repeated ${r.folded} more times: $msg",
+                    context = null,
+                )
+            }
+            it.remove()
+        }
+        if (level == Level.ERROR) return summaries to true
+        val r = repeats.getOrPut(message) { Repeat(nowMs, 0, 0) }
+        return if (r.kept < REPEAT_LIMIT) {
+            r.kept++
+            summaries to true
+        } else {
+            r.folded++
+            summaries to false
+        }
+    }
+
     private fun push(level: Level, message: String, context: Map<String, Any?>) {
+        val nowMs = System.currentTimeMillis()
+        val (summaries, keep) = synchronized(buffer) { admit(level, message, nowMs) }
+        summaries.forEach(::addEntry)
+        if (keep) pushEntry(level, message, context)
+    }
+
+    private fun pushEntry(level: Level, message: String, context: Map<String, Any?>) {
         val entry = LogEntry(
             clientTs = Instant.now(),
             level = level,
             message = message,
             context = context.toJsonObjectOrNull(),
         )
+        addEntry(entry)
+    }
+
+    private fun addEntry(entry: LogEntry) {
         synchronized(buffer) {
             if (buffer.size >= capacity) {
                 buffer.removeFirst()
@@ -164,6 +216,8 @@ class LogBuffer @Inject constructor(
     companion object {
         private const val TAG = "LogBuffer"
         const val DEFAULT_CAPACITY = 1_000
+        const val REPEAT_LIMIT = 20
+        const val REPEAT_WINDOW_MS = 60_000L
     }
 }
 
