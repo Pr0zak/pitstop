@@ -128,7 +128,13 @@ fun FuelAddScreen(
     }
     LaunchedEffect(form.submittedId) {
         if (form.submittedId == null) return@LaunchedEffect
-        if (form.editingId != null) onSaved() else snackbarHost.showSnackbar("Fillup saved")
+        if (form.editingId != null) {
+            onSaved()
+        } else {
+            snackbarHost.showSnackbar(
+                if (form.submittedOffline) "Server unreachable — saved on the phone, uploads later" else "Fillup saved",
+            )
+        }
     }
 
     FuelAddContent(

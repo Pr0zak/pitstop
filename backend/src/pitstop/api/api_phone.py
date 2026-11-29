@@ -129,6 +129,29 @@ async def post_fillup_phone(
         # phone bridge doesn't expose that yet.
         is_full = not body.partial
 
+        fillup_ts = body.ts.astimezone(timezone.utc) if body.ts.tzinfo else body.ts
+
+        # Idempotent retry: the phone queues a fillup it could not deliver
+        # (server down, or the response was lost after the insert) and
+        # re-sends the identical payload, same `ts` to the microsecond.
+        # Same vehicle + time + volume + price is the same fillup, so
+        # answer with the existing row instead of inserting a duplicate.
+        existing_id = await conn.fetchval(
+            "SELECT id FROM fillups WHERE vehicle_id = $1 AND fillup_date = $2 "
+            "AND abs(fuel_volume - $3) < 0.001 AND price_total = $4 LIMIT 1",
+            vehicle_id,
+            fillup_ts,
+            fuel_volume,
+            price_total,
+        )
+        if existing_id is not None:
+            log.info(
+                "phone fillup duplicate ignored vehicle_slug=%s id=%s",
+                body.vehicle_slug,
+                existing_id,
+            )
+            return {"id": str(existing_id)}
+
         try:
             new_id = await conn.fetchval(
                 """

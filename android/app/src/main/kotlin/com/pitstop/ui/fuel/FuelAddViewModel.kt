@@ -47,6 +47,9 @@ data class FuelFormState(
     val stationSuggestions: List<String> = emptyList(),
     val submitting: Boolean = false,
     val submittedId: String? = null,
+    /** The last submit could not reach the server and was queued on the
+     *  phone ([com.pitstop.fillup.PendingFillupStore]); it uploads later. */
+    val submittedOffline: Boolean = false,
     /** Server / network failure on submit — the snackbar. Field problems
      *  are NOT here; they are [FuelFormErrors], shown on the field. */
     val errorMessage: String? = null,
@@ -161,6 +164,7 @@ class FuelAddViewModel @Inject constructor(
     private val stateBus: com.pitstop.service.BridgeStateBus,
     private val logBuffer: com.pitstop.log.LogBuffer,
     private val activeVehicle: com.pitstop.data.ActiveVehicle,
+    private val pendingFillups: com.pitstop.fillup.PendingFillupStore,
     @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -173,6 +177,9 @@ class FuelAddViewModel @Inject constructor(
     val form: StateFlow<FuelFormState> = _form.asStateFlow()
 
     private var allHistory: List<HistoricFillup> = emptyList()
+
+    /** Fillups saved on the phone that have not reached the server yet. */
+    val pendingUploads: StateFlow<Int> = pendingFillups.count
 
     /** Unit system at open time. The form's text is in these units; a
      *  toggle mid-entry would silently re-mean the typed numbers, so it is
@@ -603,41 +610,65 @@ class FuelAddViewModel @Inject constructor(
             if (freshGps != null) {
                 _form.value = _form.value.copy(gps = freshGps)
             }
-            try {
-                val response = api.postFillup(request)
-                historyStore.add(
-                    HistoricFillup(
-                        tsMs = System.currentTimeMillis(),
-                        stationName = f.stationName.ifBlank { null },
-                        lat = f.gps?.lat,
-                        lon = f.gps?.lon,
-                    ),
-                )
-                allHistory = historyStore.all()
-                // Reset the form so the user knows the fillup landed and
-                // can immediately enter a new one. Preserve metadata that
-                // would still apply to the next entry: vehicle picker,
-                // gas type, last-odo hint, station suggestions.
-                _form.value = FuelFormState(
-                    submitting = false,
-                    submittedId = response.id,
-                    vehicles = f.vehicles,
-                    selectedVehicleSlug = f.selectedVehicleSlug,
-                    fuelType = f.fuelType,
-                    lastOdometer = f.odometer.toDoubleOrNull() ?: f.lastOdometer,
-                    stationSuggestions = f.stationSuggestions,
-                    gps = f.gps,
-                    nearestPriorStation = f.nearestPriorStation,
-                )
-                // A new fillup moves the fuel estimate; don't wait 30 min.
-                com.pitstop.widget.FuelWidgetProvider.refreshWidgets(appContext)
+            // Server down or unreachable (connection refused, timeout, a
+            // 502/504 from Caddy): keep the fillup on the phone and let
+            // PendingFillupWorker post it later, rather than losing what
+            // the user typed at the pump. A 4xx is a real rejection and
+            // still shows the error.
+            val (savedId, offline) = try {
+                api.postFillup(request).id to false
             } catch (e: Exception) {
-                logBuffer.warn("fuel: submit failed", mapOf("err" to (e.message ?: e::class.java.simpleName)))
-                _form.value = f.copy(
-                    submitting = false,
-                    errorMessage = "Couldn't save — check the connection and try again",
-                )
+                val err = e.message ?: e::class.java.simpleName
+                if (!com.pitstop.fillup.isRetriableUploadError(e)) {
+                    logBuffer.warn("fuel: submit failed", mapOf("err" to err))
+                    _form.value = f.copy(
+                        submitting = false,
+                        errorMessage = "Couldn't save — the server refused this fillup",
+                    )
+                    return@launch
+                }
+                val queued = runCatching { pendingFillups.add(request) }.getOrElse { qe ->
+                    logBuffer.warn(
+                        "fuel: submit failed and could not queue",
+                        mapOf("err" to err, "queue_err" to (qe.message ?: "")),
+                    )
+                    _form.value = f.copy(
+                        submitting = false,
+                        errorMessage = "Couldn't save — check the connection and try again",
+                    )
+                    return@launch
+                }
+                com.pitstop.fillup.enqueuePendingFillupUpload(appContext)
+                logBuffer.info("fuel: server unreachable, fillup queued", mapOf("err" to err, "queued" to queued))
+                "queued:$queued" to true
             }
+            historyStore.add(
+                HistoricFillup(
+                    tsMs = System.currentTimeMillis(),
+                    stationName = f.stationName.ifBlank { null },
+                    lat = f.gps?.lat,
+                    lon = f.gps?.lon,
+                ),
+            )
+            allHistory = historyStore.all()
+            // Reset the form so the user knows the fillup landed and
+            // can immediately enter a new one. Preserve metadata that
+            // would still apply to the next entry: vehicle picker,
+            // gas type, last-odo hint, station suggestions.
+            _form.value = FuelFormState(
+                submitting = false,
+                submittedId = savedId,
+                submittedOffline = offline,
+                vehicles = f.vehicles,
+                selectedVehicleSlug = f.selectedVehicleSlug,
+                fuelType = f.fuelType,
+                lastOdometer = f.odometer.toDoubleOrNull() ?: f.lastOdometer,
+                stationSuggestions = f.stationSuggestions,
+                gps = f.gps,
+                nearestPriorStation = f.nearestPriorStation,
+            )
+            // A new fillup moves the fuel estimate; don't wait 30 min.
+            if (!offline) com.pitstop.widget.FuelWidgetProvider.refreshWidgets(appContext)
         }
     }
 

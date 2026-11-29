@@ -60,6 +60,12 @@ class PitstopApp : Application(), Configuration.Provider {
         // cases where the immediate kick missed (Doze, process
         // death between seal and worker schedule).
         scheduleDriveUploads(this)
+        // Fillups typed while the server was unreachable sit in
+        // filesDir/pending-fillups; retry them on every launch in case the
+        // previous worker chain was lost. A no-op when the queue is empty.
+        if (java.io.File(filesDir, "pending-fillups").listFiles { f -> f.name.endsWith(".json") }?.isNotEmpty() == true) {
+            com.pitstop.fillup.enqueuePendingFillupUpload(this)
+        }
         // Daily service-reminder + check-engine backstop, so those
         // notifications fire on days the app is never opened.
         com.pitstop.notif.scheduleVehicleChecks(this)
