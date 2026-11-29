@@ -41,9 +41,9 @@ import javax.inject.Singleton
  *  - buffer length >= 50
  *  - explicit [flushNow]
  *
- * Failure handling: on POST failure the entries are returned to the head of the buffer
- * (so order is preserved) and an exponential backoff (2s -> 4s -> 8s ... cap 60s) gates
- * the next attempt.
+ * Failure handling: on POST failure the batch is written to `filesDir/log-spool` and sent
+ * (oldest first, before newer lines) once the server answers again; an exponential backoff
+ * (2s -> 4s -> 8s ... cap 60s) gates the next attempt.
  *
  * Privacy notes:
  *  - We DO NOT include any auth token in log context. The POST itself uses the same
@@ -57,7 +57,17 @@ class LogShipper @Inject constructor(
     private val buffer: LogBuffer,
     private val api: PitstopApi,
     private val settingsRepository: SettingsRepository,
+    private val json: kotlinx.serialization.json.Json,
 ) {
+
+    /**
+     * Batches the server did not take, as JSON files, oldest first by name.
+     * Before this the batch went back into the 1000-line memory ring, so a
+     * long outage (Nov 26–28 2026: both long drives) lost every line the
+     * ring could not hold, and everything at process death.
+     */
+    private val spoolDir: java.io.File
+        get() = java.io.File(context.filesDir, "log-spool").apply { mkdirs() }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val flushMutex = Mutex()
@@ -110,7 +120,7 @@ class LogShipper @Inject constructor(
      * Suspends until the flush attempt completes.
      */
     suspend fun flushNow(): Int {
-        if (buffer.snapshotSize() == 0) {
+        if (buffer.snapshotSize() == 0 && spoolFiles().isEmpty()) {
             _lastFlushResult.value = FlushResult.Empty
             _lastFlushAtMs.value = System.currentTimeMillis()
             return 0
@@ -127,7 +137,7 @@ class LogShipper @Inject constructor(
             // consumed cleanly here.
             withTimeoutOrNull(flushPeriod) { triggerChannel.receive() }
 
-            if (buffer.snapshotSize() == 0) {
+            if (buffer.snapshotSize() == 0 && spoolFiles().isEmpty()) {
                 // nothing to flush; reset backoff
                 backoffMs = MIN_BACKOFF_MS
                 continue
@@ -150,27 +160,85 @@ class LogShipper @Inject constructor(
         }
     }
 
+    private fun spoolFiles(): List<java.io.File> =
+        spoolDir.listFiles { f -> f.isFile && f.name.endsWith(".json") }
+            ?.sortedBy { it.name }
+            .orEmpty()
+
+    /** Write a batch the server refused for now; trim the oldest past [MAX_SPOOL_BYTES]. */
+    private fun spool(dtos: List<LogEntryDto>) {
+        runCatching {
+            val name = "%013d-%s.json".format(System.currentTimeMillis(), UUID.randomUUID().toString().take(8))
+            val tmp = java.io.File(spoolDir, "$name.tmp")
+            tmp.writeText(json.encodeToString(LogBatchRequest.serializer(), LogBatchRequest(entries = dtos)))
+            tmp.renameTo(java.io.File(spoolDir, name))
+            var files = spoolFiles()
+            var total = files.sumOf { it.length() }
+            while (total > MAX_SPOOL_BYTES && files.size > 1) {
+                total -= files.first().length()
+                files.first().delete()
+                files = files.drop(1)
+            }
+        }.onFailure { android.util.Log.w("LogShipper", "spool write failed: ${it.message}") }
+    }
+
+    /**
+     * Send spooled batches, oldest first. Stops at the first failure that
+     * is worth retrying; a batch the server rejects outright (4xx) is
+     * deleted so one bad file cannot block the queue. Returns false when
+     * the server is still unreachable.
+     */
+    private suspend fun drainSpool(): Boolean {
+        for (f in spoolFiles()) {
+            val batch = runCatching {
+                json.decodeFromString(LogBatchRequest.serializer(), f.readText())
+            }.getOrNull()
+            if (batch == null) {
+                f.delete()
+                continue
+            }
+            try {
+                api.postLogs(batch)
+                f.delete()
+            } catch (ce: CancellationException) {
+                throw ce
+            } catch (t: Throwable) {
+                if (com.pitstop.fillup.isRetriableUploadError(t)) return false
+                f.delete()
+            }
+        }
+        return true
+    }
+
     private suspend fun tryFlushOnce(): Int = flushMutex.withLock {
+        // Older spooled lines go first so the depot receives them in order.
+        val spoolClear = spoolFiles().isEmpty() || drainSpool()
         val drained = buffer.drain(MAX_BATCH_SIZE)
         if (drained.isEmpty()) {
-            _lastFlushResult.value = FlushResult.Empty
+            _lastFlushResult.value = if (spoolClear) FlushResult.Empty else FlushResult.Error("server unreachable")
             _lastFlushAtMs.value = System.currentTimeMillis()
-            return@withLock 0
+            return@withLock if (spoolClear) 0 else -1
         }
 
         val deviceId = deviceIdCache ?: resolveDeviceId()
         val dtos = drained.map { it.toDto(deviceId) }
+        if (!spoolClear) {
+            spool(dtos)
+            _lastFlushResult.value = FlushResult.Error("server unreachable; ${dtos.size} lines kept on the phone")
+            _lastFlushAtMs.value = System.currentTimeMillis()
+            return@withLock -1
+        }
         try {
             val resp = api.postLogs(LogBatchRequest(entries = dtos))
             _lastFlushResult.value = FlushResult.Ok(count = resp.accepted)
             _lastFlushAtMs.value = System.currentTimeMillis()
             resp.accepted
         } catch (ce: CancellationException) {
-            // On cancellation, return the entries — we'll retry next start.
-            buffer.returnToHead(drained)
+            // On cancellation keep the entries on disk — we'll retry next start.
+            spool(dtos)
             throw ce
         } catch (t: Throwable) {
-            buffer.returnToHead(drained)
+            spool(dtos)
             _lastFlushResult.value = FlushResult.Error(t.message ?: t::class.java.simpleName)
             _lastFlushAtMs.value = System.currentTimeMillis()
             -1
@@ -220,6 +288,8 @@ class LogShipper @Inject constructor(
         const val FLUSH_PERIOD_BATTERY_MS = 120_000L
         const val MIN_BACKOFF_MS = 2_000L
         const val MAX_BACKOFF_MS = 60_000L
+        /** ~16 MB ≈ 40k lines: days of an outage after repeat folding. */
+        const val MAX_SPOOL_BYTES = 16L * 1024 * 1024
     }
 }
 

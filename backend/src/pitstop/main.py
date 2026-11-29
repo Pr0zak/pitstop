@@ -35,6 +35,7 @@ from .api import settings as settings_api
 from .api import trips as trips_api
 from .api import utils as utils_api
 from .api import vehicles as vehicles_api
+from .api import wican_health as wican_health_api
 from .config import settings
 from .logging_handler import DbLogHandler, run_db_log_drainer
 from .workers import trip_deriver, weather_backfiller
@@ -99,6 +100,7 @@ async def lifespan(app: FastAPI):
     weather_task: asyncio.Task | None = None
     fuel_state_task: asyncio.Task | None = None
     insight_task: asyncio.Task | None = None
+    wican_health_task: asyncio.Task | None = None
     ingest: MqttIngest | None = None
     ha_mirror: HaMirror | None = None
     try:
@@ -180,6 +182,13 @@ async def lifespan(app: FastAPI):
         insight_task = asyncio.create_task(
             insight_features_worker.run(pool), name="insight-features"
         )
+        # WiCAN health — saves the dongle's reboot forensics, crash
+        # report, faults, memory and temperature whenever it is on the
+        # home WiFi (mid-drive cut-outs, Nov 2026). Off without WICAN_URL.
+        from .workers import wican_health  # noqa: E402
+        wican_health_task = asyncio.create_task(
+            wican_health.run(pool, settings.wican_url), name="wican-health"
+        )
         yield
     finally:
         log.info("pitstop backend stopping")
@@ -190,7 +199,7 @@ async def lifespan(app: FastAPI):
         for task in (
             ingest_task, ha_task, log_drain_task,
             retention_task, eia_task, deriver_task, weather_task,
-            fuel_state_task, insight_task,
+            fuel_state_task, insight_task, wican_health_task,
         ):
             if task is None:
                 continue
@@ -230,3 +239,4 @@ app.include_router(api_phone.router)
 app.include_router(drive_ingest.router)
 app.include_router(drive_ingest.router, prefix="/api")
 app.include_router(admin.router)
+app.include_router(wican_health_api.router)
