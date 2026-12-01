@@ -337,7 +337,7 @@ nav.nav-secondary {
   align-items: center;
   padding: 0.1rem 0.5rem;
   border-radius: 999px;
-  background: var(--c-accent);
+  background: var(--c-accent-fill);
   color: white;
   font-size: var(--fs-xs);
   font-weight: 500;

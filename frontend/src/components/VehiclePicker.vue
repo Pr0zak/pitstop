@@ -183,7 +183,7 @@ function pick(id: string) {
 }
 .option.selected {
   background: var(--c-accent-soft);
-  color: var(--c-accent);
+  color: var(--c-ink0);
 }
 .opt-sub {
   font-size: var(--fs-xs);

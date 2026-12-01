@@ -938,9 +938,9 @@ const purposeRollup = computed<PurposeRow[]>(() => {
   border: 1px solid var(--c-line1);
 }
 .action-bar button.primary {
-  background: var(--c-accent);
+  background: var(--c-accent-fill);
   color: white;
-  border-color: var(--c-accent);
+  border-color: var(--c-accent-fill);
 }
 .action-bar button.danger {
   background: var(--c-danger-deep);
@@ -982,8 +982,8 @@ const purposeRollup = computed<PurposeRow[]>(() => {
   line-height: 1;
 }
 .checkbox.on {
-  background: var(--c-accent);
-  border-color: var(--c-accent);
+  background: var(--c-accent-fill);
+  border-color: var(--c-accent-fill);
 }
 tr.selected {
   background: var(--c-accent-soft);

@@ -473,7 +473,7 @@ table.data th.tabular {
 .badge.accent {
   background: var(--c-accent-soft);
   border-color: rgba(255, 91, 58, 0.28);
-  color: var(--c-accent);
+  color: var(--c-ink0);
 }
 
 /* scrollbar */
