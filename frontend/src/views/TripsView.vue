@@ -617,14 +617,14 @@ const purposeRollup = computed<PurposeRow[]>(() => {
               <th v-if="ranked" class="num">#</th>
               <th class="thumb-cell"><span class="sr-only">Route</span></th>
               <th class="started-h">Started</th>
-              <th class="num">Duration</th>
-              <th class="num">Distance</th>
-              <th class="num" title="Distance ÷ fuel used for this trip">{{ economyUnitLabel() === 'mpg' ? 'MPG' : economyUnitLabel() }}</th>
-              <th class="num">Max speed</th>
-              <th class="num">Max RPM</th>
-              <th class="num">Fuel</th>
-              <th class="num" title="Engine on, vehicle stopped — share of the trip">Idle</th>
-              <th>Weather</th>
+              <th class="num w-dur">Duration</th>
+              <th class="num w-dist">Distance</th>
+              <th class="num w-mpg" title="Distance ÷ fuel used for this trip">{{ economyUnitLabel() === 'mpg' ? 'MPG' : economyUnitLabel() }}</th>
+              <th class="num w-spd">Max speed</th>
+              <th class="num w-rpm">Max RPM</th>
+              <th class="num w-fuel">Fuel</th>
+              <th class="num w-idle" title="Engine on, vehicle stopped — share of the trip">Idle</th>
+              <th class="w-wx">Weather</th>
             </tr>
           </thead>
           <tbody>
@@ -636,7 +636,7 @@ const purposeRollup = computed<PurposeRow[]>(() => {
                 @click="toggleHops(r.key)"
               >
                 <td v-if="selectMode" class="sel-cell"></td>
-                <td :colspan="ranked ? 12 : 11">
+                <td :colspan="ranked ? 11 : 10">
                   <button type="button" class="hops-btn" :aria-expanded="openHops.has(r.key)" @click.stop="toggleHops(r.key)">
                     <ChevronRight :size="14" class="hops-chev" :class="{ open: openHops.has(r.key) }" aria-hidden="true" />
                     {{ hopsLabel(r) }}
@@ -1019,8 +1019,20 @@ tr.selected {
 .trip-table {
   table-layout: fixed;
 }
-.trip-table th.started-h {
-  width: 30%;
+/* Every column has a set width so the per-day group tables line up
+   (fixed layout otherwise shares the leftover space differently per table)
+   and the Idle "6m · 23 %" cell no longer wraps. Started takes the rest. */
+.trip-table th.thumb-cell { width: 52px; }
+.trip-table th.w-dur { width: 8%; }
+.trip-table th.w-dist { width: 8%; }
+.trip-table th.w-mpg { width: 9%; }
+.trip-table th.w-spd { width: 8%; }
+.trip-table th.w-rpm { width: 8%; }
+.trip-table th.w-fuel { width: 8%; }
+.trip-table th.w-idle { width: 10%; }
+.trip-table th.w-wx { width: 11%; }
+.trip-table td {
+  white-space: nowrap;
 }
 .trip-table th.sel-cell {
   width: 40px;
@@ -1194,8 +1206,8 @@ tr.hop-child {
 .mpg-bar.good i {
   background: var(--c-success);
 }
-.mpg-bar.warn i {
-  background: var(--c-warn);
+.mpg-bar.below i {
+  background: var(--c-ink3);
 }
 .mpg-bar b {
   position: absolute;

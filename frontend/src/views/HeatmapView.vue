@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { useUnitsStore } from "@/stores/units";
+import { SPEED_BUCKET_COLORS, speedBucketColor, speedBucketLabels } from "@/lib/speedBuckets";
 import AnalyticsTabs from "@/components/AnalyticsTabs.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import maplibregl from "maplibre-gl";
@@ -35,16 +37,9 @@ const root = ref<HTMLDivElement | null>(null);
 let map: maplibregl.Map | null = null;
 let fitted = false;
 
-// Matches trip-detail's speedColor — continuous HSL hue from red (0)
-// to magenta (300) across 0–36 m/s (0–80 mph). Stopping uses a neutral
-// blue so the user can tell stopped-at-light from cold-route.
-const HEATMAP_MAX_MPS = 36;
+// Same four speed buckets as the trip-detail map (lib/speedBuckets).
 function speedColor(speedMps: number): string {
-  if (!Number.isFinite(speedMps) || speedMps < 0) return "#2f81f7";
-  const clamped = Math.min(speedMps, HEATMAP_MAX_MPS);
-  const t = clamped / HEATMAP_MAX_MPS;
-  const hue = t * 300;
-  return `hsl(${hue.toFixed(0)}, 80%, 50%)`;
+  return speedBucketColor(speedMps);
 }
 
 // Discrete tiers for visit-count density. Each polyline segment is
@@ -136,7 +131,7 @@ const filteredPoints = computed<[number, number, number, number][]>(() => {
   if (cut == null && spans == null) return pts;
   return pts.filter((p) => (cut == null || p[3] >= cut) && (spans == null || inPurpose(p[3], spans)));
 });
-const speedLegendMax = computed(() => fmtSpeedKph(HEATMAP_MAX_MPS * 3.6));
+const units = useUnitsStore();
 
 // Single-colour mode: every trip painted the same, so the map reads as
 // "where have I driven" without any per-segment encoding competing for
@@ -370,9 +365,10 @@ watch([windowSel, purpose], () => {
     <div ref="root" class="map" role="region" aria-label="Driven routes map"></div>
     <div class="legend-row">
       <div v-if="mode === 'speed'" class="legend">
-        <span class="muted small">0</span>
-        <span class="ramp ramp-speed" aria-hidden="true"></span>
-        <span class="muted small">{{ speedLegendMax }}+</span>
+        <template v-for="(l, i) in speedBucketLabels(units.resolved === 'imperial')" :key="l">
+          <span class="swatch" :style="{ background: SPEED_BUCKET_COLORS[i] }"></span>
+          <span class="muted small">{{ l }}</span>
+        </template>
       </div>
       <div v-else-if="mode === 'single'" class="legend">
         <span class="swatch" :style="{ background: SINGLE_COLOR }"></span>
@@ -394,7 +390,7 @@ watch([windowSel, purpose], () => {
           Every trip painted the same colour — overlap alone shows which roads get driven most.
         </span>
         <span v-else>
-          Per-segment colour from continuous speed (matches the trip-detail map).
+          Per-segment colour from the speed bucket (matches the trip-detail map).
         </span>
       </p>
     </div>
@@ -487,14 +483,6 @@ watch([windowSel, purpose], () => {
   width: 220px;
   height: 10px;
   border-radius: 4px;
-}
-.ramp-speed {
-  /* HSL hue 0..300 across 0..36 m/s, matching speedColor() */
-  background: linear-gradient(
-    to right,
-    hsl(0, 80%, 50%), hsl(60, 80%, 50%), hsl(120, 80%, 50%),
-    hsl(180, 80%, 50%), hsl(240, 80%, 50%), hsl(300, 80%, 50%)
-  );
 }
 .swatch {
   display: inline-block;

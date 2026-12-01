@@ -91,7 +91,7 @@ describe("row extras", () => {
   });
   it("mpg bar puts the tick at 80 % and tones by the average", () => {
     expect(mpgBar(25, 20)).toEqual({ frac: 1, avgFrac: 0.8, tone: "good" });
-    expect(mpgBar(15, 20)).toEqual({ frac: 0.6, avgFrac: 0.8, tone: "warn" });
+    expect(mpgBar(15, 20)).toEqual({ frac: 0.6, avgFrac: 0.8, tone: "below" });
     expect(mpgBar(null, 20)?.tone).toBe("none");
     expect(mpgBar(15, null)).toBeNull();
   });

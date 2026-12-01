@@ -129,20 +129,21 @@ export interface MpgBar {
   frac: number;
   /** Where the average tick sits, 0..1. */
   avgFrac: number;
-  tone: "good" | "warn" | "none";
+  tone: "good" | "below" | "none";
 }
 
 /**
  * Thin economy bar for a trip row. The scale tops out at 1.25 × the average
  * so the tick always sits at 80 % whatever the vehicle (a truck's 14 mpg
- * reads the same as a hybrid's 50). Green at or above the average, amber
- * below, muted (empty) when the trip has no economy.
+ * reads the same as a hybrid's 50). Green at or above the average, neutral
+ * grey below (a short city hop below average is normal, not a warning; the
+ * white average tick carries the comparison), empty when no economy.
  */
 export function mpgBar(mpg: number | null, avg: number | null): MpgBar | null {
   if (avg == null || !(avg > 0)) return null;
   const max = avg * 1.25;
   if (mpg == null) return { frac: 0, avgFrac: 0.8, tone: "none" };
-  return { frac: Math.min(1, mpg / max), avgFrac: 0.8, tone: mpg >= avg ? "good" : "warn" };
+  return { frac: Math.min(1, mpg / max), avgFrac: 0.8, tone: mpg >= avg ? "good" : "below" };
 }
 
 /** "40s" / "45m" / "1h 5m" — compact duration (under a minute stays in

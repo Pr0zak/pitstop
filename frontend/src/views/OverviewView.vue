@@ -9,6 +9,7 @@ import CarHealthRow from "@/components/CarHealthRow.vue";
 import { TIRE_CORNERS, vehiclePlacard, type TireCorner } from "@/lib/vehicleSignals";
 import { formatReadingAge, pickFuelDisplay } from "@/lib/fuelDisplay";
 import Sparkline from "@/components/charts/Sparkline.vue";
+import ScaleBar from "@/components/charts/ScaleBar.vue";
 import InsightChart from "@/components/charts/InsightChart.vue";
 import type uPlot from "uplot";
 import {
@@ -566,6 +567,35 @@ const priceSpark = computed<{ values: number[]; n: number } | null>(() => {
   return vals.length >= 2 ? { values: vals, n: vals.length } : null;
 });
 
+// Scale bars for the economy and price cards (components/charts/ScaleBar):
+// the reading on the range it has actually moved in, with a tick at your
+// own normal. Padded 8 % so neither end sits flush on the track edge.
+function padRange(lo: number, hi: number): { min: number; max: number } {
+  const pad = Math.max((hi - lo) * 0.08, Math.abs(hi) * 0.02, 0.01);
+  return { min: lo - pad, max: hi + pad };
+}
+const econScale = computed(() => {
+  const sp = econSpark.value;
+  const v = heroData.value.mpg90;
+  if (!sp || v == null) return null;
+  const value = convEconomyMpg(v);
+  const finite = sp.values.filter((x): x is number => x != null);
+  const normal = finite.reduce((a, b) => a + b, 0) / finite.length;
+  const lo = Math.min(sp.min, value);
+  const hi = Math.max(sp.max, value);
+  return { value, normal, lo: sp.min, hi: sp.max, ...padRange(lo, hi) };
+});
+const priceScale = computed(() => {
+  const sp = priceSpark.value;
+  const latest = heroData.value.latestPpg;
+  if (!sp || latest == null) return null;
+  const value = convPricePerVolume(latest, volSrc.value);
+  const normal = sp.values.reduce((a, b) => a + b, 0) / sp.values.length;
+  const lo = Math.min(...sp.values, value);
+  const hi = Math.max(...sp.values, value);
+  return { value, normal, n: sp.n, ...padRange(lo, hi) };
+});
+
 // Monthly fuel spend, last 12 calendar months with the current one
 // highlighted; the average is over the 12 complete months before it.
 const spendBars = computed<{ values: number[]; avg: number | null } | null>(() => {
@@ -906,9 +936,9 @@ function onFillupSaved() {
             <template v-if="heroData.fuelGallons != null">
               {{ nf(1).format(heroData.fuelGallons) }} {{ volUnitLabel() }}
             </template>
-            <template v-if="heroData.fuelGallons != null && heroData.fuelLevelAge"> · </template>
-            <template v-if="heroData.fuelSourceLabel">{{ heroData.fuelSourceLabel }}<template v-if="heroData.fuelLevelAge"> · {{ heroData.fuelLevelAge }}</template></template>
-            <template v-else-if="heroData.fuelLevelAge">now · {{ heroData.fuelLevelAge }}</template>
+            <template v-if="heroData.fuelGallons != null && heroData.fuelLevelAge">, </template>
+            <template v-if="heroData.fuelSourceLabel">{{ heroData.fuelSourceLabel }}<template v-if="heroData.fuelLevelAge">{{ " " + heroData.fuelLevelAge }}</template></template>
+            <template v-else-if="heroData.fuelLevelAge">{{ heroData.fuelLevelAge }}</template>
             <template v-if="heroData.fuelGallons == null && !heroData.fuelLevelAge">no reading yet</template>
           </div>
         </div>
@@ -919,15 +949,17 @@ function onFillupSaved() {
             <span class="big">{{ econ(heroData.mpg90) }}</span>
             <span class="unit">{{ economyUnitLabel() }}</span>
           </div>
-          <div class="hero-sub muted">last 90 days · fillup-based</div>
-          <div v-if="econSpark" class="hero-trend">
-            <Sparkline
-              :values="econSpark.values"
-              kind="area"
-              color="var(--chart-1)"
-              :label="`Monthly economy, last 12 months, ${nf(1).format(econSpark.min)} to ${nf(1).format(econSpark.max)} ${economyUnitLabel()}`"
+          <div class="hero-sub muted">last 90 days, from fill-ups</div>
+          <div v-if="econScale" class="hero-trend">
+            <ScaleBar
+              :value="econScale.value"
+              :min="econScale.min"
+              :max="econScale.max"
+              :normal="econScale.normal"
+              label="Average economy against your 12-month range"
+              :value-text="`${nf(1).format(econScale.value ?? 0)} ${economyUnitLabel()}`"
             />
-            <span class="trend-cap">12 mo · {{ nf(1).format(econSpark.min) }}–{{ nf(1).format(econSpark.max) }}</span>
+            <span class="trend-cap">12-month range <span class="num">{{ nf(1).format(econScale.lo) }}–{{ nf(1).format(econScale.hi) }}</span>; tick is your average</span>
           </div>
         </div>
 
@@ -937,14 +969,14 @@ function onFillupSaved() {
             <span class="big">{{ ppv(heroData.latestPpg) }}</span>
             <span class="unit">/{{ volUnitLabel() }}</span>
           </div>
-          <div class="hero-sub muted" v-if="recentFillups[0]">latest fillup · {{ fmtWhen(recentFillups[0].fillup_date) }}</div>
+          <div class="hero-sub muted" v-if="recentFillups[0]">latest fill-up, {{ fmtWhen(recentFillups[0].fillup_date) }}</div>
           <div
             v-if="heroData.ppgDelta != null"
             class="hero-sub"
             :class="{ up: heroData.ppgDelta > 0, down: heroData.ppgDelta < 0 }"
           >
             <span aria-hidden="true">{{ heroData.ppgDelta > 0 ? '▲' : heroData.ppgDelta < 0 ? '▼' : '·' }}</span>
-            {{ Math.abs(heroData.ppgDelta).toFixed(1) }}% vs last-30-fillup avg
+            <span class="num">{{ Math.abs(heroData.ppgDelta).toFixed(1) }}%</span>{{ heroData.ppgDelta > 0 ? " above" : " below" }} your last-30 average
           </div>
           <div
             v-if="heroData.ppgVsRegion != null"
@@ -952,17 +984,19 @@ function onFillupSaved() {
             :class="{ up: heroData.ppgVsRegion > 0, down: heroData.ppgVsRegion < 0 }"
           >
             <span aria-hidden="true">{{ heroData.ppgVsRegion > 0 ? '▲' : heroData.ppgVsRegion < 0 ? '▼' : '·' }}</span>
-            {{ Math.abs(heroData.ppgVsRegion).toFixed(1) }}% vs {{ heroData.eiaRegionLabel }}
-            <span class="muted small"> · {{ fmtPricePerVolume(heroData.eiaLatest, "gal") }} this week</span>
+            <span class="num">{{ Math.abs(heroData.ppgVsRegion).toFixed(1) }}%</span>{{ (heroData.ppgVsRegion > 0 ? " above " : " below ") + heroData.eiaRegionLabel }}
+            <span class="muted small">{{ " (" }}<span class="num">{{ fmtPricePerVolume(heroData.eiaLatest, "gal") }}</span> this week)</span>
           </div>
-          <div v-if="priceSpark" class="hero-trend">
-            <Sparkline
-              :values="priceSpark.values"
-              kind="line"
-              color="var(--chart-3)"
-              :label="`Price per ${volUnitLabel()} over the last ${priceSpark.n} fillups`"
+          <div v-if="priceScale" class="hero-trend">
+            <ScaleBar
+              :value="priceScale.value"
+              :min="priceScale.min"
+              :max="priceScale.max"
+              :normal="priceScale.normal"
+              :label="`Latest price against your last ${priceScale.n} fill-ups`"
+              :value-text="ppv(heroData.latestPpg)"
             />
-            <span class="trend-cap">last {{ priceSpark.n }} fillups</span>
+            <span class="trend-cap">range of your last {{ priceScale.n }} fill-ups; tick is their average</span>
           </div>
         </div>
 
@@ -1377,11 +1411,11 @@ function onFillupSaved() {
   color: var(--c-ink3);
   font-weight: 500;
 }
+/* Prose in Geist; figures inside get .num (mono, tabular). Mono for whole
+   sentences read as costume, not data. */
 .hero-sub {
-  font-family: 'Geist Mono', ui-monospace, monospace;
-  font-size: var(--fs-xs);
-  color: var(--c-ink3);
-  letter-spacing: -0.005em;
+  font-size: var(--fs-sm);
+  color: var(--c-ink2);
   font-variant-numeric: tabular-nums;
 }
 .hero-sub.up {
@@ -1398,9 +1432,8 @@ function onFillupSaved() {
   gap: 0.25rem;
 }
 .trend-cap {
-  font-family: 'Geist Mono', ui-monospace, monospace;
   font-size: var(--fs-xs);
-  color: var(--c-ink3);
+  color: var(--c-ink2);
   font-variant-numeric: tabular-nums;
 }
 .hero-spark {
