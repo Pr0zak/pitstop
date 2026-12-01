@@ -215,7 +215,7 @@ describe("tireHeadline", () => {
     const k = 1 / 0.145038;
     const r = tpmsReadings({ fl: 259, fr: 262, rl: 254, rr: 243 }, {}, P);
     expect(r.map((t) => t.low)).toEqual([false, false, false, false]);
-    expect(head(r)?.text).toBe("All four tires look good");
+    expect(head(r)?.text).toBe("All four tires at pressure now");
     // Same spread without a placard still flags RR; under placard it still fires.
     expect(tpmsReadings({ fl: 259, fr: 262, rl: 254, rr: 243 }).map((t) => t.low)).toEqual([false, false, false, true]);
     expect(tpmsReadings({ fl: 259, fr: 262, rl: 254, rr: 34.9 * k }, {}, P).map((t) => t.low)).toEqual([false, false, false, true]);
@@ -226,10 +226,10 @@ describe("tireHeadline", () => {
   });
 
   it("good, partial, empty and no placard", () => {
-    expect(head(set(35, 35, 35, 36))?.text).toBe("All four tires look good");
-    expect(head(set(35, null, 35, 36))?.text).toBe("All reporting tires look good");
+    expect(head(set(35, 35, 35, 36))?.text).toBe("All four tires at pressure now");
+    expect(head(set(35, null, 35, 36))?.text).toBe("All reporting tires at pressure now");
     expect(head(set(null, null, null, null))).toBeNull();
-    expect(head(set(31, 31, 32, 32, null), null)?.text).toBe("All four tires look good");
+    expect(head(set(31, 31, 32, 32, null), null)?.text).toBe("All four tires at pressure now");
     const mixed = { frontKpa: 35 * K, rearKpa: 33 * K };
     expect(head(set(31, 31, 32, 32, mixed), mixed)?.text).toBe("2 tires under the door placard");
     expect(tireStatus(set(null, 1, 1, 1)[0])).toBe("none");

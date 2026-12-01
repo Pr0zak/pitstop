@@ -125,7 +125,7 @@ class TireHeadlineTest {
         val kpaSet = mapOf(Corner.FL to 259.0, Corner.FR to 262.0, Corner.RL to 254.0, Corner.RR to 243.0)
         val t = VehicleSignals.tpms(kpaSet, placardFrontKpa = placard, placardRearKpa = placard)
         assertTrue(t.none { it.low })
-        assertEquals("All four tires look good", head(t)!!.second)
+        assertEquals("All four tires at pressure now", head(t)!!.second)
         // Without a placard the spread rule alone still flags RR.
         assertEquals(listOf(Corner.RR), VehicleSignals.tpms(kpaSet).filter { it.low }.map { it.corner })
         // Under placard it still fires.
@@ -142,10 +142,10 @@ class TireHeadlineTest {
 
     @Test
     fun `good, partial, empty and no placard`() {
-        assertEquals("All four tires look good", head(set(35.0, 35.0, 35.0, 36.0))!!.second)
-        assertEquals("All reporting tires look good", head(set(35.0, null, 35.0, 36.0))!!.second)
+        assertEquals("All four tires at pressure now", head(set(35.0, 35.0, 35.0, 36.0))!!.second)
+        assertEquals("All reporting tires at pressure now", head(set(35.0, null, 35.0, 36.0))!!.second)
         assertNull(head(set(null, null, null, null)))
-        assertEquals("All four tires look good", head(set(31.0, 31.0, 32.0, 32.0), p = null)!!.second)
+        assertEquals("All four tires at pressure now", head(set(31.0, 31.0, 32.0, 32.0), p = null)!!.second)
         assertEquals("2 tires under the door placard", VehicleSignals.tireHeadline(set(31.0, 31.0, 32.0, 32.0), placard, 33 * kpa)!!.second)
         assertEquals(VehicleSignals.TireStatus.NONE, VehicleSignals.tireStatus(set(null, 1.0, 1.0, 1.0)[0], placard))
     }

@@ -336,7 +336,7 @@ function cornerList(labels: string[]): string {
 
 /** The whole set in one sentence, worst status first: "FR is under-inflated:
  *  add air now", "FR is 3 psi lower than the others", "2 tires under the 35
- *  psi placard", "All four tires look good". Null when no tire reports. */
+ *  psi placard", "All four tires at pressure now". Null when no tire reports. */
 export function tireHeadline(
   tires: TireReading[],
   placard: TirePlacard | null = null,
@@ -372,7 +372,7 @@ export function tireHeadline(
     const which = f != null && (r == null || r === f) ? `the ${f} psi placard` : "the door placard";
     text = `${hit.length} ${hit.length === 1 ? "tire" : "tires"} under ${which}`;
   } else {
-    text = reporting.length === TIRE_CORNERS.length ? "All four tires look good" : "All reporting tires look good";
+    text = reporting.length === TIRE_CORNERS.length ? "All four tires at pressure now" : "All reporting tires at pressure now";
   }
   return { status: worst, text };
 }
