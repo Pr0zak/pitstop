@@ -612,7 +612,7 @@ function geolocate() {
       <section id="integrations" class="card">
         <h2>Integrations</h2>
         <div class="sub">
-          <h4>Home Assistant mirror <span class="saves">server · save bar</span></h4>
+          <h3>Home Assistant mirror <span class="saves">server · save bar</span></h3>
           <p class="muted">
             Built but disabled by default. When enabled, the backend re-publishes readings as MQTT
             discovery sensors so HA picks them up automatically.
@@ -646,11 +646,11 @@ function geolocate() {
           </div>
         </div>
         <div id="places" class="sub">
-          <h4>
+          <h3>
             Nearby fuel prices <span class="saves">server · save bar</span>
             <span v-if="placesInfo?.key_set" class="badge success">Key set</span>
             <span v-else class="badge">Not set</span>
-          </h4>
+          </h3>
           <p class="muted">
             Live prices at stations near the car, shown on Fuel → Stations. Uses Google Places; the
             key stays on the server.
@@ -685,7 +685,7 @@ function geolocate() {
           </p>
         </div>
         <div class="sub">
-          <h4>HondaLink connection test <span class="saves">nothing is saved</span></h4>
+          <h3>HondaLink connection test <span class="saves">nothing is saved</span></h3>
           <HondaLinkTest />
         </div>
       </section>
@@ -837,7 +837,7 @@ function geolocate() {
       </p>
 
       <div class="purge">
-        <h4>Auto-purge schedule</h4>
+        <h3>Auto-purge schedule</h3>
         <p class="muted small">
           Backend cron runs hourly. Leave a field blank (or zero) to disable
           auto-purge for that stream — the manual buttons below still work.
@@ -884,7 +884,7 @@ function geolocate() {
           <span class="muted small">Saved with the save bar</span>
         </div>
 
-        <h4 style="margin-top: 1rem">Manual purge</h4>
+        <h3 style="margin-top: 1rem">Manual purge</h3>
         <div class="purge-row">
           <label>
             Older than
@@ -1064,7 +1064,7 @@ function geolocate() {
   padding-top: 1rem;
   border-top: 1px solid var(--c-line0);
 }
-.sub h4 {
+.sub h3 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1252,7 +1252,7 @@ small {
   padding-top: 0.8rem;
   border-top: 1px solid var(--c-line0);
 }
-.purge h4 {
+.purge h3 {
   margin: 0 0 0.5rem 0;
   font-size: 0.9rem;
   font-weight: 600;
