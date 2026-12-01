@@ -152,3 +152,9 @@ def test_frozen_wican_snapshot_is_dropped_after_first():
     assert not w._is_frozen_wican_snapshot(vid, json.dumps({**snap, "EngineRPM": 722}))
     # Timestamp-only heartbeat is never treated as frozen.
     assert not w._is_frozen_wican_snapshot(vid, json.dumps({"timestamp": 3}))
+
+
+def test_wican_misfire_counts_are_dropped():
+    # The WiCAN mis-decodes the misfire block; only the phone's counts count.
+    for n in range(1, 7):
+        assert normalise(f"misfire_count_{n}") is None

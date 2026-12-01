@@ -143,6 +143,12 @@ WICAN_TO_CANONICAL: dict[str, str] = {
     "ts": "_drop_",
     "event": "_drop_",
     "voltage": "_drop_",
+    # The WiCAN's own decode of the Honda misfire block (DID 222663) is
+    # wrong: on 2026-12-01 it published constant 37 / 38 for cylinders 2 and
+    # 6 and 4608-55808 (whole multiples of 256, a byte-shifted field) for
+    # cylinder 4, while the phone's decode of the same DID read 0 for all six
+    # in the same drive. Only the phone's misfire counts are kept.
+    **{f"misfire_count_{n}": "_drop_" for n in range(1, 7)},
 }
 
 # Firmware 6 (2026-10) names the SAE rows without the ``<HEX>-`` prefix
