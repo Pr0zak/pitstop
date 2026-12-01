@@ -139,7 +139,7 @@ async function runTest() {
 .raw summary {
   cursor: pointer;
   color: var(--c-ink2);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   margin-top: 0.8rem;
 }
 @media (max-width: 560px) {
@@ -159,7 +159,7 @@ label {
   display: flex;
   flex-direction: column;
   gap: 0.35rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--c-ink1);
 }
 .actions {
@@ -182,7 +182,7 @@ label {
   grid-template-columns: auto 7rem 1fr;
   align-items: center;
   gap: 0.6rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .steps .dot {
   width: 0.6rem;
@@ -209,9 +209,7 @@ label {
 }
 h4 {
   margin: 1rem 0 0.4rem;
-  font-size: 0.8rem;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: var(--fs-sm);
   color: var(--c-ink2);
 }
 .spin {

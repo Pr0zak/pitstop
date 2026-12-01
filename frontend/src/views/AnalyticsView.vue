@@ -638,7 +638,7 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
       <div class="grid">
         <section class="card wide">
           <header class="head-inline">
-            <h3>MPG over time</h3>
+            <h2>MPG over time</h2>
             <WindowChips v-model="mpgSpan" :options="MPG_SPAN_OPTIONS" label="MPG time span" />
           </header>
           <StateCard v-if="mpgQ.loading.value && !mpgQ.data.value" state="loading" bare />
@@ -702,7 +702,7 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
         <TireAnalyticsSection :vehicle-id="vehicleId" :days="tireDays" :tag="tireTag" />
 
         <section class="card">
-          <h3>Engine RPM (daily avg) <span class="tag-fixed">{{ windowLabel }}</span></h3>
+          <h2>Engine RPM (daily avg) <span class="tag-fixed">{{ windowLabel }}</span></h2>
           <StateCard v-if="rpmQ.loading.value" state="loading" bare />
           <StateCard v-else-if="rpmQ.error.value" state="error" bare :message="rpmQ.error.value" @retry="rpmQ.reload()" />
           <StateCard v-else-if="!rpmData" state="empty" bare title="No readings." />
@@ -710,7 +710,7 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
         </section>
 
         <section class="card">
-          <h3>Coolant temperature (daily avg) <span class="tag-fixed">{{ windowLabel }}</span></h3>
+          <h2>Coolant temperature (daily avg) <span class="tag-fixed">{{ windowLabel }}</span></h2>
           <StateCard v-if="tempCoolantQ.loading.value" state="loading" bare />
           <StateCard v-else-if="tempCoolantQ.error.value" state="error" bare :message="tempCoolantQ.error.value" @retry="tempCoolantQ.reload()" />
           <StateCard v-else-if="!tempData" state="empty" bare title="No temperature readings." />
@@ -719,7 +719,7 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
 
         <section v-if="hoursData" class="card">
           <header class="head-inline">
-            <h3>Engine hours vs distance <span class="tag-fixed">{{ hoursTag }}</span></h3>
+            <h2>Engine hours vs distance <span class="tag-fixed">{{ hoursTag }}</span></h2>
             <span v-if="hoursQ.data.value" class="muted small">
               {{ fmtInt(hoursQ.data.value.total_hours) }} hrs total
             </span>
@@ -729,7 +729,7 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
 
         <section v-if="trimData && trimOpts" class="card">
           <header class="head-inline">
-            <h3>Fuel trim drift <span class="tag-fixed">{{ windowLabel }}</span></h3>
+            <h2>Fuel trim drift <span class="tag-fixed">{{ windowLabel }}</span></h2>
             <span class="muted small">LTFT solid, STFT dashed</span>
           </header>
           <UPlotChart :data="trimData" :options="trimOpts" />
@@ -741,7 +741,7 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
 
         <section v-if="breakdownQ.data.value?.months?.length" class="card">
           <header class="head-inline">
-            <h3>Cost by category <span class="tag-fixed">{{ window === "all" ? "max: 10 years" : windowLabel }}</span></h3>
+            <h2>Cost by category <span class="tag-fixed">{{ window === "all" ? "max: 10 years" : windowLabel }}</span></h2>
             <span class="muted small num">{{ fmtMoney(breakdownTotal, 0) }} total</span>
           </header>
           <div class="breakdown-rows">
@@ -792,7 +792,7 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
           class="card"
         >
           <header class="head-inline">
-            <h3>Economy by driving environment <span class="tag-fixed">fixed: all time</span></h3>
+            <h2>Economy by driving environment <span class="tag-fixed">fixed: all time</span></h2>
           </header>
           <ul class="speed-class-rows">
             <li
@@ -813,7 +813,7 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
         </section>
 
         <section v-if="(gradeQ.data.value?.grades?.length ?? 0) >= 2" class="card">
-          <h3>Fuel grade comparison <span class="tag-fixed">fixed: all time</span></h3>
+          <h2>Fuel grade comparison <span class="tag-fixed">fixed: all time</span></h2>
           <table class="data grade-table">
             <thead>
               <tr>
@@ -838,7 +838,7 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
 
         <section class="card">
           <header class="head-inline">
-            <h3>Odometer history <span class="tag-fixed">{{ odoTag }}</span></h3>
+            <h2>Odometer history <span class="tag-fixed">{{ odoTag }}</span></h2>
             <span v-if="odoQ.data.value?.summary.current_km ?? odoQ.data.value?.summary.current_mi" class="muted small num">
               <template v-if="odoQ.data.value!.summary.current_km != null">{{ fmtDistance(odoQ.data.value!.summary.current_km, "km", 0) }}</template>
               <template v-else>{{ fmtDistance(odoQ.data.value!.summary.current_mi, "mi", 0) }}</template>
@@ -887,7 +887,7 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
   flex-wrap: wrap;
   gap: 0.4rem 1rem;
   align-items: baseline;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .grid {
   display: grid;
@@ -901,7 +901,7 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
   gap: 0.6rem;
   margin-bottom: 0.4rem;
 }
-.head-inline h3 {
+.head-inline h2 {
   margin: 0;
 }
 .card.wide {
@@ -937,7 +937,7 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
   gap: 0.1rem;
 }
 .season-mpg dt {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--c-ink2);
 }
 .season-mpg dd {
@@ -947,13 +947,13 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
 }
 .season-mpg dd small {
   margin-left: 0.3rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--c-ink2);
 }
 .season-note {
   flex-basis: 100%;
   margin: 0;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   color: var(--c-ink3);
 }
 .breakdown-rows {
@@ -967,10 +967,10 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
   grid-template-columns: 4rem 1fr 4rem;
   gap: 0.5rem;
   align-items: center;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .breakdown-month {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 .breakdown-bar {
   display: flex;
@@ -996,7 +996,7 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
   flex-wrap: wrap;
   gap: 0.6rem;
   margin-top: 0.6rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 .legend-chip {
   display: inline-flex;
@@ -1040,7 +1040,7 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
   font-variant-numeric: tabular-nums;
 }
 .small {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 .ts {
   font-variant-numeric: tabular-nums;

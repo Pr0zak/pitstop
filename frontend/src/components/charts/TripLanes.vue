@@ -408,12 +408,12 @@ onBeforeUnmount(() => {
   align-self: center;
 }
 .name {
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--c-ink1);
 }
 .unit {
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   color: var(--c-ink3);
 }
 .lane-chart {
@@ -424,7 +424,7 @@ onBeforeUnmount(() => {
   grid-area: value;
   padding: 0.55rem 0 0 0.5rem;
   text-align: right;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   color: var(--c-ink3);
   white-space: nowrap;
 }
@@ -436,7 +436,7 @@ onBeforeUnmount(() => {
   position: absolute;
   top: -1.55rem;
   right: 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--c-ink2);
 }
 .num {

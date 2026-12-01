@@ -270,7 +270,7 @@ onBeforeUnmount(() => {
   color: var(--c-ink0);
   padding: 0.45rem 0.85rem;
   border-radius: 6px;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   cursor: pointer;
 }
 .btn:hover:not(:disabled) { background: var(--c-line0); }
@@ -286,7 +286,7 @@ onBeforeUnmount(() => {
   padding: 0.5rem 0 1rem 0;
 }
 .version-row > div:first-child, .version-row > div:last-child { flex: 1; }
-.label { font-size: 0.7rem; color: var(--c-ink3); text-transform: uppercase; letter-spacing: 0.08em; }
+.label { font-size: var(--fs-xs); color: var(--c-ink3); }
 .big-version {
   font-family: 'Geist Mono', ui-monospace, monospace;
   font-size: 1.4rem;
@@ -295,13 +295,13 @@ onBeforeUnmount(() => {
 .big-version.pulse { color: var(--c-accent); }
 .arrow { font-size: 1.4rem; color: var(--c-ink3); }
 .muted { color: var(--c-ink3); }
-.small { font-size: 0.78rem; }
+.small { font-size: var(--fs-xs); }
 .ok { padding: 0.7rem; background: rgba(74, 222, 128, 0.08); border-left: 3px solid var(--c-success); border-radius: 4px; }
 .err { padding: 0.7rem; background: rgba(255, 58, 46, 0.08); border-left: 3px solid var(--c-danger); border-radius: 4px; color: var(--c-ink0); white-space: pre-wrap; }
-.release-notes h3 { font-size: 0.8rem; margin: 0.5rem 0 0.3rem; color: var(--c-ink3); text-transform: uppercase; letter-spacing: 0.06em; }
+.release-notes h3 { font-size: var(--fs-sm); margin: 0.5rem 0 0.3rem; color: var(--c-ink3); }
 .release-notes pre {
   font-family: 'Geist Mono', ui-monospace, monospace;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   white-space: pre-wrap;
   max-height: 240px;
   overflow-y: auto;

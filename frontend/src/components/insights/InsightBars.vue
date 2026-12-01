@@ -230,13 +230,13 @@ svg {
   stroke-dasharray: 4 3;
 }
 .lbl {
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   fill: var(--c-ink2);
 }
 .val {
   font-family: "Geist Mono", ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   fill: var(--c-ink2);
 }
 .val.hl {
@@ -244,7 +244,7 @@ svg {
   font-weight: 600;
 }
 .cat {
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   fill: var(--c-ink3);
 }
 .cat.hl {

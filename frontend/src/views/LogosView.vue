@@ -158,7 +158,7 @@ const previewBgs = computed(() => [
   letter-spacing: 0;
 }
 .small {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   margin: 0;
 }
 .contexts {
@@ -176,7 +176,7 @@ const previewBgs = computed(() => [
   border: 1px solid var(--c-border-soft);
 }
 .ctx-label {
-  font-size: 0.7rem;
+  font-size: var(--fs-xs);
   color: var(--c-muted);
 }
 </style>

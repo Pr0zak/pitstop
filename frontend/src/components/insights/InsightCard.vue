@@ -140,8 +140,6 @@ const progress = computed(() => {
   margin: 0;
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--c-ink3);
 }
 
@@ -152,7 +150,7 @@ const progress = computed(() => {
   flex: none;
   padding: 2px 9px;
   border-radius: 999px;
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   white-space: nowrap;
   border: 1px solid var(--c-line1);

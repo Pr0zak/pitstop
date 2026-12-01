@@ -425,7 +425,7 @@ button.active {
   font-variant-numeric: tabular-nums;
 }
 .raw {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   overflow-wrap: anywhere;
   margin: 0.3rem 0 0;
   opacity: 0.85;

@@ -539,8 +539,6 @@ legend {
   padding: 0 0.35rem;
   font-size: 11px;
   font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--c-ink3);
 }
 .table-scroll {
@@ -568,7 +566,7 @@ form label {
   flex-direction: column;
   gap: 0.25rem;
   margin-bottom: 0.7rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--c-muted);
 }
 form label.cb {

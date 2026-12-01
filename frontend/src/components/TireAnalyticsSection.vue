@@ -395,7 +395,7 @@ const parkHours = computed(() => q.data.value?.cold_park_hours ?? 3);
   align-items: center;
   flex-wrap: wrap;
   gap: 0.4rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 .sw {
   display: inline-block;
@@ -414,7 +414,7 @@ const parkHours = computed(() => q.data.value?.cold_park_hours ?? 3);
   letter-spacing: 0.04em;
 }
 .flag {
-  font-size: 0.68rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -436,14 +436,14 @@ const parkHours = computed(() => q.data.value?.cold_park_hours ?? 3);
   color: var(--c-warn);
 }
 .cc-sub {
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
 }
 .cc-stats {
   display: grid;
   grid-template-columns: max-content minmax(0, 1fr);
   gap: 0.2rem 0.6rem;
   margin: 0.5rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
 }
 .cc-stats dt {
   color: var(--c-ink3);
@@ -454,19 +454,19 @@ const parkHours = computed(() => q.data.value?.cold_park_hours ?? 3);
 }
 .sub-h {
   margin: 0.8rem 0 0.3rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--c-ink1);
 }
 .foot {
   margin: 0.6rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   line-height: 1.4;
 }
 .num {
   font-variant-numeric: tabular-nums;
 }
 .small {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 </style>

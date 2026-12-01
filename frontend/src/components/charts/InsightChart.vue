@@ -180,7 +180,7 @@ const tipStyle = computed(() => {
   border: 1px solid var(--c-line2);
   border-radius: var(--r-md);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.4;
   color: var(--c-ink1);
   white-space: nowrap;

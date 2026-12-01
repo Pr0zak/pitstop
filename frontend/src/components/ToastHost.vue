@@ -52,7 +52,7 @@ const toast = useToastStore();
   border: 1px solid var(--c-line1);
   border-left: 3px solid var(--c-info);
   color: var(--c-ink1);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.4);
 }
 .toast.success {

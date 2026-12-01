@@ -518,7 +518,7 @@ form label {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--c-muted);
   margin-bottom: 0.6rem;
 }
@@ -580,20 +580,18 @@ form label.cb {
 .calc {
   display: inline-block;
   margin-left: 0.3rem;
-  font-size: 10px;
+  font-size: var(--fs-xs);
   padding: 0 0.35rem;
   border-radius: 999px;
   background: var(--c-info-soft);
   color: var(--c-info);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
 }
 input.calculated {
   border-style: dashed;
   color: var(--c-info);
 }
 .hint {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   margin: -0.2rem 0 0.6rem;
 }
 .warn-text {

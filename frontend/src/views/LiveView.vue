@@ -447,6 +447,7 @@ function trimClass(v: number | null): string {
         <ArcGauge
           :value="parked ? null : rpm"
           :ghost="parked ? rpm : null"
+          :sub-value="parked && rpm != null ? 'last reading' : undefined"
           :max="rpmScale.max"
           :warn-at="rpmScale.warn"
           :danger-at="rpmScale.danger"
@@ -457,6 +458,7 @@ function trimClass(v: number | null): string {
         <ArcGauge
           :value="parked ? null : speedShown"
           :ghost="parked ? speedShown : null"
+          :sub-value="parked && speedShown != null ? 'last reading' : undefined"
           :max="useImperial ? 120 : 200"
           :warn-at="useImperial ? 75 : 120"
           label="Speed"
@@ -739,7 +741,7 @@ function trimClass(v: number | null): string {
   justify-content: space-between;
 }
 .status .badge {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 .hero {
   display: flex;
@@ -753,10 +755,8 @@ function trimClass(v: number | null): string {
 }
 .section-title {
   margin: 0 0 0.5rem 0;
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--c-muted);
+  font-size: var(--fs-base);
+  color: var(--c-ink1);
   font-weight: 600;
 }
 .tiles {
@@ -792,11 +792,11 @@ function trimClass(v: number | null): string {
   border: 1px solid rgba(255, 176, 32, 0.35);
   background: var(--c-warn-soft);
   color: var(--c-ink1);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
 }
 .banner-note {
   margin-left: auto;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   color: var(--c-ink2);
 }
 @media (max-width: 700px) {
@@ -836,7 +836,7 @@ function trimClass(v: number | null): string {
   box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.2);
 }
 .tile .small {
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   margin-top: 0.15rem;
 }
 .tile.wide {
@@ -862,7 +862,7 @@ function trimClass(v: number | null): string {
   border-radius: 6px;
 }
 .cyl-n {
-  font-size: 0.68rem;
+  font-size: var(--fs-xs);
   color: var(--c-ink3);
 }
 .cyl-v {
@@ -880,12 +880,12 @@ function trimClass(v: number | null): string {
   max-width: 420px;
 }
 .tpms-card .small {
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   margin-top: 0.4rem;
 }
 .tile-age {
   margin-top: 0.15rem;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   color: var(--c-ink3);
 }
 </style>

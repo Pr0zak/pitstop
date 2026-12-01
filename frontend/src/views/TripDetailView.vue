@@ -1963,13 +1963,13 @@ async function saveMeta() {
 }
 .towing-toggle small {
   display: block;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.35;
 }
 
 .toggle-chip {
   padding: 0.2rem 0.6rem;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   border-radius: 999px;
   border: 1px solid var(--c-border-soft);
   background: var(--c-surface);
@@ -1989,7 +1989,7 @@ async function saveMeta() {
   gap: 0.25rem;
 }
 .smooth-chip .muted.small {
-  font-size: 0.7rem;
+  font-size: var(--fs-xs);
   opacity: 0.85;
 }
 .smooth-chip.active .muted.small {
@@ -2004,9 +2004,7 @@ async function saveMeta() {
 }
 .stats dt {
   color: var(--c-muted);
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: var(--fs-xs);
 }
 .stats dd {
   margin: 0;
@@ -2028,7 +2026,7 @@ async function saveMeta() {
   align-items: center;
   padding: 0.05rem 0.55rem;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
   border: 1px solid var(--c-border-soft);
   background: var(--c-bg3);
@@ -2063,7 +2061,7 @@ async function saveMeta() {
   grid-template-columns: 4rem auto 1fr auto;
   gap: 0.6rem;
   align-items: center;
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
 }
 .stops a {
   color: var(--c-muted);
@@ -2082,13 +2080,11 @@ async function saveMeta() {
   padding: 0.25rem 0.4rem;
   text-align: left;
   border-bottom: 1px solid var(--c-border-soft);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .baseline thead th {
   color: var(--c-muted);
-  font-size: 0.72rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: var(--fs-xs);
   border-bottom-color: var(--c-border);
 }
 .baseline tbody th {
@@ -2123,7 +2119,7 @@ async function saveMeta() {
   padding: 0 0.3rem;
   border-radius: 3px;
   color: var(--c-danger);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 .num {
   font-variant-numeric: tabular-nums;
@@ -2132,7 +2128,7 @@ async function saveMeta() {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--c-muted);
   margin-bottom: 0.6rem;
 }
@@ -2199,7 +2195,7 @@ async function saveMeta() {
   flex-wrap: wrap;
   gap: 0.6rem;
   margin-top: 0.5rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   color: var(--c-muted);
   align-items: center;
 }
@@ -2252,7 +2248,7 @@ async function saveMeta() {
   grid-template-columns: max-content auto;
   gap: 0.3rem 0.8rem;
   margin: 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .bucket-list dt {
   color: var(--c-ink1);
@@ -2277,10 +2273,8 @@ async function saveMeta() {
   gap: 0.3rem;
 }
 .group-name {
-  font-size: 10px;
+  font-size: var(--fs-xs);
   font-weight: 500;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--c-ink3);
 }
 .series-chips {
@@ -2305,7 +2299,7 @@ async function saveMeta() {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   color: var(--c-ink1);
 }
 .picker-chev {
@@ -2316,7 +2310,7 @@ async function saveMeta() {
 }
 .lanes-hint {
   margin: 0.4rem 0 0;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
 }
 .seg {
   display: inline-flex;
@@ -2349,7 +2343,7 @@ async function saveMeta() {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   color: var(--c-ink3);
   letter-spacing: 0.04em;
 }
@@ -2397,7 +2391,7 @@ async function saveMeta() {
 }
 .ts-note {
   margin: 0.5rem 0 0;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
 }
 .series-chips .chip.empty {
   opacity: 0.35;
@@ -2412,7 +2406,7 @@ async function saveMeta() {
   border: 1px solid var(--c-border-soft);
   background: var(--c-surface);
   color: var(--c-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   cursor: pointer;
 }
 .series-chips .chip:hover {

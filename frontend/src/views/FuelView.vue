@@ -1652,7 +1652,7 @@ const mpgVsTempChart = computed(() => {
 .tabs button {
   border: none;
   background: transparent;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   padding: 0.3rem 0.7rem;
 }
 .tabs button.active {
@@ -1685,7 +1685,7 @@ const mpgVsTempChart = computed(() => {
   gap: 0.5rem;
 }
 .small {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 .grid.stats {
   display: grid;
@@ -1721,9 +1721,7 @@ const mpgVsTempChart = computed(() => {
 }
 .kv dt {
   color: var(--c-ink2);
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: var(--fs-xs);
 }
 .kv dd {
   margin: 0;
@@ -1756,9 +1754,7 @@ const mpgVsTempChart = computed(() => {
   border-bottom: 1px solid var(--c-line0);
 }
 .group-label {
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--c-ink2);
   flex: 1;
@@ -1793,7 +1789,7 @@ th[aria-sort="descending"] {
 td .badge {
   margin-left: 0.3rem;
   font-family: 'Geist', sans-serif;
-  font-size: 0.68rem;
+  font-size: var(--fs-xs);
 }
 .date-cell {
   white-space: nowrap;
@@ -1801,7 +1797,7 @@ td .badge {
 /* Fuelio's value disagrees with the recomputed chain value. */
 .mpg-mismatch {
   margin-left: 0.3rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   color: var(--c-warn);
   text-decoration: underline dotted;
   text-underline-offset: 2px;
@@ -1846,7 +1842,7 @@ td .badge {
   gap: 0.4rem;
 }
 .fc-top .badge {
-  font-size: 0.68rem;
+  font-size: var(--fs-xs);
 }
 .fc-date {
   font-weight: 500;
@@ -1861,7 +1857,7 @@ td .badge {
   display: flex;
   flex-wrap: wrap;
   gap: 0.15rem 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   color: var(--c-ink2);
 }
 .fc-sub > span:not(:last-child)::after {
@@ -1936,7 +1932,7 @@ td .badge {
   margin-left: 0.4rem;
   padding: 0 0.4rem;
   border-radius: 999px;
-  font-size: 0.7rem;
+  font-size: var(--fs-xs);
   line-height: 1.5;
   white-space: nowrap;
   font-family: 'Geist', -apple-system, system-ui, sans-serif;
