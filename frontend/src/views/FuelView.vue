@@ -1657,7 +1657,7 @@ const mpgVsTempChart = computed(() => {
 }
 .tabs button.active {
   background: var(--c-accent-soft);
-  color: var(--c-accent);
+  color: var(--c-ink0);
 }
 .no-pad {
   padding: 0;

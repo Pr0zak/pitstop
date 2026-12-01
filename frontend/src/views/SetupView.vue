@@ -588,7 +588,7 @@ async function downloadProfile() {
 .actions .button {
   padding: 0.4rem 0.8rem;
   border-radius: var(--r-sm);
-  background: var(--c-accent);
+  background: var(--c-accent-fill);
   color: white;
   text-decoration: none;
 }

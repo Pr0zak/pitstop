@@ -270,7 +270,7 @@ async function remove() {
 }
 .row-btn.selected {
   background: var(--c-accent-soft);
-  color: var(--c-accent);
+  color: var(--c-ink0);
 }
 .row-btn span {
   display: flex;

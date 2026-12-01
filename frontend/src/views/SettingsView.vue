@@ -1282,7 +1282,7 @@ small {
 .seg button.active {
   border-color: var(--c-accent);
   background: var(--c-accent-soft);
-  color: var(--c-accent);
+  color: var(--c-ink0);
 }
 .share-row {
   margin-top: 0.7rem;
