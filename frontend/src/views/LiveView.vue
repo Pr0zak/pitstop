@@ -8,10 +8,10 @@ import Pill from "@/components/Pill.vue";
 import QtyValue from "@/components/QtyValue.vue";
 import TpmsGrid from "@/components/TpmsGrid.vue";
 import * as api from "@/api/endpoints";
+import { pickFuelDisplay, formatReadingAge } from "@/lib/fuelDisplay";
 import {
   fmtPct,
   fmtTempC,
-  fmtSpeedKph,
   fmtFuelRateLh,
   fmtPressureKpa,
   fmtVolume,
@@ -159,36 +159,21 @@ function num(key: string): number | null {
 
 type PillState = "healthy" | "connecting" | "degraded" | "offline" | "neutral";
 
-/** Browser ↔ backend WebSocket. Drives the WS pill. */
-const wsLabel = computed<{ text: string; state: PillState }>(() => {
-  switch (status.value) {
-    case "connecting":
-      return { text: "WS …", state: "connecting" };
-    case "open":
-      return { text: "WS live", state: "healthy" };
-    case "stale":
-      return { text: "WS stale", state: "degraded" };
-    case "disconnected":
-      return { text: "WS off", state: "offline" };
-    default:
-      return { text: "WS idle", state: "neutral" };
-  }
-});
-
 /**
- * Bridge → broker → backend stream. Derived from the most-recent frame
- * timestamp; healthy if a frame landed in the last 5 s, degraded under
- * 60 s, offline beyond. The frontend can't see the broker / BLE links
- * directly (they're upstream of the backend) but a fresh frame proves
- * both are up.
+ * One status for the page, merged from the browser ↔ backend socket and the
+ * age of the newest frame. It used to be two pills ("WS live" + "Stream
+ * idle") beside the top bar's own "Last seen", three signals that could
+ * disagree. A parked car shows no pill: the Parked banner says it.
  */
-const streamLabel = computed<{ text: string; state: PillState }>(() => {
+const liveStatus = computed<{ text: string; state: PillState } | null>(() => {
+  if (status.value === "disconnected") return { text: "Connection lost", state: "offline" };
+  if (status.value === "connecting") return { text: "Connecting…", state: "connecting" };
   const lf = lastFrameMs.value;
-  if (lf == null) return { text: "Stream idle", state: "neutral" };
+  if (lf == null) return null;
   const age = (tick.value - lf) / 1000;
-  if (age < 5) return { text: "Stream live", state: "healthy" };
-  if (age < 60) return { text: `Stream ${age.toFixed(0)}s`, state: "degraded" };
-  return { text: "Stream off", state: "offline" };
+  if (age < 5) return { text: "Live", state: "healthy" };
+  if (age < 60) return { text: `Live · ${age.toFixed(0)} s behind`, state: "degraded" };
+  return null;
 });
 
 // RPM gauge scale from the vehicle's redline (null → the old constants).
@@ -209,14 +194,36 @@ const rpmScale = computed(() => {
 // Hero
 const rpm = computed(() => num("engine_rpm"));
 const speed = computed(() => num("vehicle_speed"));
+const speedShown = computed(() =>
+  speed.value == null ? null : useImperial.value ? speed.value * 0.62137 : speed.value,
+);
 
 // Engine health
 const coolant = computed(() => num("coolant_temp"));
 const voltage = computed(() => num("control_module_voltage"));
-const fuelLvl = computed(() => num("fuel_level"));
+// Raw PCM fuel sender %, unsmoothed. It is NOT the fuel level the app shows
+// elsewhere: it sloshes and reads well below the dash (13 % against the
+// cluster's 28 % on 2026-12-01). Kept as its own "Fuel sensor" tile.
+const fuelSensorPct = computed(() => num("fuel_level"));
 // Cluster fuel quantity in LITRES (Mode 22 `fuel_level_l`) — the dash's own
-// figure, beside the PCM's percentage above. Volume follows the units toggle.
-const fuelLitres = computed(() => num("fuel_level_l"));
+// figure. Volume follows the units toggle.
+const fuelLitresLive = computed(() => num("fuel_level_l"));
+// The fuel level shown in the Fuel level / Fuel in tank tiles. While frames
+// stream, the cluster's own live litres; otherwise the server's display pick
+// (`fuel_display_l`, cluster or estimate), the same figure Overview and the
+// phone show. Clients never re-derive the server's pick.
+const fuelView = computed<{ liters: number; pct: number | null; caption: string } | null>(() => {
+  const v = vehicles.selectedVehicle;
+  const tank = v?.tank_capacity_l ?? null;
+  if (liveNow.value && fuelLitresLive.value != null) {
+    const l = fuelLitresLive.value;
+    return { liters: l, pct: tank && tank > 0 ? Math.min(100, (l / tank) * 100) : null, caption: "from cluster, live" };
+  }
+  const d = pickFuelDisplay(v);
+  if (!d) return null;
+  const age = d.at ? formatReadingAge(d.at, tick.value) : null;
+  return { liters: d.liters, pct: d.pct, caption: age ? `${d.label} · ${age}` : d.label };
+});
 // Per-cylinder misfire counters (Mode 22), unsigned and most likely
 // cumulative, so any non-zero cell is worth a look rather than an alarm.
 const misfires = computed(() =>
@@ -370,13 +377,14 @@ const instantEconomy = computed<{ value: number | null; unit: string }>(() => {
   return { value: (fr / s) * 100, unit: "L/100km" };
 });
 
-// Computed instant lb-ft from torque % and reference torque (Honda Mode 01)
-const instantTorqueLbft = computed<number | null>(() => {
+// Instant torque from torque % and reference torque (Honda Mode 01).
+// The reference is N·m; imperial shows lb·ft (N·m × 0.7376).
+const instantTorque = computed<string | null>(() => {
   const pct = torque.value;
   const ref = refTorque.value;
   if (pct == null || ref == null) return null;
-  // ref is N·m; lb-ft = N·m × 0.7376
-  return (pct / 100) * ref * 0.7376;
+  const nm = (pct / 100) * ref;
+  return useImperial.value ? `≈ ${(nm * 0.7376).toFixed(0)} lb·ft` : `≈ ${nm.toFixed(0)} N·m`;
 });
 
 // Helpers
@@ -413,8 +421,7 @@ function trimClass(v: number | null): string {
     <header class="head">
       <h1>Live</h1>
       <div class="status">
-        <Pill :state="wsLabel.state" :label="wsLabel.text" />
-        <Pill :state="streamLabel.state" :label="streamLabel.text" />
+        <Pill v-if="liveStatus" :state="liveStatus.state" :label="liveStatus.text" />
       </div>
     </header>
 
@@ -427,18 +434,19 @@ function trimClass(v: number | null): string {
     <template v-else>
       <div v-if="parked" class="stale-banner" role="status">
         <span class="dot" aria-hidden="true" />
-        <span><strong>Parked</strong> · last reading {{ ageText(newestShownMs!, tick) }}</span>
-        <span class="banner-note">values below are the last known, not live</span>
+        <span><strong>Parked</strong>, last reading {{ ageText(newestShownMs!, tick) }}</span>
+        <span class="banner-note">Gauges rest at zero; the dashed mark is where they last read. Tiles show last known values.</span>
       </div>
       <div v-else-if="lastFrameMs == null && status !== 'connecting'" class="stale-banner idle" role="status">
         <span class="dot" aria-hidden="true" />
         Waiting for the first frame — the vehicle is probably parked.
       </div>
-      <div class="live-body" :class="{ dimmed: parked }">
+      <div class="live-body" :class="{ parked }">
       <!-- Hero: RPM + speed -->
       <section class="hero">
         <ArcGauge
-          :value="rpm"
+          :value="parked ? null : rpm"
+          :ghost="parked ? rpm : null"
           :max="rpmScale.max"
           :warn-at="rpmScale.warn"
           :danger-at="rpmScale.danger"
@@ -447,7 +455,8 @@ function trimClass(v: number | null): string {
           :size="240"
         />
         <ArcGauge
-          :value="useImperial ? (speed != null ? speed * 0.62137 : null) : speed"
+          :value="parked ? null : speedShown"
+          :ghost="parked ? speedShown : null"
           :max="useImperial ? 120 : 200"
           :warn-at="useImperial ? 75 : 120"
           label="Speed"
@@ -458,8 +467,8 @@ function trimClass(v: number | null): string {
 
       <!-- Engine health -->
       <section>
-        <h3 class="section-title">Engine</h3>
-        <div class="tiles">
+        <h2 class="section-title">Engine</h2>
+        <div class="tiles primary">
           <div class="card tile">
             <h3>Coolant</h3>
             <div class="big"><QtyValue :text="fmtTempC(coolant)" /></div>
@@ -472,13 +481,13 @@ function trimClass(v: number | null): string {
           </div>
           <div class="card tile">
             <h3>Fuel level</h3>
-            <div class="big"><QtyValue :text="fmtNum(fuelLvl, 0)" unit="%" /></div>
-            <div v-if="parked" class="tile-age">{{ asOf('fuel_level') }}</div>
+            <div class="big"><QtyValue :text="fmtNum(fuelView?.pct ?? null, 0)" unit="%" /></div>
+            <div class="tile-age">{{ fuelView?.caption ?? "no reading" }}</div>
           </div>
           <div class="card tile">
             <h3>Fuel in tank</h3>
-            <div class="big"><QtyValue :text="fmtVolume(fuelLitres, 'L', 1)" /></div>
-            <div v-if="parked" class="tile-age">{{ asOf('fuel_level_l') }}</div>
+            <div class="big"><QtyValue :text="fmtVolume(fuelView?.liters ?? null, 'L', 1)" /></div>
+            <div class="tile-age">{{ fuelView?.caption ?? "no reading" }}</div>
           </div>
           <div class="card tile wide">
             <h3>Misfires</h3>
@@ -496,8 +505,8 @@ function trimClass(v: number | null): string {
 
       <!-- Transmission / cylinder deactivation -->
       <section>
-        <h3 class="section-title">Transmission</h3>
-        <div class="tiles">
+        <h2 class="section-title">Transmission</h2>
+        <div class="tiles primary">
           <div class="card tile">
             <h3>Gear</h3>
             <div class="big">{{ gearLabel(gear) }}</div>
@@ -518,7 +527,7 @@ function trimClass(v: number | null): string {
 
       <!-- Tires -->
       <section>
-        <h3 class="section-title">Tires</h3>
+        <h2 class="section-title">Tires</h2>
         <div class="card tpms-card">
           <TpmsGrid :pressure-kpa="tirePressure" :temp-c="tireTemp" :placard="tirePlacard" />
           <div v-if="parked" class="tile-age">{{ asOf(...tireKeys) }}</div>
@@ -527,7 +536,7 @@ function trimClass(v: number | null): string {
 
       <!-- Drivability -->
       <section>
-        <h3 class="section-title">Drivability</h3>
+        <h2 class="section-title">Drivability</h2>
         <div class="tiles">
           <div class="card tile">
             <h3>Throttle</h3>
@@ -548,14 +557,7 @@ function trimClass(v: number | null): string {
             <h3>Torque</h3>
             <div class="big"><QtyValue :text="fmtNum(torque, 0)" unit="%" /></div>
             <div v-if="parked" class="tile-age">{{ asOf('engine_torque_pct') }}</div>
-            <div class="muted small" v-if="instantTorqueLbft != null">
-              ≈ {{ instantTorqueLbft.toFixed(0) }} lb·ft
-            </div>
-          </div>
-          <div class="card tile">
-            <h3>Speed</h3>
-            <div class="big"><QtyValue :text="fmtSpeedKph(speed)" /></div>
-            <div v-if="parked" class="tile-age">{{ asOf('vehicle_speed') }}</div>
+            <div class="muted small" v-if="instantTorque != null">{{ instantTorque }}</div>
           </div>
           <div class="card tile">
             <h3>Brake pressure</h3>
@@ -567,8 +569,14 @@ function trimClass(v: number | null): string {
 
       <!-- Fuel / economy -->
       <section>
-        <h3 class="section-title">Fuel &amp; economy</h3>
+        <h2 class="section-title">Fuel &amp; economy</h2>
         <div class="tiles">
+          <div class="card tile">
+            <h3>Fuel sensor</h3>
+            <div class="big"><QtyValue :text="fmtNum(fuelSensorPct, 0)" unit="%" /></div>
+            <div class="muted small">raw PCM reading, unsmoothed</div>
+            <div v-if="parked" class="tile-age">{{ asOf('fuel_level') }}</div>
+          </div>
           <div class="card tile">
             <h3>Fuel rate</h3>
             <div class="big"><QtyValue :text="fmtFuelRateLh(fuelRate)" /></div>
@@ -579,7 +587,7 @@ function trimClass(v: number | null): string {
             <div class="big"><QtyValue :text="fmtNum(exhaustFlow, 1)" unit="kg/h" /></div>
             <div v-if="parked" class="tile-age">{{ asOf('engine_exhaust_flow') }}</div>
           </div>
-          <div class="card tile highlight">
+          <div class="card tile" :class="{ highlight: instantEconomy.value != null }">
             <h3>Instant economy</h3>
             <div class="big">
               <QtyValue :text="fmtNum(instantEconomy.value, 1)" :unit="instantEconomy.unit" />
@@ -612,7 +620,7 @@ function trimClass(v: number | null): string {
 
       <!-- Mixture / fuel delivery -->
       <section>
-        <h3 class="section-title">Mixture &amp; fuel delivery</h3>
+        <h2 class="section-title">Mixture &amp; fuel delivery</h2>
         <div class="tiles">
           <div class="card tile">
             <h3>Commanded AFR</h3>
@@ -635,7 +643,7 @@ function trimClass(v: number | null): string {
 
       <!-- Emissions / aftertreatment -->
       <section>
-        <h3 class="section-title">Emissions &amp; aftertreatment</h3>
+        <h2 class="section-title">Emissions &amp; aftertreatment</h2>
         <div class="tiles">
           <div class="card tile">
             <h3>Catalyst B1</h3>
@@ -662,7 +670,7 @@ function trimClass(v: number | null): string {
 
       <!-- Air / atmosphere -->
       <section>
-        <h3 class="section-title">Air &amp; atmosphere</h3>
+        <h2 class="section-title">Air &amp; atmosphere</h2>
         <div class="tiles">
           <div class="card tile">
             <h3>Intake air</h3>
@@ -694,7 +702,7 @@ function trimClass(v: number | null): string {
 
       <!-- Trip context -->
       <section>
-        <h3 class="section-title">Trip context</h3>
+        <h2 class="section-title">Trip context</h2>
         <div class="tiles">
           <div class="card tile">
             <h3>Odometer</h3>
@@ -757,10 +765,15 @@ function trimClass(v: number | null): string {
   gap: 0.7rem;
 }
 .tile .big {
-  font-size: 1.55rem;
+  font-size: 1.3rem;
   font-weight: 500;
   letter-spacing: -0.02em;
   font-variant-numeric: tabular-nums;
+}
+/* Engine + transmission are what a glance is for; the diagnostic sections
+   below keep every tile but read one step quieter. */
+.tiles.primary .tile .big {
+  font-size: 1.85rem;
 }
 .live-body {
   display: flex;
@@ -768,9 +781,8 @@ function trimClass(v: number | null): string {
   gap: 1.2rem;
   transition: opacity 200ms;
 }
-.live-body.dimmed {
-  opacity: 0.5;
-}
+/* Parked: values stay full contrast (the old 50 % opacity failed WCAG);
+   the banner, the resting needles and each tile's age carry the state. */
 .stale-banner {
   display: flex;
   align-items: center;
