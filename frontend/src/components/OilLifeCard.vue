@@ -66,7 +66,7 @@ const oil = computed(() => {
 }
 .oil-age {
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 400;
   text-transform: none;
   letter-spacing: 0;
@@ -109,6 +109,6 @@ const oil = computed(() => {
 }
 .oil-note {
   margin: 0.5rem 0 0;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
 }
 </style>

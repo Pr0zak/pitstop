@@ -238,7 +238,7 @@ async function jumpTo(id: string) {
 }
 .sub-ex {
   margin-top: 0.2rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--c-ink3);
 }
 .pending {
@@ -251,7 +251,7 @@ async function jumpTo(id: string) {
   border: 1px solid rgba(96, 165, 250, 0.22);
   background: var(--c-info-soft);
   color: var(--c-ink1);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .pending svg {
   flex: none;
@@ -268,7 +268,7 @@ async function jumpTo(id: string) {
   align-items: center;
   gap: 0.4rem;
   padding: 0.3rem 0.7rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   border-color: var(--c-line1);
 }
 .updated {
@@ -302,8 +302,6 @@ async function jumpTo(id: string) {
   margin: 0 0.5rem 0.4rem;
   font-size: 12px;
   font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
   color: var(--c-ink3);
   display: flex;
   align-items: center;

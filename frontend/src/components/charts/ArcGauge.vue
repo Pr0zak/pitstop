@@ -273,9 +273,9 @@ const fillColor = computed(() => {
         :y1="ghostMark.y0"
         :x2="ghostMark.x1"
         :y2="ghostMark.y1"
-        stroke="var(--c-ink2)"
-        :stroke-width="Math.max(2, W / 110)"
-        stroke-dasharray="3 3"
+        stroke="var(--c-ink1)"
+        :stroke-width="Math.max(3, W / 70)"
+        stroke-dasharray="4 3"
         stroke-linecap="round"
       />
 

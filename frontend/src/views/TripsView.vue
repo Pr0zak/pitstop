@@ -809,7 +809,7 @@ const purposeRollup = computed<PurposeRow[]>(() => {
   display: flex;
   flex-direction: column;
   gap: 0.2rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   color: var(--c-muted);
 }
 .no-pad {
@@ -846,7 +846,7 @@ const purposeRollup = computed<PurposeRow[]>(() => {
   margin-left: 6px;
   padding: 1px 5px;
   border-radius: 4px;
-  font-size: 0.66rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--c-ink2);
@@ -859,7 +859,7 @@ const purposeRollup = computed<PurposeRow[]>(() => {
   margin-left: 6px;
   padding: 1px 5px;
   border-radius: 4px;
-  font-size: 0.66rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   letter-spacing: 0.04em;
   color: var(--c-warn);
@@ -872,7 +872,7 @@ const purposeRollup = computed<PurposeRow[]>(() => {
   border: 1px solid var(--c-border-soft);
   border-radius: 999px;
   padding: 0 0.55rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   color: var(--c-text);
 }
 .tag.untagged {
@@ -884,7 +884,7 @@ const purposeRollup = computed<PurposeRow[]>(() => {
   text-align: right;
 }
 .small {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 .filters label.sort {
   display: inline-flex;
@@ -894,7 +894,7 @@ const purposeRollup = computed<PurposeRow[]>(() => {
 }
 .sort select {
   padding: 4px 8px;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .group-head {
   display: flex;
@@ -904,9 +904,7 @@ const purposeRollup = computed<PurposeRow[]>(() => {
   border-bottom: 1px solid var(--c-line1);
 }
 .group-label {
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
   color: var(--c-ink2);
   flex: 1;
@@ -927,13 +925,13 @@ const purposeRollup = computed<PurposeRow[]>(() => {
 }
 .action-label {
   flex: 1;
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   color: var(--c-ink1);
 }
 .action-bar button.primary,
 .action-bar button.danger,
 .action-bar button.ghost {
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   padding: 0.32rem 0.85rem;
   border-radius: 6px;
   cursor: pointer;
@@ -980,7 +978,7 @@ const purposeRollup = computed<PurposeRow[]>(() => {
   border: 1.5px solid var(--c-line1);
   background: transparent;
   color: white;
-  font-size: 0.7rem;
+  font-size: var(--fs-xs);
   line-height: 1;
 }
 .checkbox.on {
@@ -996,7 +994,7 @@ tr.selected {
   padding: 0.4rem 0.6rem;
   background: var(--c-bg3);
   border-radius: 6px;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   max-height: 9rem;
   overflow-y: auto;
 }
@@ -1038,7 +1036,7 @@ tr.selected {
   border: 1px solid var(--c-line1);
   background: var(--c-bg3);
   color: var(--c-ink2);
-  font-size: 0.7rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
   line-height: 1.5;
   vertical-align: 1px;
@@ -1068,7 +1066,7 @@ tr.selected {
   background: transparent;
   border: 0;
   padding: 0;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   font-weight: 400;
   color: var(--c-ink2);
 }
@@ -1094,7 +1092,7 @@ tr.hop-child {
 }
 .tc-mpg {
   color: var(--c-ink0);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .tc-chips {
   display: flex;
@@ -1158,7 +1156,7 @@ tr.hop-child {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem 0.9rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   color: var(--c-ink2);
 }
 /* Row extras: route thumbnail, economy bar vs 30-day average, idle share,
@@ -1221,7 +1219,7 @@ tr.hop-child {
   gap: 0.3rem;
 }
 .meta-pill {
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   padding: 0.05rem 0.45rem;
   border-radius: 999px;
   background: var(--c-bg3);

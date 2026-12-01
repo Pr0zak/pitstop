@@ -324,7 +324,7 @@ svg {
 .tick {
   font-family: "Geist Mono", ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 10px;
+  font-size: var(--fs-xs);
   fill: var(--chart-axis);
 }
 .ref {
@@ -333,7 +333,7 @@ svg {
   stroke-dasharray: 4 3;
 }
 .lbl {
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   fill: var(--c-ink2);
 }
 .halo {
@@ -366,7 +366,7 @@ svg {
   border-radius: var(--r-sm);
   background: var(--c-bg4);
   border: 1px solid var(--c-line1);
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   color: var(--c-ink1);
   white-space: nowrap;
   box-shadow: var(--shadow-soft);

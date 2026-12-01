@@ -646,7 +646,7 @@ async function saveService() {
 .preset-int {
   color: var(--c-ink3);
   font-family: 'Geist Mono', ui-monospace, monospace;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
 }
 .preset-confirm {
   display: flex;
@@ -660,7 +660,7 @@ async function saveService() {
   border: 1px solid var(--c-line1);
   border-radius: var(--r-md);
   background: var(--c-bg3);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
 }
 .preset-actions {
   display: inline-flex;
@@ -679,7 +679,7 @@ async function saveService() {
   border: 1px solid rgba(255, 176, 32, 0.35);
   background: var(--c-warn-soft);
   color: var(--c-ink1);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
 }
 .stale-service svg {
   color: var(--c-warn);
@@ -694,10 +694,8 @@ async function saveService() {
   display: inline-flex;
   align-items: center;
   gap: 0.4rem;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
   color: var(--c-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 .list {
@@ -760,7 +758,7 @@ async function saveService() {
   gap: 0.25rem;
 }
 .small {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 .item button {
   display: inline-flex;
@@ -813,7 +811,7 @@ async function saveService() {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--c-muted);
   margin-bottom: 0.6rem;
 }

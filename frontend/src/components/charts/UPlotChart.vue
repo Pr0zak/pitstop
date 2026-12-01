@@ -149,7 +149,7 @@ onBeforeUnmount(() => {
 }
 .uplot .u-legend {
   color: var(--c-muted);
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 .uplot .u-axis,
 .uplot .u-axis-tick {

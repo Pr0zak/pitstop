@@ -127,11 +127,11 @@ svg {
 .tick {
   font-family: "Geist Mono", ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 10px;
+  font-size: var(--fs-xs);
   fill: var(--chart-axis);
 }
 .axis-unit {
-  font-size: 10.5px;
+  font-size: var(--fs-xs);
   fill: var(--c-ink3);
 }
 .dot {

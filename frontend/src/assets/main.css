@@ -23,8 +23,8 @@
   --c-ink0: #f3f4f7;      /* primary headings, hero numbers */
   --c-ink1: #e7e9ee;      /* primary body */
   --c-ink2: #9aa0aa;      /* secondary / muted */
-  --c-ink3: #6a6f78;      /* tertiary / faint */
-  --c-ink4: #474c55;      /* disabled / decorative */
+  --c-ink3: #8a909b;      /* tertiary / faint — ≥4.7:1 on every surface (was #6a6f78, 3.6:1) */
+  --c-ink4: #474c55;      /* disabled / decorative only — never text */
   --c-text: var(--c-ink1);
   --c-muted: var(--c-ink2);
   --c-faint: var(--c-ink3);
@@ -41,6 +41,10 @@
   --c-accent-1: #ff7a52;
   --c-accent-deep: #d8401f;
   --c-accent-soft: rgba(255, 91, 58, 0.12);
+  /* Filled button behind white text: the bright coral is 3.1:1 with white,
+     so filled controls use a deeper step (5.1:1, hover 5.9:1). */
+  --c-accent-fill: #c93a1c;
+  --c-accent-fill-hover: #b33418;
   --c-amber: #ff8a1f;
 
   /* ── Semantic ─── */
@@ -75,7 +79,7 @@
   --chart-7: #f472b6;
   --chart-8: #a3e635;
   --chart-grid: rgba(255, 255, 255, 0.06);
-  --chart-axis: #6a6f78;
+  --chart-axis: #8a909b;
   /* Comparison series next to the accent (EIA market price, last year's
      spend). Dark-only app; the light-mode value #2f6fd0 is the phone's. */
   --c-compare: #4d8ae0;
@@ -95,6 +99,16 @@
   --r-md: 8px;
   --r-lg: 12px;
   --shadow-soft: 0 1px 2px rgba(0, 0, 0, 0.3);
+
+  /* ── Type scale (px; root is 14px so rem would read small) ───
+     11 is the floor for any text. */
+  --fs-xs: 11px;    /* captions, ages, table heads */
+  --fs-sm: 12px;    /* card labels, secondary lines */
+  --fs-base: 14px;  /* body */
+  --fs-md: 18px;    /* section headings */
+  --fs-lg: 24px;    /* tile values */
+  --fs-xl: 36px;    /* hero values */
+  --fs-2xl: 60px;   /* gauge centre */
 
   /* ── Type ─── */
   font-family:
@@ -118,7 +132,7 @@
 .t-h3 { font-size: 16px; line-height: 1.3; font-weight: 600; color: var(--c-ink0); }
 .t-body { font-size: 14px; line-height: 1.45; color: var(--c-ink2); }
 .t-cap  { font-size: 12px; line-height: 1.35; color: var(--c-ink3); }
-.t-label{ font-size: 11px; font-weight: 500; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-ink3); }
+.t-label{ font-size: var(--fs-xs); font-weight: 500; color: var(--c-ink2); }
 
 /* Numeric values default to mono-tabular. */
 .num,
@@ -250,7 +264,7 @@ textarea:focus-visible {
   border: 1px solid var(--c-line1);
   background: transparent;
   color: var(--c-ink2);
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   cursor: pointer;
   white-space: nowrap;
@@ -268,7 +282,7 @@ textarea:focus-visible {
 }
 .tag-fixed {
   display: inline-block;
-  font-size: 10px;
+  font-size: var(--fs-xs);
   font-weight: 500;
   letter-spacing: 0.04em;
   text-transform: none;
@@ -335,13 +349,13 @@ button:disabled {
   cursor: not-allowed;
 }
 button.primary {
-  background: var(--c-accent);
-  border-color: var(--c-accent);
+  background: var(--c-accent-fill);
+  border-color: var(--c-accent-fill);
   color: #fff;
 }
 button.primary:hover:not(:disabled) {
-  background: var(--c-accent-1);
-  border-color: var(--c-accent-1);
+  background: var(--c-accent-fill-hover);
+  border-color: var(--c-accent-fill-hover);
 }
 button.danger {
   background: var(--c-danger-deep);
@@ -384,13 +398,13 @@ button.ghost:hover:not(:disabled) {
   border-radius: var(--r-md);
   padding: 1rem 1.1rem;
 }
+.card h2,
 .card h3 {
   margin: 0 0 0.5rem 0;
-  font-size: 11px;
+  font-size: var(--fs-sm);
   font-weight: 500;
-  color: var(--c-ink3);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  color: var(--c-ink2);
+  letter-spacing: 0;
 }
 
 /* table */
@@ -406,11 +420,9 @@ table.data td {
   border-bottom: 1px solid var(--c-line0);
 }
 table.data th {
-  color: var(--c-ink3);
+  color: var(--c-ink2);
   font-weight: 500;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
+  font-size: var(--fs-xs);
 }
 table.data tbody tr {
   transition: background 100ms;
@@ -438,7 +450,7 @@ table.data th.tabular {
   gap: 0.3rem;
   padding: 0.15rem 0.55rem;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   background: var(--c-bg3);
   border: 1px solid var(--c-line0);
   color: var(--c-ink2);
@@ -529,7 +541,7 @@ table.data th.tabular {
   color: var(--c-ink2);
 }
 .insight-sub {
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--c-ink2);
 }
 .insight-legend {
@@ -537,7 +549,7 @@ table.data th.tabular {
   flex-wrap: wrap;
   gap: 0.3rem 1rem;
   margin-bottom: 0.4rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   color: var(--c-ink2);
 }
 .insight-legend .sw {
@@ -552,4 +564,16 @@ table.data th.tabular {
   width: 9px;
   height: 9px;
   border-radius: 50%;
+}
+
+/* Reduced motion: keep state changes, drop travel and looping animation. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

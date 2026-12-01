@@ -365,7 +365,7 @@ const empty = computed(() => !loading.value && entries.value.length === 0);
   color: var(--c-danger);
 }
 .small {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 
 .filters {
@@ -380,7 +380,7 @@ const empty = computed(() => !loading.value && entries.value.length === 0);
   flex-wrap: wrap;
 }
 .lbl {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   text-transform: uppercase;
   letter-spacing: 0.05em;
   color: var(--c-muted);
@@ -394,7 +394,7 @@ const empty = computed(() => !loading.value && entries.value.length === 0);
 .chip {
   padding: 0.3rem 0.7rem;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   background: var(--c-surface-2);
   border: 1px solid var(--c-border-soft);
   color: var(--c-muted);
@@ -469,7 +469,7 @@ table.logs {
   table-layout: fixed;
   font-family: 'Geist Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
 }
 table.logs th,
 table.logs td {
@@ -491,7 +491,7 @@ table.logs th.lvl,
 table.logs td.lvl {
   width: 90px;
   text-transform: uppercase;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   letter-spacing: 0.06em;
 }
 table.logs td.msg {
@@ -512,7 +512,7 @@ table.logs td.msg {
   padding: 0.7rem 1rem;
   background: transparent;
   border: 0;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   line-height: 1.4;
   white-space: pre-wrap;
   word-break: break-word;

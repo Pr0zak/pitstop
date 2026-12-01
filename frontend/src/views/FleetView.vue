@@ -454,7 +454,7 @@ const overall = computed(() => {
   letter-spacing: -0.012em;
 }
 .title .meta {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   font-family: 'Geist Mono', ui-monospace, monospace;
 }
 .tile-body {
@@ -494,14 +494,12 @@ const overall = computed(() => {
   border: 1px solid var(--c-ink3);
 }
 .signal-label {
-  font-size: 0.78rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: var(--fs-xs);
   color: var(--c-ink3);
   font-weight: 500;
 }
 .signal-detail {
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   font-family: 'Geist Mono', ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
   color: var(--c-ink1);
@@ -519,7 +517,7 @@ const overall = computed(() => {
   padding-top: 0.6rem;
 }
 .spark-wrap .t-label {
-  font-size: 10px;
+  font-size: var(--fs-xs);
 }
 .spark {
   display: block;
@@ -527,10 +525,10 @@ const overall = computed(() => {
   width: 100%;
 }
 .spark-value {
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--c-ink0);
 }
 .small {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 </style>

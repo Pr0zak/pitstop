@@ -846,7 +846,7 @@ function onFillupSaved() {
     </div>
 
     <div v-if="!auth.queryOk" class="card need-token">
-      <h3>Set up your API tokens</h3>
+      <h2>Set up your API tokens</h2>
       <p class="muted">
         pitstop hasn't been authenticated with this browser yet. Add your QUERY token in
         Settings to start loading data.
@@ -871,7 +871,7 @@ function onFillupSaved() {
       <!-- Four primary tiles. Every tile names the window it covers. -->
       <section class="hero-grid primary" aria-label="Key figures">
         <div class="card hero fuel-gauge" :style="{ '--gauge-accent': gaugeColor }">
-          <h3>Fuel level</h3>
+          <h2>Fuel level</h2>
           <div class="fuel-gauge-wrap">
             <svg
               class="fuel-gauge-svg"
@@ -913,7 +913,7 @@ function onFillupSaved() {
         </div>
 
         <div class="card hero">
-          <h3>Avg economy</h3>
+          <h2>Avg economy</h2>
           <div class="hero-value">
             <span class="big">{{ econ(heroData.mpg90) }}</span>
             <span class="unit">{{ economyUnitLabel() }}</span>
@@ -931,7 +931,7 @@ function onFillupSaved() {
         </div>
 
         <div class="card hero">
-          <h3>Gas price</h3>
+          <h2>Gas price</h2>
           <div class="hero-value">
             <span class="big">{{ ppv(heroData.latestPpg) }}</span>
             <span class="unit">/{{ volUnitLabel() }}</span>
@@ -966,7 +966,7 @@ function onFillupSaved() {
         </div>
 
         <div class="card hero">
-          <h3>This month</h3>
+          <h2>This month</h2>
           <div class="hero-value">
             <span class="big">{{ fmtMoney(heroData.monthCost) }}</span>
           </div>
@@ -987,7 +987,7 @@ function onFillupSaved() {
       </section>
 
       <section v-if="spendChart && spendHeadline && spend" class="card spend-yoy">
-        <h3>Fuel spend, this year vs last</h3>
+        <h2>Fuel spend, this year vs last</h2>
         <div class="insight-head">
           <span class="insight-big">{{ spendHeadline.total }}<small>so far in {{ spend.year }}</small></span>
           <span class="insight-sub">{{ spendHeadline.sub }}</span>
@@ -1029,7 +1029,7 @@ function onFillupSaved() {
         </button>
         <div v-show="ownershipOpen" id="ownership-grid" class="hero-grid secondary">
           <div class="card hero">
-            <h3>Cost / {{ distUnitLabel() }}</h3>
+            <h2>Cost / {{ distUnitLabel() }}</h2>
             <div class="hero-value">
               <span class="big sm">{{ heroData.costPerMile != null ? fmtMoney(heroData.costPerMile / convDistance(1, distSrc), 3) : '—' }}</span>
               <span class="unit">/{{ distUnitLabel() }}</span>
@@ -1043,7 +1043,7 @@ function onFillupSaved() {
           </div>
 
           <div class="card hero">
-            <h3>Best month</h3>
+            <h2>Best month</h2>
             <div class="hero-value">
               <span class="big sm">{{ econ(heroData.bestMpg) }}</span>
               <span class="unit">{{ economyUnitLabel() }}</span>
@@ -1054,7 +1054,7 @@ function onFillupSaved() {
           </div>
 
           <div class="card hero">
-            <h3>Fuel bought</h3>
+            <h2>Fuel bought</h2>
             <div class="hero-value">
               <span class="big sm">{{ heroData.totalGallons ? nf(0).format(convVolume(heroData.totalGallons, volSrc)) : '—' }}</span>
               <span class="unit">{{ volUnitLabel() }}</span>
@@ -1066,7 +1066,7 @@ function onFillupSaved() {
           </div>
 
           <div v-if="mpgTrendHero.latest != null" class="card hero">
-            <h3>Economy trend</h3>
+            <h2>Economy trend</h2>
             <div class="hero-value">
               <span class="big sm">{{ econ(mpgTrendHero.latest) }}</span>
               <span class="unit">{{ economyUnitLabel() }}</span>
@@ -1086,7 +1086,7 @@ function onFillupSaved() {
           </div>
 
           <div v-if="cooQ.data.value && cooQ.data.value.fuel_total > 0" class="card hero">
-            <h3>Fuel cost</h3>
+            <h2>Fuel cost</h2>
             <div class="hero-value">
               <span class="big sm">{{ fmtMoney(cooQ.data.value.fuel_total, 0) }}</span>
             </div>
@@ -1096,7 +1096,7 @@ function onFillupSaved() {
           </div>
 
           <div v-if="odoHero.currentMi != null" class="card hero">
-            <h3>Odometer</h3>
+            <h2>Odometer</h2>
             <div class="hero-value">
               <span class="big sm">{{ fmtInt(convDistance(odoHero.currentMi, 'km')) }}</span>
               <span class="unit">{{ distUnitLabel() }}</span>
@@ -1111,7 +1111,7 @@ function onFillupSaved() {
           </div>
 
           <div v-if="hoursQ.data.value && hoursQ.data.value.total_hours > 0" class="card hero">
-            <h3>Engine hours</h3>
+            <h2>Engine hours</h2>
             <div class="hero-value">
               <span class="big sm">{{ fmtInt(hoursQ.data.value.total_hours) }}</span>
               <span class="unit">hrs</span>
@@ -1125,7 +1125,7 @@ function onFillupSaved() {
           </div>
 
           <div v-if="cooQ.data.value" class="card hero coo">
-            <h3>Lifetime cost / mi</h3>
+            <h2>Lifetime cost / mi</h2>
             <div class="hero-value">
               <span class="big sm">{{ cooQ.data.value.cost_per_mi != null ? fmtMoney(cooQ.data.value.cost_per_mi, 3) : '—' }}</span>
             </div>
@@ -1165,10 +1165,10 @@ function onFillupSaved() {
 
       <div class="row-grid">
         <section class="card">
-          <h3>
+          <h2>
             <Route :size="14" aria-hidden="true" /> Recent trips
             <RouterLink to="/trips" class="more">all →</RouterLink>
-          </h3>
+          </h2>
           <StateCard v-if="tripsQ.loading.value && !tripsQ.data.value" state="loading" bare />
           <StateCard v-else-if="tripsQ.error.value" state="error" bare :message="tripsQ.error.value" @retry="tripsQ.reload()" />
           <StateCard v-else-if="!tripsQ.data.value || tripsQ.data.value.items.length === 0" state="empty" bare title="No trips yet." />
@@ -1183,10 +1183,10 @@ function onFillupSaved() {
         </section>
 
         <section class="card">
-          <h3>
+          <h2>
             <Fuel :size="14" aria-hidden="true" /> Recent fillups
             <RouterLink to="/fuel" class="more">all →</RouterLink>
-          </h3>
+          </h2>
           <StateCard v-if="heroFillupsQ.loading.value && !heroFillupsQ.data.value" state="loading" bare />
           <StateCard v-else-if="heroFillupsQ.error.value" state="error" bare :message="heroFillupsQ.error.value" @retry="heroFillupsQ.reload()" />
           <StateCard v-else-if="recentFillups.length === 0" state="empty" bare title="No fillups recorded." />
@@ -1203,10 +1203,10 @@ function onFillupSaved() {
         </section>
 
         <section class="card">
-          <h3>
+          <h2>
             <AlertTriangle :size="14" aria-hidden="true" /> Active DTCs
             <RouterLink to="/dtcs" class="more">all →</RouterLink>
-          </h3>
+          </h2>
           <StateCard v-if="dtcsQ.loading.value && !dtcsQ.data.value" state="loading" bare />
           <StateCard v-else-if="dtcsQ.error.value" state="error" bare :message="dtcsQ.error.value" @retry="dtcsQ.reload()" />
           <StateCard v-else-if="!dtcsQ.data.value || dtcsQ.data.value.length === 0" state="empty" bare title="No active codes." />
@@ -1218,20 +1218,20 @@ function onFillupSaved() {
         </section>
 
         <section v-if="tires" class="card">
-          <h3>
+          <h2>
             <Gauge :size="14" aria-hidden="true" /> Tires
             <span v-if="tires.age" class="muted tires-age">updated {{ tires.age }}</span>
-          </h3>
+          </h2>
           <TpmsGrid :pressure-kpa="tires.pressure" :temp-c="tires.temp" :placard="tirePlacard" />
         </section>
 
         <OilLifeCard />
 
         <section v-if="battery" class="card battery">
-          <h3>
+          <h2>
             Battery, resting voltage
             <span class="band-pill" :class="battery.band">{{ battery.pill }}</span>
-          </h3>
+          </h2>
           <div class="insight-head">
             <span class="insight-big">{{ battery.latest.toFixed(2) }}<small>V</small></span>
             <span class="insight-sub">latest day · {{ battery.days }} day{{ battery.days === 1 ? "" : "s" }} with data</span>
@@ -1276,7 +1276,7 @@ function onFillupSaved() {
 }
 .tires-age {
   margin-left: auto;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 400;
   text-transform: none;
   letter-spacing: 0;
@@ -1311,14 +1311,12 @@ function onFillupSaved() {
   gap: 0.4rem;
   padding: 0.35rem 0.5rem;
   font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   color: var(--c-ink2);
 }
 .own-summary {
   text-transform: none;
   letter-spacing: 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   font-family: 'Geist Mono', ui-monospace, monospace;
 }
 .chev {
@@ -1350,12 +1348,10 @@ function onFillupSaved() {
   flex-direction: column;
   gap: 0.35rem;
 }
-.hero h3 {
+.hero h2 {
   font-size: 11px;
   font-weight: 500;
   color: var(--c-ink3);
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
   margin: 0;
 }
 .hero-value {
@@ -1380,7 +1376,7 @@ function onFillupSaved() {
 }
 .hero-sub {
   font-family: 'Geist Mono', ui-monospace, monospace;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   color: var(--c-ink3);
   letter-spacing: -0.005em;
   font-variant-numeric: tabular-nums;
@@ -1400,7 +1396,7 @@ function onFillupSaved() {
 }
 .trend-cap {
   font-family: 'Geist Mono', ui-monospace, monospace;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   color: var(--c-ink3);
   font-variant-numeric: tabular-nums;
 }
@@ -1454,10 +1450,8 @@ function onFillupSaved() {
   top: 4px;
   right: 4px;
   font-family: 'Geist', sans-serif;
-  font-size: 0.6rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
   padding: 1px 5px;
   border-radius: 999px;
   color: var(--c-warn);
@@ -1487,7 +1481,7 @@ function onFillupSaved() {
 .recent li .muted {
   font-family: 'Geist Mono', ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .recent li:last-child {
   border-bottom: none;
@@ -1501,7 +1495,7 @@ function onFillupSaved() {
 .recent a:hover {
   color: var(--c-ink0);
 }
-.card h3 {
+.card h2 {
   display: flex;
   align-items: center;
   gap: 0.4rem;
@@ -1509,7 +1503,7 @@ function onFillupSaved() {
 .more {
   margin-left: auto;
   color: var(--c-ink2);
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   text-transform: none;
   letter-spacing: 0;
   font-weight: 500;
@@ -1559,7 +1553,7 @@ function onFillupSaved() {
   font-size: 0.95rem;
 }
 .anomaly-detail {
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .anomaly-actions {
   display: flex;
@@ -1582,7 +1576,7 @@ function onFillupSaved() {
 .coo-purchase { background: var(--chart-4); }
 .coo-fuel    { background: var(--chart-1); }
 .coo-maint   { background: var(--chart-3); }
-.battery h3 {
+.battery h2 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1591,7 +1585,7 @@ function onFillupSaved() {
   margin-left: auto;
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 .band-pill.good {
@@ -1609,8 +1603,8 @@ function onFillupSaved() {
 .battery-note {
   margin: 0.4rem 0 0;
 }
-.spend-yoy h3,
-.battery h3 {
+.spend-yoy h2,
+.battery h2 {
   margin-bottom: 0.4rem;
 }
 </style>

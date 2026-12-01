@@ -91,7 +91,7 @@ const liveLabel = computed(() =>
   gap: 0.45rem;
   padding: 0.3rem 0.65rem;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   border: 1px solid var(--c-line0);
   background: var(--c-bg2);
   color: var(--c-ink2);

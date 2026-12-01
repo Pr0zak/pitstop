@@ -353,7 +353,7 @@ const previewJson = computed(() =>
   gap: 0.3rem;
 }
 .attach-row label {
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--c-muted);
 }
 .attach-row select {
@@ -386,7 +386,7 @@ const previewJson = computed(() =>
   background: var(--c-bg2);
   border: 1px solid var(--c-line0);
   border-radius: var(--r-sm);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
 }
 .files .name {
   flex: 1;
@@ -395,7 +395,7 @@ const previewJson = computed(() =>
 .files .small {
   font-family: 'Geist Mono', ui-monospace, monospace;
   font-variant-numeric: tabular-nums;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 .actions {
   display: flex;
@@ -413,7 +413,7 @@ const previewJson = computed(() =>
 }
 .warn-text {
   color: var(--c-warn);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   margin: 0.5rem 0 0;
 }
 .summary-grid {
@@ -423,11 +423,9 @@ const previewJson = computed(() =>
   margin: 0.5rem 0;
 }
 .block h4 {
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--c-muted);
   margin: 0 0 0.4rem 0;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
 }
 .block dl {
   display: grid;
@@ -455,6 +453,6 @@ pre {
   overflow: auto;
 }
 .small {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 </style>

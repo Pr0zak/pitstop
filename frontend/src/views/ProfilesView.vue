@@ -277,7 +277,7 @@ async function remove() {
   flex-direction: column;
 }
 .row-btn small {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
 }
 .editor-card {
   display: flex;
@@ -294,14 +294,14 @@ async function remove() {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   color: var(--c-muted);
 }
 textarea {
   width: 100%;
   min-height: 320px;
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   background: var(--c-surface-2);
   color: var(--c-text);
   border: 1px solid var(--c-border);
@@ -331,7 +331,7 @@ textarea {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   padding: 0.2rem 0.5rem;
 }
 textarea.invalid {
@@ -339,7 +339,7 @@ textarea.invalid {
 }
 .json-status {
   margin: 0.3rem 0 0;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   font-family: 'Geist Mono', ui-monospace, monospace;
 }
 .json-status.ok {

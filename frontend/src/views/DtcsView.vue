@@ -409,7 +409,7 @@ watch([vehicleId, window], unpin);
 .trip-link {
   display: inline-block;
   margin-top: 0.3rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
 }
 /* Phone: the timeline can't be read at 390 px — table only. */
 @media (max-width: 700px) {
@@ -430,16 +430,16 @@ watch([vehicleId, window], unpin);
 .row-code {
   fill: var(--c-text);
   font-family: ui-monospace, monospace;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
 }
 .row-count {
   fill: var(--c-muted);
-  font-size: 0.7rem;
+  font-size: var(--fs-xs);
 }
 .axis-label {
   fill: var(--c-muted);
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
 }
 .no-pad {
   padding: 0;
@@ -452,7 +452,7 @@ watch([vehicleId, window], unpin);
   border: 1px solid var(--c-border);
   border-radius: var(--r-sm);
   padding: 0.3rem 0.5rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.4);
   pointer-events: none;
   z-index: 200;
@@ -462,9 +462,9 @@ watch([vehicleId, window], unpin);
   border-color: var(--c-line2);
 }
 .tooltip code {
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .small {
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
 }
 </style>

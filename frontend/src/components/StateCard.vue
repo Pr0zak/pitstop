@@ -80,7 +80,7 @@ const emit = defineEmits<{ (e: "retry"): void }>();
 }
 .msg {
   color: var(--c-ink3);
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   word-break: break-word;
 }
 .extra {
@@ -91,7 +91,7 @@ const emit = defineEmits<{ (e: "retry"): void }>();
   align-items: center;
   gap: 0.35rem;
   flex: none;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   padding: 0.3rem 0.7rem;
 }
 .spin {

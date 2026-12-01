@@ -161,7 +161,7 @@ const opts = computed<uPlot.Options>(() => ({
   align-items: baseline;
   gap: 0.3rem 1rem;
   margin-bottom: 0.35rem;
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
 }
 .leg {
   display: inline-flex;

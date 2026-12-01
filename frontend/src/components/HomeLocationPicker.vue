@@ -144,7 +144,7 @@ function useGeolocation() {
 <style scoped>
 .geo-err {
   color: var(--c-warn);
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
 }
 .modal-backdrop {
   position: fixed;
@@ -183,7 +183,7 @@ header button {
 }
 .hint {
   margin: 0.6rem 1rem 0;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .map {
   flex: 1;
@@ -205,7 +205,7 @@ footer {
 }
 .coords {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 </style>
 

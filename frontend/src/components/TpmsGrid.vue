@@ -89,7 +89,7 @@ const STATUS_WORD = { none: "no reading", good: "", placard: ", below placard", 
   gap: 0.5rem;
   padding: 0.5rem 0.75rem;
   border-radius: var(--r-md);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   font-weight: 500;
   color: var(--c-success);
   background: var(--c-success-soft);
@@ -149,7 +149,7 @@ const STATUS_WORD = { none: "no reading", good: "", placard: ", below placard", 
 }
 .corner,
 .sub {
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   color: var(--c-ink3);
   letter-spacing: 0.04em;
   font-variant-numeric: tabular-nums;
@@ -198,7 +198,7 @@ const STATUS_WORD = { none: "no reading", good: "", placard: ", below placard", 
 }
 .caption {
   text-align: center;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   color: var(--c-ink3);
   letter-spacing: 0.04em;
 }

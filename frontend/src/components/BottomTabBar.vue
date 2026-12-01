@@ -166,7 +166,7 @@ watch(
   border-radius: var(--r-md);
   background: var(--c-bg3);
   color: var(--c-ink1);
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
   text-decoration: none;
 }
 .sheet-item.active {

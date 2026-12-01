@@ -213,14 +213,14 @@ const rows = computed(() =>
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   padding: 0.3rem 0.6rem;
 }
 .np-origin {
   margin: 0.45rem 0 0;
 }
 .small {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 .warn-text {
   color: var(--c-warn);
@@ -269,7 +269,7 @@ const rows = computed(() =>
   color: var(--c-ink3);
 }
 .np-sub {
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   color: var(--c-ink2);
 }
 .np-main .np-sub {

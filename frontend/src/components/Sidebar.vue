@@ -263,7 +263,7 @@ nav.nav-secondary {
   padding-top: 0.4rem;
 }
 .nav-item.secondary {
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--c-muted);
   opacity: 0.85;
 }
@@ -316,7 +316,7 @@ nav.nav-secondary {
   align-items: center;
   justify-content: space-between;
   padding: 0.4rem 0.9rem;
-  font-size: 0.72rem;
+  font-size: var(--fs-xs);
   color: var(--c-muted);
   border-top: 1px solid var(--c-line0);
 }
@@ -339,7 +339,7 @@ nav.nav-secondary {
   border-radius: 999px;
   background: var(--c-accent);
   color: white;
-  font-size: 0.7rem;
+  font-size: var(--fs-xs);
   font-weight: 500;
   text-decoration: none;
   letter-spacing: 0.02em;
@@ -354,7 +354,7 @@ nav.nav-secondary {
   background: none;
   border: 0;
   color: var(--c-ink3);
-  font-size: 0.68rem;
+  font-size: var(--fs-xs);
   cursor: pointer;
   font-family: inherit;
   text-decoration: underline dotted;

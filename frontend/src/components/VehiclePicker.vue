@@ -186,7 +186,7 @@ function pick(id: string) {
   color: var(--c-accent);
 }
 .opt-sub {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 .divider {
   height: 1px;
@@ -194,7 +194,7 @@ function pick(id: string) {
   margin: 0.2rem 0;
 }
 .archive-toggle .opt-name {
-  font-size: 0.82rem;
+  font-size: var(--fs-sm);
 }
 .option.archived {
   opacity: 0.7;

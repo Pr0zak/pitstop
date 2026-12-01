@@ -484,7 +484,7 @@ function geolocate() {
       <div v-if="reasonHint" class="banner warn" role="alert">{{ reasonHint }}</div>
 
       <section id="about" class="card">
-        <h3>About <span class="saves">read-only</span></h3>
+        <h2>About <span class="saves">read-only</span></h2>
         <div class="about-row">
           <div>
             <div class="muted small">Running version</div>
@@ -508,7 +508,7 @@ function geolocate() {
       <UpdateModal :open="updateModalOpen" @close="updateModalOpen = false" />
 
       <section id="access" class="card">
-        <h3>Access tokens <span class="saves">this browser · Save tokens</span></h3>
+        <h2>Access tokens <span class="saves">this browser · Save tokens</span></h2>
         <p v-if="!auth.queryRequired && !auth.ingestRequired" class="muted">
           Token auth is off on this server (<code>QUERY_TOKEN</code> and
           <code>INGEST_TOKEN</code> are blank in <code>.env</code>), so this browser needs no
@@ -539,7 +539,7 @@ function geolocate() {
       </section>
 
       <section id="units" class="card">
-        <h3>Display units <span class="saves">this browser · applies instantly</span></h3>
+        <h2>Display units <span class="saves">this browser · applies instantly</span></h2>
         <p class="muted">
           How values are rendered. <strong>Auto</strong> follows the selected vehicle's Fuelio unit
           codes. Storage is unchanged — this is render-only.
@@ -558,7 +558,7 @@ function geolocate() {
       </section>
 
       <section id="home" class="card">
-        <h3>Home location <span class="saves">server · save bar</span></h3>
+        <h2>Home location <span class="saves">server · save bar</span></h2>
         <p class="muted">
           Used for "trips that started/ended at home" and to centre the stations map.
         </p>
@@ -610,7 +610,7 @@ function geolocate() {
       />
 
       <section id="integrations" class="card">
-        <h3>Integrations</h3>
+        <h2>Integrations</h2>
         <div class="sub">
           <h4>Home Assistant mirror <span class="saves">server · save bar</span></h4>
           <p class="muted">
@@ -691,7 +691,7 @@ function geolocate() {
       </section>
 
       <section id="devices" class="card">
-        <h3>
+        <h2>
           Devices <span class="saves">applies instantly</span>
           <button
             type="button"
@@ -701,7 +701,7 @@ function geolocate() {
           >
             <RefreshCw :size="12" aria-hidden="true" /> {{ devicesLoading ? "…" : "Refresh" }}
           </button>
-        </h3>
+        </h2>
         <p class="muted">
           Tie a WiCAN OBD device (or a phone bridge) to a vehicle so its published metrics route
           correctly. Devices <strong>without</strong> a vehicle have been dropping messages — pick
@@ -779,13 +779,13 @@ function geolocate() {
       </section>
 
       <section id="storage" class="card">
-        <h3>
+        <h2>
           <HardDrive :size="14" aria-hidden="true" /> Storage
           <span class="saves">retention: save bar · purge: immediate</span>
           <button type="button" class="ghost refresh" @click="loadStorage" :disabled="storageLoading">
             <RefreshCw :size="12" aria-hidden="true" /> {{ storageLoading ? "…" : "Refresh" }}
           </button>
-        </h3>
+        </h2>
         <p class="muted">
           Database size and the oldest data. Purge drops OBD readings beyond a chosen age after a
           preview.
@@ -917,7 +917,7 @@ function geolocate() {
       </section>
 
       <section id="developer" class="card">
-        <h3>Developer</h3>
+        <h2>Developer</h2>
         <ul class="dev-links">
           <li>
             <RouterLink to="/debug"><Bug :size="14" aria-hidden="true" /> Debug &amp; logs</RouterLink>
@@ -1012,7 +1012,7 @@ function geolocate() {
   color: var(--c-ink2);
   padding: 0.35rem 0.6rem;
   border-radius: var(--r-sm);
-  font-size: 0.88rem;
+  font-size: var(--fs-sm);
   border-left: 2px solid transparent;
 }
 .anchor-nav a:hover {
@@ -1034,7 +1034,7 @@ function geolocate() {
 #places {
   scroll-margin-top: calc(var(--topbar-h) + 0.75rem);
 }
-.card h3 {
+.card h2 {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -1044,7 +1044,7 @@ function geolocate() {
   text-transform: none;
   letter-spacing: 0;
   font-weight: 400;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: var(--c-ink3);
   border: 1px solid var(--c-line1);
   border-radius: 999px;
@@ -1052,7 +1052,7 @@ function geolocate() {
 }
 .refresh {
   margin-left: auto;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   text-transform: none;
   letter-spacing: 0;
   display: inline-flex;
@@ -1203,7 +1203,7 @@ function geolocate() {
   color: var(--c-ink0);
 }
 .small {
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
 }
 .grid {
   display: grid;
@@ -1223,7 +1223,7 @@ label {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--c-muted);
 }
 label.cb {
@@ -1245,7 +1245,7 @@ label.cb {
 }
 
 small {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
 }
 .purge {
   margin-top: 0.9rem;

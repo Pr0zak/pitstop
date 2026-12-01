@@ -516,7 +516,7 @@ async function downloadProfile() {
   display: grid;
   place-items: center;
   font-weight: 700;
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   color: var(--c-muted);
   flex-shrink: 0;
 }
@@ -529,7 +529,7 @@ async function downloadProfile() {
   display: inline-flex;
   align-items: center;
   gap: 0.3rem;
-  font-size: 0.78rem;
+  font-size: var(--fs-xs);
   color: var(--c-muted);
   margin-left: auto;
   white-space: nowrap;
@@ -558,14 +558,12 @@ async function downloadProfile() {
   display: flex;
   align-items: center;
   gap: 0.5rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .kv .lbl {
   width: 90px;
   color: var(--c-muted);
-  text-transform: uppercase;
-  font-size: 0.72rem;
-  letter-spacing: 0.05em;
+  font-size: var(--fs-xs);
 }
 .kv code {
   background: var(--c-surface-2);
@@ -585,7 +583,7 @@ async function downloadProfile() {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
 }
 .actions .button {
   padding: 0.4rem 0.8rem;
@@ -599,17 +597,17 @@ async function downloadProfile() {
   align-items: center;
   gap: 0.45rem;
   margin-top: 0.6rem;
-  font-size: 0.85rem;
+  font-size: var(--fs-sm);
   color: var(--c-text);
 }
 .hint {
   margin-top: 0.4rem;
 }
 .foot {
-  font-size: 0.8rem;
+  font-size: var(--fs-sm);
   margin-top: 0.5rem;
 }
 .small {
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
 }
 </style>
