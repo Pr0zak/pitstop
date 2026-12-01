@@ -233,7 +233,7 @@ object VehicleSignals {
     /**
      * The whole set in one sentence, worst status first: "FR is under-inflated:
      * add air now", "FR is 3 psi lower than the others", "2 tires under the
-     * 35 psi placard", "All four tires look good". Null when no tire reports.
+     * 35 psi placard", "All four tires at pressure now". Null when no tire reports.
      */
     fun tireHeadline(tires: List<Tire>, placardFrontKpa: Double?, placardRearKpa: Double?): Pair<TireStatus, String>? {
         val st = tires.associate { it.corner to tireStatus(it, placardFor(it.corner, placardFrontKpa, placardRearKpa)) }
@@ -258,7 +258,7 @@ object VehicleSignals {
                 val which = if (f != null && (r == null || r == f)) "the $f psi placard" else "the door placard"
                 "${hit.size} ${if (hit.size == 1) "tire" else "tires"} under $which"
             }
-            else -> if (reporting.size == Corner.entries.size) "All four tires look good" else "All reporting tires look good"
+            else -> if (reporting.size == Corner.entries.size) "All four tires at pressure now" else "All reporting tires at pressure now"
         }
         return worst to text
     }

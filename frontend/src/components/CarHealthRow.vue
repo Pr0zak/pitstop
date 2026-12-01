@@ -2,7 +2,7 @@
 // One-line answer to "is anything wrong with the car?" for the Overview:
 // trouble codes, tires, oil life and service due, each a status and a link to
 // its page. It used to take four pages to answer, and the tire slow-leak flag
-// lived only on Analytics while Overview said "All four tires look good".
+// lived only on Analytics while Overview said all four tires looked good.
 //
 // A signal whose request is pending or failed reads "—" / "couldn't load",
 // never as a clean bill of health.
@@ -107,7 +107,11 @@ const signals = computed<Signal[]>(() => {
       ? { status: "unknown" as Status, detail: pending(remindersQ) }
       : r.overdue.length > 0
         ? { status: "warn" as Status, detail: `${r.overdue.length} overdue` }
-        : { status: "ok" as Status, detail: r.upcoming.length ? `${r.upcoming.length} coming up` : "nothing due" }),
+        : os === "due_now" || os === "due_soon"
+          // The Minder's oil call is service too: never "nothing due" beside
+          // an oil change due soon.
+          ? { status: "warn" as Status, detail: os === "due_now" ? "oil change due now" : "oil change due soon" }
+          : { status: "ok" as Status, detail: r.upcoming.length ? `${r.upcoming.length} coming up` : "nothing due" }),
   });
 
   return out;

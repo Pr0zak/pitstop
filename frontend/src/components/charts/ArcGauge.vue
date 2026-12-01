@@ -306,6 +306,7 @@ const fillColor = computed(() => {
          sub-value sit BELOW it. They used to be one centred stack, which put
          the "RPM" / "MPH" caption right on top of the hub disc. -->
     <div class="centre" :class="{ danger: isDanger, ghost: isGhost }" :style="{ height: hubTop + 'px' }">
+      <div v-if="isGhost" class="ghost-lbl">last</div>
       <div class="value">{{ display }}</div>
     </div>
     <div v-if="unit || subValue" class="below" :style="{ top: hubBottom + 'px' }">
@@ -392,6 +393,12 @@ const fillColor = computed(() => {
 }
 .centre.ghost .value {
   color: var(--c-ink2);
+  font-size: clamp(20px, 11%, 40px);
+}
+.ghost-lbl {
+  font-size: var(--fs-xs);
+  color: var(--c-ink2);
+  margin-bottom: 2px;
 }
 .centre.danger .value {
   color: var(--c-danger);
