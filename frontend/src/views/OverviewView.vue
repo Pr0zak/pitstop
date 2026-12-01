@@ -411,9 +411,15 @@ const heroData = computed(() => {
   // This calendar month's fuel cost (sum of fillups with this YYYY-MM).
   const now = new Date();
   const thisMonth = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
-  const monthCost = fillups
-    .filter((f) => (f.fillup_date ?? "").startsWith(thisMonth))
-    .reduce((s, f) => s + (toNum(f.price_total) ?? 0), 0);
+  // Null (rendered "—") until the fillups have loaded without error: a
+  // failed or pending request must never read as a measured $0.00.
+  const fillupsKnown = heroFillupsQ.data.value != null && !heroFillupsQ.error.value;
+  const monthCost = fillupsKnown
+    ? fillups
+        .filter((f) => (f.fillup_date ?? "").startsWith(thisMonth))
+        .reduce((s, f) => s + (toNum(f.price_total) ?? 0), 0)
+    : null;
+  const monthName = now.toLocaleString(undefined, { month: "long" });
   const monthCount = fillups.filter((f) =>
     (f.fillup_date ?? "").startsWith(thisMonth),
   ).length;
@@ -496,11 +502,13 @@ const heroData = computed(() => {
 
   // Lifetime + per-fill aggregates from the same fillups window.
   const totalGallons = fillups.reduce((s, f) => s + (toNum(f.fuel_volume) ?? 0), 0);
-  const totalCost = fillups.reduce((s, f) => s + (toNum(f.price_total) ?? 0), 0);
+  const totalCost = fillupsKnown && fillups.length > 0
+    ? fillups.reduce((s, f) => s + (toNum(f.price_total) ?? 0), 0)
+    : null;
   const totalMiles = fillups.length >= 2
     ? Math.max(0, (toNum(fillups[0]?.odo) ?? 0) - (toNum(fillups[fillups.length - 1]?.odo) ?? 0))
     : null;
-  const costPerMile = totalMiles && totalMiles > 0 ? totalCost / totalMiles : null;
+  const costPerMile = totalCost != null && totalMiles && totalMiles > 0 ? totalCost / totalMiles : null;
   // Best / worst MPG across the trend window.
   const mpgVals = mpgPoints.map((p) => p.mpg ?? 0).filter((v) => v > 0);
   const bestMpg = mpgVals.length ? Math.max(...mpgVals) : null;
@@ -512,6 +520,8 @@ const heroData = computed(() => {
     ppgDelta,
     monthCost,
     monthCount,
+    monthName,
+    fillupsKnown,
     fuelLevelPct,
     fuelGallons,
     fuelLevelAge,
@@ -914,7 +924,7 @@ function onFillupSaved() {
               :values="econSpark.values"
               kind="area"
               color="var(--chart-1)"
-              :label="`Monthly economy, last 12 months, ${econ(econSpark.min)} to ${econ(econSpark.max)}`"
+              :label="`Monthly economy, last 12 months, ${nf(1).format(econSpark.min)} to ${nf(1).format(econSpark.max)} ${economyUnitLabel()}`"
             />
             <span class="trend-cap">12 mo · {{ nf(1).format(econSpark.min) }}–{{ nf(1).format(econSpark.max) }}</span>
           </div>
@@ -961,7 +971,9 @@ function onFillupSaved() {
             <span class="big">{{ fmtMoney(heroData.monthCost) }}</span>
           </div>
           <div class="hero-sub muted">
-            calendar month · {{ heroData.monthCount }} fillup{{ heroData.monthCount === 1 ? '' : 's' }}
+            <template v-if="!heroData.fillupsKnown">{{ heroFillupsQ.error.value ? "couldn't load fill-ups" : "loading fill-ups" }}</template>
+            <template v-else-if="heroData.monthCount === 0">no fill-ups yet in {{ heroData.monthName }}</template>
+            <template v-else>{{ heroData.monthName }}, {{ heroData.monthCount }} fill-up{{ heroData.monthCount === 1 ? '' : 's' }}</template>
           </div>
           <div v-if="spendBars" class="hero-trend">
             <Sparkline
@@ -1047,7 +1059,10 @@ function onFillupSaved() {
               <span class="big sm">{{ heroData.totalGallons ? nf(0).format(convVolume(heroData.totalGallons, volSrc)) : '—' }}</span>
               <span class="unit">{{ volUnitLabel() }}</span>
             </div>
-            <div class="hero-sub muted">last {{ heroFillupsQ.data.value?.items?.length ?? 0 }} fillups · {{ fmtMoney(heroData.totalCost, 0) }}</div>
+            <div class="hero-sub muted">
+              <template v-if="heroData.fillupsKnown">last {{ heroFillupsQ.data.value?.items?.length ?? 0 }} fill-ups, {{ fmtMoney(heroData.totalCost, 0) }}</template>
+              <template v-else>—</template>
+            </div>
           </div>
 
           <div v-if="mpgTrendHero.latest != null" class="card hero">

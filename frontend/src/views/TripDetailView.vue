@@ -1677,8 +1677,8 @@ async function saveMeta() {
                 <dt>Idle</dt>
                 <dd>
                   {{ fmtBucketSeconds(trip.idle_s) }}
-                  <span class="muted small">
-                    · {{ trip.duration_s ? Math.round((trip.idle_s / trip.duration_s) * 100) : 0 }}%
+                  <span v-if="trip.duration_s" class="muted small">
+                    · {{ Math.round((trip.idle_s / trip.duration_s) * 100) }}%
                   </span>
                 </dd>
               </template>

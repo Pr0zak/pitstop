@@ -465,16 +465,18 @@ function onStartedClick(e: MouseEvent, id: string) {
 // Per-purpose rollup over the currently visible page (Task #94).
 // Untagged trips collapse into a single "—" bucket so the user can
 // see how much of their drive history is uncategorised at a glance.
-interface PurposeRow { label: string; count: number; km: number; fuel_l: number }
+interface PurposeRow { label: string; count: number; km: number; fuel_l: number | null }
 const purposeRollup = computed<PurposeRow[]>(() => {
   if (!data.value?.items) return [];
   const m = new Map<string, PurposeRow>();
   for (const t of data.value.items) {
     const label = (t.category && t.category.trim()) || "—";
-    const cur = m.get(label) ?? { label, count: 0, km: 0, fuel_l: 0 };
+    const cur = m.get(label) ?? { label, count: 0, km: 0, fuel_l: null };
     cur.count += 1;
     cur.km += t.distance_km ?? 0;
-    cur.fuel_l += t.fuel_used_l ?? 0;
+    // Null ("—") until a trip in the bucket has a fuel figure: GPS-only
+    // trips have none, and 0.00 gal would read as measured.
+    if (t.fuel_used_l != null) cur.fuel_l = (cur.fuel_l ?? 0) + t.fuel_used_l;
     m.set(label, cur);
   }
   return Array.from(m.values()).sort((a, b) => b.km - a.km);
