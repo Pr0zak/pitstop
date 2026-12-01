@@ -59,19 +59,42 @@ internal fun wmoLabel(code: Int?): String? = when (code) {
 }
 
 /**
- * Speed → HSL color matching the web frontend's `speedColor`. 0 m/s
- * is red (stopped), 36 m/s ≈ 80 mph is magenta. Anchored at a fixed
- * range so colors mean the same thing across trips.
+ * The four shared speed buckets (web `speedColor` / `speedDistribution`,
+ * phone route + heatmap + legends, backend /analytics/mpg-by-speed-class).
+ * Cutoffs in m/s: stopped < 1, city < 10, suburban < 24.6 (55 mph),
+ * highway >= 24.6 — the 2 / 22 / 55 mph cutoffs. Web and phone must use
+ * the same numbers and the same four colours.
+ *
+ * Replaced the continuous HSL rainbow: red there meant "stopped" while red
+ * means redline everywhere else, and the rainbow contradicted the
+ * four-bucket distribution bar.
  */
-internal fun speedColor(speedMps: Double?): Int {
-    if (speedMps == null || !speedMps.isFinite()) return 0xFF2F81F7.toInt()
-    val clamped = speedMps.coerceIn(0.0, HEATMAP_MAX_MPS)
-    val t = clamped / HEATMAP_MAX_MPS
-    val hue = t * 300.0
-    return hslToRgb(hue.toFloat(), 0.8f, 0.5f)
+internal const val SPEED_STOPPED_BELOW_MPS = 1.0
+internal const val SPEED_CITY_BELOW_MPS = 10.0
+internal const val SPEED_SUBURBAN_BELOW_MPS = 24.6
+
+internal const val SPEED_COLOR_STOPPED = 0xFF8A909B.toInt()
+internal const val SPEED_COLOR_CITY = 0xFF4D9DE0.toInt()
+internal const val SPEED_COLOR_SUBURBAN = 0xFFE8B33C.toInt()
+internal const val SPEED_COLOR_HIGHWAY = 0xFFFF5B3A.toInt()
+
+/** Bucket index 0..3 (stopped, city, suburban, highway) for a speed in m/s. */
+internal fun speedBucketIndex(speedMps: Double): Int = when {
+    speedMps < SPEED_STOPPED_BELOW_MPS -> 0
+    speedMps < SPEED_CITY_BELOW_MPS -> 1
+    speedMps < SPEED_SUBURBAN_BELOW_MPS -> 2
+    else -> 3
 }
 
-private const val HEATMAP_MAX_MPS = 36.0
+private val SPEED_BUCKET_COLORS = intArrayOf(
+    SPEED_COLOR_STOPPED, SPEED_COLOR_CITY, SPEED_COLOR_SUBURBAN, SPEED_COLOR_HIGHWAY,
+)
+
+/** Speed (m/s) → its bucket's ARGB colour. Null / non-finite → the stopped grey. */
+internal fun speedColor(speedMps: Double?): Int {
+    if (speedMps == null || !speedMps.isFinite()) return SPEED_COLOR_STOPPED
+    return SPEED_BUCKET_COLORS[speedBucketIndex(speedMps)]
+}
 
 /**
  * Density tiers for the combined-trips heatmap (MAP-2). Returns an
@@ -88,23 +111,24 @@ internal fun densityColor(visitCount: Int): Int = when {
     else -> 0xFFEF4444.toInt()             // red — heavy
 }
 
-private fun hslToRgb(h: Float, s: Float, l: Float): Int {
-    val c = (1 - kotlin.math.abs(2 * l - 1)) * s
-    val hh = h / 60f
-    val x = c * (1 - kotlin.math.abs(hh % 2f - 1))
-    val (r1, g1, b1) = when {
-        hh < 1f -> Triple(c, x, 0f)
-        hh < 2f -> Triple(x, c, 0f)
-        hh < 3f -> Triple(0f, c, x)
-        hh < 4f -> Triple(0f, x, c)
-        hh < 5f -> Triple(x, 0f, c)
-        else -> Triple(c, 0f, x)
-    }
-    val m = l - c / 2f
-    val r = ((r1 + m).coerceIn(0f, 1f) * 255f).toInt()
-    val g = ((g1 + m).coerceIn(0f, 1f) * 255f).toInt()
-    val b = ((b1 + m).coerceIn(0f, 1f) * 255f).toInt()
-    return (0xFF shl 24) or (r shl 16) or (g shl 8) or b
+/**
+ * Legend entries for the four speed buckets, cutoffs in the user's unit:
+ * imperial "Stopped <2", "City 2–22", "Suburban 22–55", "Highway 55+ mph";
+ * metric 4 / 36 / 89 km/h. Derived from the m/s cutoffs so a legend can
+ * never disagree with the colouring.
+ */
+internal fun speedBucketLegend(system: String): List<Pair<String, Int>> {
+    val q = com.pitstop.util.UnitFormat.Quantity.SpeedKph
+    fun n(mps: Double) = q.number(mps * 3.6, system, 0)
+    val stop = n(SPEED_STOPPED_BELOW_MPS)
+    val city = n(SPEED_CITY_BELOW_MPS)
+    val sub = n(SPEED_SUBURBAN_BELOW_MPS)
+    return listOf(
+        "Stopped <$stop" to SPEED_COLOR_STOPPED,
+        "City $stop–$city" to SPEED_COLOR_CITY,
+        "Suburban $city–$sub" to SPEED_COLOR_SUBURBAN,
+        "Highway $sub+ ${q.unit(system)}" to SPEED_COLOR_HIGHWAY,
+    )
 }
 
 internal fun speedColorCompose(speedMps: Double?): Color = Color(speedColor(speedMps))
@@ -406,10 +430,10 @@ internal fun speedDistribution(
 ): List<SpeedBucket> {
     if (points.size < 2) return emptyList()
     val buckets = mutableListOf(
-        SpeedBucket("Stopped", 0xFFEF4444.toInt(), 0.0),
-        SpeedBucket("City",    0xFFF59E0B.toInt(), 0.0),
-        SpeedBucket("Suburban", 0xFF22C55E.toInt(), 0.0),
-        SpeedBucket("Highway", 0xFF2F81F7.toInt(), 0.0),
+        SpeedBucket("Stopped", SPEED_COLOR_STOPPED, 0.0),
+        SpeedBucket("City", SPEED_COLOR_CITY, 0.0),
+        SpeedBucket("Suburban", SPEED_COLOR_SUBURBAN, 0.0),
+        SpeedBucket("Highway", SPEED_COLOR_HIGHWAY, 0.0),
     )
     for (i in 1 until points.size) {
         val ta = runCatching { OffsetDateTime.parse(points[i - 1].t).toInstant().toEpochMilli() }
@@ -419,12 +443,7 @@ internal fun speedDistribution(
         val dt = (tb - ta) / 1000.0
         if (!dt.isFinite() || dt <= 0 || dt > 60) continue
         val sp = points[i - 1].speedMps ?: 0.0
-        val idx = when {
-            sp < 1 -> 0
-            sp < 10 -> 1
-            sp < 24.6 -> 2     // <55 mph
-            else -> 3          // highway: ≥55 mph
-        }
+        val idx = speedBucketIndex(sp)
         buckets[idx] = buckets[idx].copy(seconds = buckets[idx].seconds + dt)
     }
     return buckets

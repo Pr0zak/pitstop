@@ -331,7 +331,7 @@ internal fun TripDetailContent(
                         Icon(Icons.Filled.OpenInFull, contentDescription = "Expand map")
                     }
                 }
-                SpeedLegendRow()
+                SpeedLegendRow(unitSystem, Modifier.fillMaxWidth())
             }
         }
 
@@ -1118,30 +1118,33 @@ internal enum class SmoothLevel(val label: String, val windowSize: Int) {
     }
 }
 
+/**
+ * The four speed-bucket swatches (Stopped, City, Suburban, Highway) with
+ * cutoffs in [system]'s unit — the same buckets and colours as the route
+ * line, the heatmap and the web. Wraps on narrow screens.
+ */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun SpeedLegendRow() {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
+internal fun SpeedLegendRow(system: String, modifier: Modifier = Modifier) {
+    FlowRow(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        listOf(
-            "Stop" to ChartPalette.speedStop,
-            "City" to ChartPalette.speedCity,
-            "Suburb" to ChartPalette.speedSuburb,
-            "Hwy" to ChartPalette.speedHighway,
-        ).forEach { (label, c) ->
-            Box(
-                modifier = Modifier
-                    .size(10.dp)
-                    .background(color = c, shape = RoundedCornerShape(2.dp)),
-            )
-            Spacer(Modifier.width(4.dp))
-            Text(
-                label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.width(10.dp))
+        speedBucketLegend(system).forEach { (label, argb) ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    modifier = Modifier
+                        .size(10.dp)
+                        .background(color = Color(argb), shape = RoundedCornerShape(2.dp)),
+                )
+                Spacer(Modifier.width(4.dp))
+                Text(
+                    label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
