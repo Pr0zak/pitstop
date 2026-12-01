@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AnalyticsTabs from "@/components/AnalyticsTabs.vue";
 // Insights — plain-language findings from GET /analytics/insights. The
 // server writes every sentence and every number (ADR-013); this page only
 // orders and lays them out: what needs a look first, then one section per
@@ -105,6 +106,7 @@ async function jumpTo(id: string) {
 
 <template>
   <div class="insights">
+    <AnalyticsTabs />
     <header class="head">
       <div class="titles">
         <h1>Insights</h1>

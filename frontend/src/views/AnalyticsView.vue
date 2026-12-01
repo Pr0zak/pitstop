@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AnalyticsTabs from "@/components/AnalyticsTabs.vue";
 import { computed } from "vue";
 import { RouterLink } from "vue-router";
 import StateCard from "@/components/StateCard.vue";
@@ -621,19 +622,19 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
 
 <template>
   <div class="analytics">
+    <AnalyticsTabs />
     <header class="head">
-      <h1>Engine analytics</h1>
+      <h1>Analytics</h1>
       <WindowChips v-model="window" :options="WINDOW_OPTIONS" />
     </header>
 
     <StateCard v-if="!vehicleId" state="empty" title="Select a vehicle." />
     <template v-else>
       <nav class="elsewhere" aria-label="Related pages">
-        <span class="muted small">Also see</span>
-        <RouterLink to="/insights">Insights (plain-language findings) →</RouterLink>
-        <RouterLink to="/fuel?tab=stats">Spending &amp; fuel stats →</RouterLink>
-        <RouterLink to="/dtcs">DTC history →</RouterLink>
-        <RouterLink to="/">Lifetime cost →</RouterLink>
+        <span class="muted small">Related:</span>
+        <RouterLink to="/fuel?tab=stats">Spending and fuel stats</RouterLink>
+        <RouterLink to="/dtcs">Trouble code history</RouterLink>
+        <RouterLink to="/">Lifetime cost</RouterLink>
       </nav>
       <div class="grid">
         <section class="card wide">
@@ -699,7 +700,7 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
           </template>
         </section>
 
-        <TireAnalyticsSection :vehicle-id="vehicleId" :days="tireDays" :tag="tireTag" />
+        <TireAnalyticsSection id="tires" :vehicle-id="vehicleId" :days="tireDays" :tag="tireTag" />
 
         <section class="card">
           <h2>Engine RPM (daily avg) <span class="tag-fixed">{{ windowLabel }}</span></h2>

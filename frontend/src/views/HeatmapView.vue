@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import AnalyticsTabs from "@/components/AnalyticsTabs.vue";
 import { computed, onBeforeUnmount, onMounted, ref, watch } from "vue";
 import maplibregl from "maplibre-gl";
 import "maplibre-gl/dist/maplibre-gl.css";
@@ -329,6 +330,7 @@ watch([windowSel, purpose], () => {
 
 <template>
   <div class="heatmap-view">
+    <AnalyticsTabs />
     <header class="head">
       <h1>Map</h1>
       <div class="controls">

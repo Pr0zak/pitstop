@@ -10,8 +10,6 @@ import {
   Car,
   FileJson,
   HelpCircle,
-  Lightbulb,
-  Map as MapIcon,
   Settings as SettingsIcon,
 } from "lucide-vue-next";
 import type { Component } from "vue";
@@ -25,21 +23,20 @@ export interface NavItem {
 /** Operational pages — top of the sidebar. */
 export const PRIMARY_NAV: NavItem[] = [
   { to: "/", label: "Overview", icon: LayoutDashboard },
-  { to: "/fleet", label: "Fleet", icon: Warehouse },
   { to: "/live", label: "Live", icon: Activity },
   { to: "/trips", label: "Trips", icon: Route },
-  { to: "/heatmap", label: "Map", icon: MapIcon },
   { to: "/analytics", label: "Analytics", icon: BarChart3 },
-  { to: "/insights", label: "Insights", icon: Lightbulb },
   { to: "/fuel", label: "Fuel", icon: Fuel },
   { to: "/maintenance", label: "Maintenance", icon: Wrench },
-  { to: "/dtcs", label: "DTCs", icon: AlertTriangle },
+  { to: "/dtcs", label: "Trouble codes", icon: AlertTriangle },
 ];
 
-/** Admin / setup pages touched once and rarely revisited. Debug, Logos and
+/** Admin / setup pages touched once and rarely revisited, plus Fleet (a
+ *  side-by-side of the vehicles; the picker in the top bar switches them). Debug, Logos and
  *  HondaLink live under Settings → Developer / Integrations; their routes
  *  still resolve for bookmarks. */
 export const SECONDARY_NAV: NavItem[] = [
+  { to: "/fleet", label: "Fleet", icon: Warehouse },
   { to: "/vehicles", label: "Vehicles", icon: Car },
   { to: "/profiles", label: "Profiles", icon: FileJson },
   { to: "/setup", label: "Setup", icon: HelpCircle },
@@ -54,6 +51,9 @@ const ALIASES: Record<string, string> = {
   "/debug": "/settings",
   "/logos": "/settings",
   "/hondalink-test": "/settings",
+  // Insights and Map are tabs of Analytics (components/AnalyticsTabs.vue).
+  "/insights": "/analytics",
+  "/heatmap": "/analytics",
 };
 
 export function isNavActive(to: string, path: string): boolean {

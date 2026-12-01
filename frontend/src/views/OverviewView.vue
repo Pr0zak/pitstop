@@ -5,6 +5,7 @@ import FillupModal from "@/components/FillupModal.vue";
 import StateCard from "@/components/StateCard.vue";
 import TpmsGrid from "@/components/TpmsGrid.vue";
 import OilLifeCard from "@/components/OilLifeCard.vue";
+import CarHealthRow from "@/components/CarHealthRow.vue";
 import { TIRE_CORNERS, vehiclePlacard, type TireCorner } from "@/lib/vehicleSignals";
 import { formatReadingAge, pickFuelDisplay } from "@/lib/fuelDisplay";
 import Sparkline from "@/components/charts/Sparkline.vue";
@@ -985,6 +986,8 @@ function onFillupSaved() {
           </div>
         </div>
       </section>
+
+      <CarHealthRow :vehicle-id="vehicleId" />
 
       <section v-if="spendChart && spendHeadline && spend" class="card spend-yoy">
         <h2>Fuel spend, this year vs last</h2>
