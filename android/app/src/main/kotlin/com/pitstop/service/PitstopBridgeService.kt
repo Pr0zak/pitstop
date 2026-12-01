@@ -748,7 +748,8 @@ class PitstopBridgeService : Service() {
                 return@launch
             }
 
-            val mac = s.bleDeviceMac
+            var mac = s.bleDeviceMac
+            var name = s.bleDeviceName
             if (mac.isNullOrBlank()) {
                 logBuffer.warn("bridge: no ble device configured")
                 stateBus.update {
@@ -758,10 +759,33 @@ class PitstopBridgeService : Service() {
                     )
                 }
                 updateNotification("No BLE device configured")
-                return@launch
+                // Wait for one to be picked instead of returning. The MQTT,
+                // drain and liveness children launched above keep this job
+                // active, so returning left pollJob "running" with no BLE
+                // loop: every later start intent (the companion wake right
+                // after pairing, the Start button) saw isActive and did
+                // nothing, and the WiCAN never connected until the app was
+                // killed (2026-12-01, fresh Play install).
+                while (isActive && mac.isNullOrBlank()) {
+                    delay(2_000L)
+                    val current = settingsRepository.current().settings
+                    mac = current.bleDeviceMac
+                    name = current.bleDeviceName
+                }
+                if (mac.isNullOrBlank()) return@launch
+                logBuffer.info("bridge: ble device configured", mapOf("ble_mac" to maskMac(mac)))
+                stateBus.update {
+                    it.copy(
+                        phase = BridgePhase.Connecting,
+                        errorMessage = null,
+                        deviceName = name,
+                        deviceMac = mac,
+                    )
+                }
+                refreshNotificationForActive()
             }
 
-            connectBleWithRetry(mac, s.bleDeviceName)
+            connectBleWithRetry(mac, name)
         }
     }
 
