@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -86,7 +87,8 @@ internal fun TripThumb(trip: TripDto, modifier: Modifier = Modifier) {
 /**
  * Thin economy bar: fill = trip mpg / (1.25 × the 30-day average), so the
  * average tick always sits at 80 % (web parity); green at or above the
- * average, amber below, muted without an mpg. Without an average the
+ * average, neutral grey below (a short city hop under average is normal,
+ * not a warning — web parity), muted without an mpg. Without an average the
  * scale falls back to 30 mpg and there's no tick.
  */
 @Composable
@@ -96,7 +98,7 @@ internal fun TripMpgBar(mpg: Double?, avgMpg: Double?, modifier: Modifier = Modi
     val color = when {
         mpg == null -> MaterialTheme.colorScheme.outline
         avgMpg == null || mpg >= avgMpg -> MaterialTheme.ext.good
-        else -> MaterialTheme.ext.warn
+        else -> MPG_BELOW_AVG // neutral grey, same hex as the web
     }
     val tick = MaterialTheme.colorScheme.onSurface
     BoxWithConstraints(
@@ -187,3 +189,6 @@ internal fun tripDateLabels(groups: List<Pair<TripGroupKey, List<TripDto>>>): Ma
         }
     }
 }
+
+/** Below-average economy fill: neutral, not a warning (web parity). */
+private val MPG_BELOW_AVG = Color(0xFF8A909B)

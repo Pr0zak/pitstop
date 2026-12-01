@@ -56,22 +56,22 @@ object ChartPalette {
     /** Empty-day stub in the 14-day distance bars. */
     val idleBar = Color(0xFF3A3F47)
 
-    // ── Speed buckets (55 mph highway cutoff, shared with web) ──────
-    val speedStop = Color(0xFFEF4444)
-    val speedCity = Color(0xFFF59E0B)
-    val speedSuburb = Color(0xFF22C55E)
-    val speedHighway = Color(0xFF2F81F7)
+    // ── Speed buckets (2 / 22 / 55 mph cutoffs, shared with web) ────
+    // Same hex as SPEED_COLOR_* in TripDetailHelpers.kt and the web's
+    // speedColor. Mid-tone on purpose so one set reads on both the dark
+    // and light map styles — no per-theme variants.
+    val speedStop = Color(0xFF8A909B)
+    val speedCity = Color(0xFF4D9DE0)
+    val speedSuburb = Color(0xFFE8B33C)
+    val speedHighway = Color(0xFFFF5B3A)
+
+    /** Stopped, City, Suburban, Highway — legend order. */
+    val speedBuckets = listOf(speedStop, speedCity, speedSuburb, speedHighway)
 
     // ── Heatmap legends ─────────────────────────────────────────────
     /** Visit-count ramp: 1×, 3, 8, 20, 50, 50+. */
     val density = listOf(
         Color(0xFF475569), Color(0xFF06B6D4), Color(0xFF22C55E),
         Color(0xFFEAB308), Color(0xFFF97316), Color(0xFFEF4444),
-    )
-
-    /** 7 HSL stops 0..280° at s=80% l=50%, mirroring the line ramp. */
-    val speedRamp = listOf(
-        Color(0xFFE53935), Color(0xFFE5A03A), Color(0xFF99CC2E), Color(0xFF22C55E),
-        Color(0xFF2AB7C5), Color(0xFF3D7CFF), Color(0xFFB047D6),
     )
 }

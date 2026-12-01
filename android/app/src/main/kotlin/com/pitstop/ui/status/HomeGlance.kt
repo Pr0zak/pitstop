@@ -44,6 +44,7 @@ import com.pitstop.domain.RouteShape
 import com.pitstop.domain.SpeedBand
 import com.pitstop.ui.components.RangeFormat
 import com.pitstop.ui.components.is24HourClock
+import com.pitstop.ui.theme.ChartPalette
 import com.pitstop.ui.theme.LocalUnitSystem
 import com.pitstop.ui.theme.ext
 import com.pitstop.util.DateLabel
@@ -239,12 +240,12 @@ internal fun RangeGauge(range: RangeEstimate, color: Color, modifier: Modifier =
 
 // ── Speed-coloured route sketch ────────────────────────────────────────
 
-@Composable
+/** The four shared speed-bucket colours (web parity; see ChartPalette). */
 internal fun speedColor(band: SpeedBand): Color = when (band) {
-    SpeedBand.Stopped -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
-    SpeedBand.City -> MaterialTheme.ext.good
-    SpeedBand.Suburban -> MaterialTheme.ext.warn
-    SpeedBand.Highway -> MaterialTheme.colorScheme.primary
+    SpeedBand.Stopped -> ChartPalette.speedStop
+    SpeedBand.City -> ChartPalette.speedCity
+    SpeedBand.Suburban -> ChartPalette.speedSuburb
+    SpeedBand.Highway -> ChartPalette.speedHighway
 }
 
 /**
@@ -299,27 +300,8 @@ internal fun RouteSketch(shape: RouteShape?, modifier: Modifier = Modifier, stro
     }
 }
 
-/** "City <22 · Suburban 22–55 · Highway 55+" with colour swatches. */
+/** "Stopped <2 · City 2–22 · Suburban 22–55 · Highway 55+ mph" with colour swatches. */
 @Composable
 internal fun SpeedLegend(system: String, modifier: Modifier = Modifier) {
-    val imperial = system == "imperial"
-    val items = listOf(
-        SpeedBand.City to if (imperial) "City <22" else "City <35",
-        SpeedBand.Suburban to if (imperial) "Suburban 22–55" else "Suburban 35–89",
-        SpeedBand.Highway to if (imperial) "Highway 55+" else "Highway 89+",
-    )
-    Row(modifier = modifier, horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-        for ((band, label) in items) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .width(12.dp)
-                        .height(3.dp)
-                        .background(speedColor(band), RoundedCornerShape(2.dp)),
-                )
-                Spacer(Modifier.width(5.dp))
-                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        }
-    }
+    com.pitstop.ui.history.detail.SpeedLegendRow(system, modifier)
 }

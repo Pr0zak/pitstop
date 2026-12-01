@@ -23,6 +23,7 @@ import com.pitstop.http.PitstopApi
 import com.pitstop.http.RoutePointDto
 import com.pitstop.ui.components.DetailTopAppBar
 import com.pitstop.ui.components.LoadErrorState
+import com.pitstop.ui.theme.LocalUnitSystem
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -92,7 +93,7 @@ fun TripMapScreen(
                         shape = RoundedCornerShape(14.dp),
                         color = MaterialTheme.colorScheme.surface.copy(alpha = 0.85f),
                     ) {
-                        Box(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) { SpeedLegendRow() }
+                        Box(Modifier.padding(horizontal = 10.dp, vertical = 6.dp)) { SpeedLegendRow(LocalUnitSystem.current) }
                     }
                 }
             }

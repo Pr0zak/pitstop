@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pitstop.ui.components.EmptyState
+import com.pitstop.ui.history.detail.speedBucketLegend
 import com.pitstop.ui.components.LoadErrorState
 import com.pitstop.ui.theme.ChartPalette
 import com.pitstop.ui.theme.LocalUnitSystem
@@ -172,11 +173,12 @@ fun HeatmapTab(viewModel: HeatmapViewModel = hiltViewModel()) {
                         }
                     }
                     HeatmapMode.Speed -> {
-                        LegendLabel("slow")
-                        ChartPalette.speedRamp.forEach { Swatch(it) }
-                        LegendLabel(
-                            "fast (~${UnitFormat.Quantity.SpeedKph.format(130.0, system, 0)})",
-                        )
+                        // Four shared buckets (web parity), cutoffs in the
+                        // user's unit; same colours as the line.
+                        speedBucketLegend(system).forEachIndexed { i, (label, argb) ->
+                            Swatch(Color(argb))
+                            LegendLabel(if (i < 3) "$label " else label)
+                        }
                     }
                 }
                 if (state.points.isNotEmpty()) {
