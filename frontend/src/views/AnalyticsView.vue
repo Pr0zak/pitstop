@@ -564,6 +564,16 @@ const gradeQ = useAsync(
       : Promise.resolve({ grades: [] as api.FuelGradeRow[] }),
   [vehicleId],
 );
+
+const failedSections = computed(() =>
+  [
+    { label: "Engine hours", q: hoursQ },
+    { label: "Fuel trims", q: trimQ },
+    { label: "Cost by category", q: breakdownQ },
+    { label: "Economy by speed", q: mpgClassQ },
+    { label: "Fuel grade comparison", q: gradeQ },
+  ].filter((f) => f.q.error.value),
+);
 function gradeLabel(g: number): string {
   return api.FUEL_GRADE_LABELS[g] ?? `Grade ${g}`;
 }
@@ -841,6 +851,16 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
           <StateCard v-else-if="odoQ.error.value" state="error" bare :message="odoQ.error.value" @retry="odoQ.reload()" />
           <StateCard v-else-if="!odoData" state="empty" bare title="No odometer history in this window." />
           <UPlotChart v-else :data="odoData" :options="odoOpts" />
+        </section>
+        <!-- Sections above hide themselves when they have no data; a failed
+             request must not look the same as "no data", so name them here. -->
+        <section v-if="failedSections.length" class="card">
+          <StateCard
+            state="error"
+            bare
+            :message="`Couldn't load: ${failedSections.map((f) => f.label).join(', ')}.`"
+            @retry="failedSections.forEach((f) => f.q.reload())"
+          />
         </section>
       </div>
     </template>

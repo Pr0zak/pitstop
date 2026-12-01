@@ -397,7 +397,8 @@ async function loadStorage() {
 }
 
 function humanBytes(b: number | null | undefined): string {
-  if (b == null || b === 0) return "0 B";
+  if (b == null) return "—";
+  if (b === 0) return "0 B";
   const u = ["B", "KB", "MB", "GB"];
   let v = Math.abs(b);
   let i = 0;

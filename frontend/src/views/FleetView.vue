@@ -52,7 +52,8 @@ function openVehicle(e: MouseEvent, id: string) {
 /** "Worst signal" for the score tooltip. */
 function scoreTitle(row: FleetRow): string {
   const h = healthFor(row);
-  const rank = { bad: 0, warn: 1, ok: 2 } as const;
+  if (h.score == null) return "Health unknown: some data did not load";
+  const rank = { bad: 0, warn: 1, unknown: 2, ok: 3 } as const;
   const worst = [...h.signals].sort((a, b) => rank[a.status] - rank[b.status])[0];
   if (!worst || worst.status === "ok") return `Health ${h.score}/100 — all signals OK`;
   return `Health ${h.score}/100 — worst: ${worst.label} (${worst.detail})`;
@@ -62,10 +63,13 @@ interface FleetRow {
   vehicle: Vehicle;
   rollingMpg: number | null;
   allTimeMpg: number | null;
-  reminderCount: number;
-  dtcCount: number;
+  /** Null until loaded; stays null when the request failed. */
+  reminderCount: number | null;
+  dtcCount: number | null;
   mpgSeries: number[];
   loaded: boolean;
+  /** The per-vehicle fan-out failed: the tile says so instead of scoring. */
+  failed: boolean;
 }
 
 const rows = ref<FleetRow[]>([]);
@@ -82,10 +86,11 @@ async function loadFleet() {
       vehicle: v,
       rollingMpg: null,
       allTimeMpg: null,
-      reminderCount: 0,
-      dtcCount: 0,
+      reminderCount: null,
+      dtcCount: null,
       mpgSeries: [],
       loaded: false,
+      failed: false,
     }));
 
     // Fan out per-vehicle in parallel — each tile is independent.
@@ -123,9 +128,9 @@ async function loadFleet() {
             .slice(-24);
           row.loaded = true;
         } catch {
-          // Per-tile failure is silent — the tile renders with whatever
-          // data did load. The fleet header surfaces the global error
-          // only if the vehicles list itself fails.
+          // Per-tile failure is shown on that tile ("couldn't load"), never
+          // as "none due / none DTC": a failed request is not a clean bill.
+          row.failed = true;
         }
       }),
     );
@@ -139,9 +144,11 @@ async function loadFleet() {
 onMounted(loadFleet);
 
 interface HealthBreakdown {
-  score: number;
-  signals: { label: string; status: "ok" | "warn" | "bad"; detail: string }[];
+  /** Null when any signal is unknown (not loaded or failed). */
+  score: number | null;
+  signals: { label: string; status: SignalStatus; detail: string }[];
 }
+type SignalStatus = "ok" | "warn" | "bad" | "unknown";
 
 function freshnessBucket(lastSeenAt: string | null | undefined): {
   status: "ok" | "warn" | "bad";
@@ -166,10 +173,11 @@ function mpgBucket(rolling: number | null, allTime: number | null): {
   return { status: "ok", detail: `${delta >= 0 ? "+" : ""}${(delta * 100).toFixed(0)}% vs avg` };
 }
 
-function countBucket(n: number, label: string, warnAt = 1, badAt = 3): {
-  status: "ok" | "warn" | "bad";
+function countBucket(n: number | null, label: string, warnAt = 1, badAt = 3, failed = false): {
+  status: SignalStatus;
   detail: string;
 } {
+  if (n == null) return { status: "unknown", detail: failed ? "couldn't load" : "loading" };
   if (n === 0) return { status: "ok", detail: `none ${label}` };
   if (n >= badAt) return { status: "bad", detail: `${n} ${label}` };
   if (n >= warnAt) return { status: "warn", detail: `${n} ${label}` };
@@ -184,9 +192,11 @@ function healthFor(row: FleetRow): HealthBreakdown {
   // in the slot the freshness check would otherwise occupy.
   const archived = row.vehicle.active === false;
 
-  const mpg = mpgBucket(row.rollingMpg, row.allTimeMpg);
-  const services = countBucket(row.reminderCount, "due", 1, 3);
-  const dtcs = countBucket(row.dtcCount, "DTC", 1, 1);
+  const mpg: { status: SignalStatus; detail: string } = row.loaded
+    ? mpgBucket(row.rollingMpg, row.allTimeMpg)
+    : { status: "unknown", detail: row.failed ? "couldn't load" : "loading" };
+  const services = countBucket(row.reminderCount, "due", 1, 3, row.failed);
+  const dtcs = countBucket(row.dtcCount, "DTC", 1, 1, row.failed);
 
   const freshSignal = archived
     ? { status: "ok" as const, detail: "archived" }
@@ -200,6 +210,7 @@ function healthFor(row: FleetRow): HealthBreakdown {
     { label: "Codes", ...dtcs },
   ];
 
+  if (signals.some((sig) => sig.status === "unknown")) return { score: null, signals };
   const score = signals.reduce((s, sig) => {
     return s + (sig.status === "ok" ? 25 : sig.status === "warn" ? 12.5 : 0);
   }, 0);
@@ -207,13 +218,20 @@ function healthFor(row: FleetRow): HealthBreakdown {
   return { score: Math.round(score), signals };
 }
 
-function pillStateFor(score: number) {
+function scoreClass(row: FleetRow): string {
+  const sc = healthFor(row).score;
+  return sc == null ? "score-unknown" : `score-${Math.floor(sc / 30)}`;
+}
+
+function pillStateFor(score: number | null) {
+  if (score == null) return "neutral";
   if (score >= 90) return "healthy";
   if (score >= 60) return "degraded";
   return "offline";
 }
 
-function pillStateForSignal(status: "ok" | "warn" | "bad") {
+function pillStateForSignal(status: SignalStatus) {
+  if (status === "unknown") return "neutral";
   return status === "ok" ? "healthy" : status === "warn" ? "degraded" : "offline";
 }
 
@@ -243,7 +261,10 @@ const overall = computed(() => {
   // fleet health summary, as they are out of the per-tile score pill.
   const active = rows.value.filter((r) => r.vehicle.active !== false);
   if (active.length === 0) return null;
-  const scores = active.map((r) => healthFor(r).score);
+  const scores = active
+    .map((r) => healthFor(r).score)
+    .filter((v): v is number => v != null);
+  if (scores.length === 0) return null;
   const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
   const worst = Math.min(...scores);
   return { avg: Math.round(avg), worst };
@@ -280,7 +301,7 @@ const overall = computed(() => {
         :key="row.vehicle.id"
         class="card tile"
         :class="[
-          `score-${Math.floor(healthFor(row).score / 30)}`,
+          scoreClass(row),
           { archived: row.vehicle.active === false },
         ]"
       >
@@ -302,7 +323,7 @@ const overall = computed(() => {
           <span v-else :title="scoreTitle(row)" :aria-label="scoreTitle(row)">
             <Pill
               :state="pillStateFor(healthFor(row).score)"
-              :label="`${healthFor(row).score}/100`"
+              :label="healthFor(row).score == null ? '—' : `${healthFor(row).score}/100`"
               mono
             />
           </span>
@@ -467,6 +488,10 @@ const overall = computed(() => {
 }
 .signal-dot.s-bad {
   background: var(--c-danger);
+}
+.signal-dot.s-unknown {
+  background: transparent;
+  border: 1px solid var(--c-ink3);
 }
 .signal-label {
   font-size: 0.78rem;

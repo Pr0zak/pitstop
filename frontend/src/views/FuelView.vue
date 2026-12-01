@@ -825,11 +825,18 @@ const summary = computed(() => {
     cutoff != null
       ? allMonths.filter((m) => (Date.parse(m.month) || 0) >= cutoff)
       : allMonths;
-  const totalSpendWindow = windowMonths.reduce((sum, m) => sum + (m.total ?? 0), 0);
-  const totalMiles = cpmPoints.value.reduce(
-    (sum, p) => sum + (p.miles ?? 0),
-    0,
-  );
+  // Null ("—") while loading, on error, or when nothing in the window
+  // contributed: a pending request must never read as a measured $0.00.
+  const monthsKnown = monthlyQ.data.value != null && !monthlyQ.error.value;
+  const totalSpendWindow =
+    monthsKnown && windowMonths.length > 0
+      ? windowMonths.reduce((sum, m) => sum + (m.total ?? 0), 0)
+      : null;
+  const milesPts = cpmPoints.value.filter((p) => p.miles != null);
+  const totalMiles =
+    cpmQ.data.value != null && !cpmQ.error.value && milesPts.length > 0
+      ? milesPts.reduce((sum, p) => sum + (p.miles ?? 0), 0)
+      : null;
   return {
     avgMpg,
     totalSpendWindow,
@@ -1542,6 +1549,7 @@ const mpgVsTempChart = computed(() => {
           <div v-if="chartVisible.freq" class="card chart-card">
             <h3>Fillup frequency</h3>
             <StateCard v-if="statsFillupsQ.loading.value" state="loading" bare />
+            <StateCard v-else-if="statsFillupsQ.error.value" state="error" bare :message="statsFillupsQ.error.value" @retry="statsFillupsQ.reload()" />
             <StateCard v-else-if="!frequencyChart" state="empty" bare title="Need at least 2 fillups for a frequency histogram." />
             <UPlotChart v-else :data="frequencyChart.aligned" :options="frequencyChart.opts" />
           </div>
@@ -1549,6 +1557,7 @@ const mpgVsTempChart = computed(() => {
           <div v-if="chartVisible.vol" class="card chart-card">
             <h3>Volume per fill</h3>
             <StateCard v-if="statsFillupsQ.loading.value" state="loading" bare />
+            <StateCard v-else-if="statsFillupsQ.error.value" state="error" bare :message="statsFillupsQ.error.value" @retry="statsFillupsQ.reload()" />
             <StateCard v-else-if="!volumeDistChart" state="empty" bare title="Need at least 4 fillups for a distribution." />
             <UPlotChart v-else :data="volumeDistChart.aligned" :options="volumeDistChart.opts" />
           </div>
@@ -1556,6 +1565,7 @@ const mpgVsTempChart = computed(() => {
           <div v-if="chartVisible.mpgVsTemp" class="card chart-card">
             <h3>Economy by temperature</h3>
             <StateCard v-if="statsFillupsQ.loading.value" state="loading" bare />
+            <StateCard v-else-if="statsFillupsQ.error.value" state="error" bare :message="statsFillupsQ.error.value" @retry="statsFillupsQ.reload()" />
             <StateCard v-else-if="!mpgVsTempChart" state="empty" bare title="Need at least 4 fillups with weather data." />
             <template v-else>
               <UPlotChart :data="mpgVsTempChart.aligned" :options="mpgVsTempChart.opts" />
