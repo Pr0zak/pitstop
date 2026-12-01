@@ -38,6 +38,10 @@ const props = defineProps<{
   formatter?: (v: number) => string;
   /** Optional sub-value rendered below the unit label. */
   subValue?: string;
+  /** Last known value while the source is parked. The needle rests at the
+   *  minimum and a faint marker on the dial shows where it last read; the
+   *  centre shows this value in muted ink so it is not read as live. */
+  ghost?: number | null;
 }>();
 
 const W = computed(() => props.size ?? 240);
@@ -169,7 +173,25 @@ const needle = computed(() => {
 const hubTop = computed(() => cy.value - W.value * 0.024 - W.value * 0.035);
 const hubBottom = computed(() => cy.value + W.value * 0.024 + W.value * 0.03);
 
+const ghostFrac = computed(() => {
+  if (props.value != null || props.ghost == null) return null;
+  const f = (props.ghost - min.value) / range.value;
+  return Math.max(0, Math.min(1.05, f));
+});
+const ghostMark = computed(() => {
+  if (ghostFrac.value == null) return null;
+  const a = startA + sweep * ghostFrac.value;
+  const [x0, y0] = pointOnCircle(a, r.value - arcStroke.value - 6);
+  const [x1, y1] = pointOnCircle(a, r.value + arcStroke.value);
+  return { x0, y0, x1, y1 };
+});
+const isGhost = computed(() => ghostFrac.value != null);
+
 const display = computed(() => {
+  if (props.value == null && props.ghost != null) {
+    if (props.formatter) return props.formatter(props.ghost);
+    return Number(props.ghost).toFixed(props.digits ?? 0);
+  }
   if (props.value == null) return "—";
   if (props.formatter) return props.formatter(props.value);
   const d = props.digits ?? 0;
@@ -244,6 +266,19 @@ const fillColor = computed(() => {
         >{{ tickLabel(tk).text }}</text>
       </template>
 
+      <!-- last-known marker while parked -->
+      <line
+        v-if="ghostMark"
+        :x1="ghostMark.x0"
+        :y1="ghostMark.y0"
+        :x2="ghostMark.x1"
+        :y2="ghostMark.y1"
+        stroke="var(--c-ink2)"
+        :stroke-width="Math.max(2, W / 110)"
+        stroke-dasharray="3 3"
+        stroke-linecap="round"
+      />
+
       <!-- needle -->
       <g class="needle" :class="{ flash: isDanger }">
         <line
@@ -270,7 +305,7 @@ const fillColor = computed(() => {
     <!-- Centre value sits ABOVE the needle hub; the unit caption and any
          sub-value sit BELOW it. They used to be one centred stack, which put
          the "RPM" / "MPH" caption right on top of the hub disc. -->
-    <div class="centre" :class="{ danger: isDanger }" :style="{ height: hubTop + 'px' }">
+    <div class="centre" :class="{ danger: isDanger, ghost: isGhost }" :style="{ height: hubTop + 'px' }">
       <div class="value">{{ display }}</div>
     </div>
     <div v-if="unit || subValue" class="below" :style="{ top: hubBottom + 'px' }">
@@ -311,6 +346,14 @@ const fillColor = computed(() => {
 .needle.flash line {
   animation: needle-flash 800ms ease-in-out infinite;
 }
+@media (prefers-reduced-motion: reduce) {
+  .needle line {
+    transition: none;
+  }
+  .needle.flash line {
+    animation: none;
+  }
+}
 @keyframes needle-flash {
   0%, 100% { opacity: 1; }
   50% { opacity: 0.6; }
@@ -346,6 +389,9 @@ const fillColor = computed(() => {
   font-variant-numeric: tabular-nums;
   line-height: 0.92;
   color: var(--c-ink0);
+}
+.centre.ghost .value {
+  color: var(--c-ink2);
 }
 .centre.danger .value {
   color: var(--c-danger);
