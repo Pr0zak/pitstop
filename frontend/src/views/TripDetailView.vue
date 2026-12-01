@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { SPEED_BUCKET_COLORS, speedBucket, speedBucketColor, speedBucketLabels as speedBucketLabelsFor } from "@/lib/speedBuckets";
 import { computed, ref, watch } from "vue";
 import { useRoute, useRouter, RouterLink } from "vue-router";
 import StateCard from "@/components/StateCard.vue";
@@ -972,41 +973,14 @@ const route2D = computed<[number, number][]>(() => {
 });
 
 /**
- * Speed-bucketed polyline segments. Each segment is a 2-point
- * LineString colored by the speed at the segment's start.
- *   stopped (<1 m/s)         red    — traffic / parked / lights
- *   city (1-10 m/s, ~2-22mph) amber — surface streets
- *   suburban (10-24.6, ~22-55) green — main arterials
- *   highway (24.6+, 55+ mph)  blue  — interstate (matches /analytics/mpg-by-speed-class cutoff)
- * Falls back to a single blue segment when speed data is absent
- * (legacy trips with no /route endpoint coverage).
+ * Speed-bucketed polyline segments. Each segment is a 2-point LineString
+ * coloured by the speed bucket at its start (lib/speedBuckets): stopped grey,
+ * city blue, suburban amber, highway coral. Falls back to a single line
+ * when speed data is absent (legacy trips with no /route coverage).
  */
-/**
- * Continuous speed → color heatmap. Maps speeds 0 m/s (red, stopped)
- * → 36 m/s (≈80 mph, magenta) through the HSL spectrum red →
- * orange → yellow → green → cyan → blue → magenta. Anchored at a
- * fixed 0–36 m/s range so colors mean the same thing across trips
- * (a city-speed segment is always orange/yellow regardless of the
- * trip's max speed).
- */
-const HEATMAP_MAX_MPS = 36;
-function speedColor(speedMps: number | null): string {
-  if (speedMps == null) return "hsl(215, 80%, 55%)";
-  const clamped = Math.max(0, Math.min(speedMps, HEATMAP_MAX_MPS));
-  const t = clamped / HEATMAP_MAX_MPS;
-  // HSL hue: red (0°) → magenta (300°). Skip the wrap back to red.
-  const hue = t * 300;
-  return `hsl(${hue.toFixed(0)}, 80%, 50%)`;
-}
-
-/** Speed-bucket labels in the display unit. Cutoffs are the shared ones
- *  (<2 / 2–22 / 22–55 / ≥55 mph = 1 / 10 / 24.6 m/s); metric shows the
- *  same cutoffs in km/h (3 / 36 / 89). */
+// Route segments and the speed distribution share lib/speedBuckets.
 function speedBucketLabels(): [string, string, string, string] {
-  if (units.resolved === "imperial") {
-    return ["Stopped (<2 mph)", "City (2–22 mph)", "Suburban (22–55 mph)", "Highway (≥55 mph)"];
-  }
-  return ["Stopped (<4 km/h)", "City (4–36 km/h)", "Suburban (36–89 km/h)", "Highway (≥89 km/h)"];
+  return speedBucketLabelsFor(units.resolved === "imperial");
 }
 
 // User preference for the route map: heatmap (continuous color
@@ -1029,7 +1003,7 @@ const routeSegments = computed<{ coords: [number, number][]; color: string }[]>(
         [points[i].lon, points[i].lat],
         [points[i + 1].lon, points[i + 1].lat],
       ],
-      color: speedColor(points[i].speed_mps),
+      color: speedBucketColor(points[i].speed_mps),
     });
   }
   return out;
@@ -1046,16 +1020,15 @@ const speedDistribution = computed<SpeedBucket[]>(() => {
   // backend's /analytics/mpg-by-speed-class boundary.
   const [l0, l1, l2, l3] = speedBucketLabels();
   const buckets: SpeedBucket[] = [
-    { label: l0, color: "var(--c-danger)", seconds: 0 },
-    { label: l1, color: "var(--c-warn)", seconds: 0 },
-    { label: l2, color: "var(--c-success)", seconds: 0 },
-    { label: l3, color: "var(--c-info)", seconds: 0 },
+    { label: l0, color: SPEED_BUCKET_COLORS[0], seconds: 0 },
+    { label: l1, color: SPEED_BUCKET_COLORS[1], seconds: 0 },
+    { label: l2, color: SPEED_BUCKET_COLORS[2], seconds: 0 },
+    { label: l3, color: SPEED_BUCKET_COLORS[3], seconds: 0 },
   ];
   for (let i = 1; i < points.length; i++) {
     const dt = (Date.parse(points[i].t) - Date.parse(points[i - 1].t)) / 1000;
     if (!Number.isFinite(dt) || dt <= 0 || dt > 60) continue;
-    const sp = points[i - 1].speed_mps ?? 0;
-    const idx = sp < 1 ? 0 : sp < 10 ? 1 : sp < 24.6 ? 2 : 3;
+    const idx = speedBucket(points[i - 1].speed_mps ?? 0);
     buckets[idx].seconds += dt;
   }
   return buckets;
@@ -1452,9 +1425,9 @@ async function saveMeta() {
                   Speed colours
                 </label>
                 <template v-if="heatmapEnabled">
-                  <span class="muted small">0</span>
-                  <span class="heatmap-gradient" aria-hidden="true" />
-                  <span class="muted small">{{ fmtSpeedKph(HEATMAP_MAX_MPS * 3.6) }}</span>
+                  <span v-for="(l, i) in speedBucketLabels()" :key="l" class="muted small">
+                    <span class="dot" :style="{ background: SPEED_BUCKET_COLORS[i] }" aria-hidden="true" />{{ l }}
+                  </span>
                 </template>
               </div>
             </template>
@@ -2186,9 +2159,6 @@ async function saveMeta() {
   .trip-summary {
     grid-column: 1 / -1;
   }
-  .heatmap-gradient {
-    width: 120px;
-  }
 }
 .speed-legend {
   display: flex;
@@ -2207,21 +2177,6 @@ async function saveMeta() {
   gap: 0.3rem;
   cursor: pointer;
   color: var(--c-text);
-}
-.heatmap-gradient {
-  display: inline-block;
-  width: 200px;
-  height: 8px;
-  border-radius: 4px;
-  background: linear-gradient(
-    to right,
-    hsl(0, 80%, 50%),
-    hsl(60, 80%, 50%),
-    hsl(120, 80%, 50%),
-    hsl(180, 80%, 50%),
-    hsl(240, 80%, 50%),
-    hsl(300, 80%, 50%)
-  );
 }
 .speed-legend .dot,
 .bucket-list .dot {

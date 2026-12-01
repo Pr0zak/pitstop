@@ -4,6 +4,7 @@ import { useVehiclesStore } from "@/stores/vehicles";
 import { useAuthStore } from "@/stores/auth";
 import { useLive } from "@/composables/useLive";
 import ArcGauge from "@/components/charts/ArcGauge.vue";
+import ScaleBar from "@/components/charts/ScaleBar.vue";
 import Pill from "@/components/Pill.vue";
 import QtyValue from "@/components/QtyValue.vue";
 import TpmsGrid from "@/components/TpmsGrid.vue";
@@ -447,7 +448,6 @@ function trimClass(v: number | null): string {
         <ArcGauge
           :value="parked ? null : rpm"
           :ghost="parked ? rpm : null"
-          :sub-value="parked && rpm != null ? 'last reading' : undefined"
           :max="rpmScale.max"
           :warn-at="rpmScale.warn"
           :danger-at="rpmScale.danger"
@@ -458,7 +458,6 @@ function trimClass(v: number | null): string {
         <ArcGauge
           :value="parked ? null : speedShown"
           :ghost="parked ? speedShown : null"
-          :sub-value="parked && speedShown != null ? 'last reading' : undefined"
           :max="useImperial ? 120 : 200"
           :warn-at="useImperial ? 75 : 120"
           label="Speed"
@@ -474,16 +473,22 @@ function trimClass(v: number | null): string {
           <div class="card tile">
             <h3>Coolant</h3>
             <div class="big"><QtyValue :text="fmtTempC(coolant)" /></div>
+            <ScaleBar :value="coolant" :min="40" :max="125" :normal="90" :limit="110" limit-side="high"
+                      label="Coolant temperature" :value-text="fmtTempC(coolant)" />
             <div v-if="parked" class="tile-age">{{ asOf('coolant_temp') }}</div>
           </div>
           <div class="card tile">
             <h3>Battery</h3>
             <div class="big"><QtyValue :text="fmtNum(voltage, 2)" unit="V" /></div>
+            <ScaleBar :value="voltage" :min="11" :max="15" :normal="parked ? 12.6 : 14.2" :limit="11.8" limit-side="low"
+                      label="Battery voltage" :value-text="`${fmtNum(voltage, 2)} V`" />
             <div v-if="parked" class="tile-age">{{ asOf('control_module_voltage') }}</div>
           </div>
           <div class="card tile">
             <h3>Fuel level</h3>
             <div class="big"><QtyValue :text="fmtNum(fuelView?.pct ?? null, 0)" unit="%" /></div>
+            <ScaleBar :value="fuelView?.pct ?? null" :min="0" :max="100" :limit="10" limit-side="low"
+                      label="Fuel level" :value-text="`${fmtNum(fuelView?.pct ?? null, 0)} %`" />
             <div class="tile-age">{{ fuelView?.caption ?? "no reading" }}</div>
           </div>
           <div class="card tile">
@@ -517,6 +522,8 @@ function trimClass(v: number | null): string {
           <div class="card tile">
             <h3>ATF temp</h3>
             <div class="big"><QtyValue :text="fmtTempC(atfTemp)" /></div>
+            <ScaleBar :value="atfTemp" :min="30" :max="130" :normal="80" :limit="110" limit-side="high"
+                      label="Transmission fluid temperature" :value-text="fmtTempC(atfTemp)" />
             <div v-if="parked" class="tile-age">{{ asOf('atf_temp') }}</div>
           </div>
           <div class="card tile">
@@ -763,6 +770,9 @@ function trimClass(v: number | null): string {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 0.7rem;
+}
+.tile .scale {
+  margin: 0.35rem 0 0.1rem;
 }
 .tile .big {
   font-size: 1.3rem;
