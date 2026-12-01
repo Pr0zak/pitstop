@@ -27,7 +27,8 @@ const parts = computed(() => {
 }
 .unit {
   font-family: "Geist", sans-serif;
-  font-size: 0.55em;
+  /* Never under the 11px floor, however small the value it follows. */
+  font-size: max(var(--fs-xs), 0.55em);
   font-weight: 500;
   color: var(--c-ink3);
 }

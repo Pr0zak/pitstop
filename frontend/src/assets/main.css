@@ -566,6 +566,12 @@ table.data th.tabular {
   border-radius: 50%;
 }
 
+/* Placeholders: the browser default (#757575) is 3.6:1 on the input fill. */
+::placeholder {
+  color: var(--c-ink3);
+  opacity: 1;
+}
+
 /* Reduced motion: keep state changes, drop travel and looping animation. */
 @media (prefers-reduced-motion: reduce) {
   *,
