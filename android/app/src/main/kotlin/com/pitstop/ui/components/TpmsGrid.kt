@@ -25,7 +25,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -50,6 +49,10 @@ import com.pitstop.util.UnitFormat
  * the door placard. Status (VehicleSignals.tireStatus): LOW (≥ 2 psi below the
  * highest tire) full amber, only under the placard dim amber, under-inflated
  * red, fine green, no reading grey "—". Web parity: TpmsGrid.vue.
+ *
+ * With [nowMs] given, a corner that has not reported for
+ * [VehicleSignals.TIRE_FRESH_MS] keeps its last value, greyed, with its age
+ * under it ("last, 16h ago"); a new reading brings its colours back.
  */
 @Composable
 fun TpmsGrid(
@@ -59,8 +62,11 @@ fun TpmsGrid(
     /** Door-placard cold pressures (kPa); null hides the delta and the placard line. */
     placardFrontKpa: Double? = null,
     placardRearKpa: Double? = null,
+    /** Now, epoch ms; null = never grey a corner (no per-corner times known). */
+    nowMs: Long? = null,
 ) {
     val by = tires.associateBy { it.corner }
+    val last = VehicleSignals.Corner.entries.associateWith { VehicleSignals.tireIsLast(by[it]?.tsMs, nowMs) }
     val placard = { c: VehicleSignals.Corner -> VehicleSignals.placardFor(c, placardFrontKpa, placardRearKpa) }
     val status = VehicleSignals.Corner.entries.associateWith { VehicleSignals.tireStatus(by[it], placard(it)) }
     Column(modifier.fillMaxWidth().semantics { contentDescription = "Tire pressures" }) {
@@ -80,13 +86,13 @@ fun TpmsGrid(
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(36.dp)) {
                 for (c in listOf(VehicleSignals.Corner.FL, VehicleSignals.Corner.RL)) {
-                    TireReadout(by[c], c, status.getValue(c), placard(c), system, end = true)
+                    TireReadout(by[c], c, status.getValue(c), placard(c), system, end = true, nowMs = nowMs)
                 }
             }
-            CarTopDown(status, Modifier.padding(horizontal = 12.dp).size(84.dp, 172.dp))
+            CarTopDown(status, last, Modifier.padding(horizontal = 12.dp).size(84.dp, 172.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(36.dp)) {
                 for (c in listOf(VehicleSignals.Corner.FR, VehicleSignals.Corner.RR)) {
-                    TireReadout(by[c], c, status.getValue(c), placard(c), system, end = false)
+                    TireReadout(by[c], c, status.getValue(c), placard(c), system, end = false, nowMs = nowMs)
                 }
             }
         }
@@ -124,7 +130,12 @@ private fun TireReadout(
     placardKpa: Double?,
     system: String,
     end: Boolean,
+    nowMs: Long?,
 ) {
+    val last = VehicleSignals.tireIsLast(tire?.tsMs, nowMs)
+    val lastAge = if (last) VehicleSignals.ageLabel(tire!!.tsMs!!, nowMs!!) else null
+    // A last reading reads grey: still there, clearly not current.
+    val lastGrey = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
     // Whole psi in both unit systems (dash parity); only the temp converts.
     val pressure = VehicleSignals.tirePressure(tire?.pressureKpa)
     val unit = VehicleSignals.TIRE_PRESSURE_UNIT
@@ -139,6 +150,7 @@ private fun TireReadout(
             VehicleSignals.TireStatus.UNDER_PLACARD -> append(", below placard")
             else -> {}
         }
+        lastAge?.let { append(", last reading ").append(it) }
     }
     Column(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = a11y },
@@ -154,7 +166,11 @@ private fun TireReadout(
                 pressure,
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Medium,
-                color = if (alarm) statusColor(st) else MaterialTheme.colorScheme.onSurface,
+                color = when {
+                    last -> lastGrey
+                    alarm -> statusColor(st)
+                    else -> MaterialTheme.colorScheme.onSurface
+                },
             )
             if (pressure != "—") {
                 Text(
@@ -168,7 +184,7 @@ private fun TireReadout(
         Text(
             UnitFormat.Quantity.TempC.format(tire?.tempC?.takeIf { VehicleSignals.validTireTempC(it) }, system, 0),
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            color = if (last) lastGrey else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         verdict?.let { v ->
             Text(
@@ -176,10 +192,18 @@ private fun TireReadout(
                 style = MaterialTheme.typography.labelSmall,
                 fontWeight = if (v.belowSpec) FontWeight.SemiBold else FontWeight.Normal,
                 color = when {
+                    last -> lastGrey
                     v.underInflated -> MaterialTheme.ext.bad
                     v.belowSpec -> MaterialTheme.ext.warn
                     else -> MaterialTheme.colorScheme.onSurfaceVariant
                 },
+            )
+        }
+        lastAge?.let {
+            Text(
+                "last, $it",
+                style = MaterialTheme.typography.labelSmall,
+                color = lastGrey,
             )
         }
     }
@@ -187,11 +211,18 @@ private fun TireReadout(
 
 /** Top-down car outline with the four tires filled in their status colours. */
 @Composable
-private fun CarTopDown(status: Map<VehicleSignals.Corner, VehicleSignals.TireStatus>, modifier: Modifier) {
+private fun CarTopDown(
+    status: Map<VehicleSignals.Corner, VehicleSignals.TireStatus>,
+    last: Map<VehicleSignals.Corner, Boolean>,
+    modifier: Modifier,
+) {
     val body = MaterialTheme.colorScheme.surfaceVariant
     val outline = MaterialTheme.colorScheme.outline
     val glass = MaterialTheme.colorScheme.outlineVariant
-    val colors = VehicleSignals.Corner.entries.associateWith { statusColor(status.getValue(it)) }
+    val grey = MaterialTheme.colorScheme.outlineVariant
+    val colors = VehicleSignals.Corner.entries.associateWith {
+        if (last.getValue(it)) grey else statusColor(status.getValue(it))
+    }
     Canvas(modifier) {
         val w = size.width
         val h = size.height
@@ -247,7 +278,8 @@ fun TiresCard(
                 Text(
                     newestMs?.let { "updated ${VehicleSignals.ageLabel(it, nowMs)}" } ?: "no readings yet",
                     style = MaterialTheme.typography.labelSmall,
-                    // Over a day old: still shown, flagged amber, values dimmed.
+                    // Over a day old: flagged amber. Each corner greys itself
+                    // once it stops reporting (TpmsGrid).
                     color = if (stale) MaterialTheme.ext.warn else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (onClick != null) {
@@ -261,10 +293,9 @@ fun TiresCard(
             }
             TpmsGrid(
                 tires, system,
-                Modifier
-                    .padding(top = 10.dp)
-                    .alpha(if (newestMs != null && nowMs - newestMs > 24L * 3_600_000L) 0.6f else 1f),
+                Modifier.padding(top = 10.dp),
                 placardFrontKpa, placardRearKpa,
+                nowMs = nowMs,
             )
             if (onClick != null) {
                 Text(

@@ -483,6 +483,7 @@ internal fun LiveContent(
                 VehicleSignals.Corner.entries.associateWith { shown[it.tempMetric]?.value },
                 placardFrontKpa,
                 placardRearKpa,
+                VehicleSignals.Corner.entries.associateWith { shown[it.pressureMetric]?.tsMs },
             )
             LiveSection(
                 title = "Tires",
@@ -494,6 +495,7 @@ internal fun LiveContent(
                         tires, unitSystem, Modifier.padding(horizontal = 4.dp),
                         placardFrontKpa = placardFrontKpa,
                         placardRearKpa = placardRearKpa,
+                        nowMs = nowMs,
                     )
                     val newest = VehicleSignals.newestPressureMs(shown.mapValues { it.value.tsMs })
                     ageLine(newest)?.let { age ->

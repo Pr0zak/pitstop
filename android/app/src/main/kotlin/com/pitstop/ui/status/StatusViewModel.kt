@@ -244,6 +244,7 @@ class StatusViewModel @Inject constructor(
             com.pitstop.domain.VehicleSignals.Corner.entries.associateWith { merged[it.tempMetric]?.first },
             v?.tirePlacardFrontKpa,
             v?.tirePlacardRearKpa,
+            com.pitstop.domain.VehicleSignals.Corner.entries.associateWith { merged[it.pressureMetric]?.second },
         )
         HomeTires(
             tires = tires,

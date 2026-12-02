@@ -88,7 +88,23 @@ object VehicleSignals {
         /** °C as stored. */
         val tempC: Double?,
         val low: Boolean,
+        /** When this corner's pressure was read, epoch ms; null = unknown (treated as current). */
+        val tsMs: Long? = null,
     )
+
+    /**
+     * The TPMS is polled every 30 s while the phone is connected, so a corner
+     * with nothing newer than this is showing its LAST reading, not a live
+     * one: parked, the sensor still asleep after a park (TpmsWakeGate), or
+     * the link down. Such a corner is drawn greyed with its age, and returns
+     * to normal colours the moment a new reading arrives. Web parity:
+     * TIRE_FRESH_MS in vehicleSignals.ts.
+     */
+    const val TIRE_FRESH_MS = 3L * 60_000L
+
+    /** True when [tsMs] is known and older than [TIRE_FRESH_MS] at [nowMs]. */
+    fun tireIsLast(tsMs: Long?, nowMs: Long?): Boolean =
+        tsMs != null && nowMs != null && nowMs - tsMs > TIRE_FRESH_MS
 
     /** Four tires (always FL, FR, RL, RR) with the low flag applied. */
     fun tpms(
@@ -96,6 +112,7 @@ object VehicleSignals {
         tempC: Map<Corner, Double?> = emptyMap(),
         placardFrontKpa: Double? = null,
         placardRearKpa: Double? = null,
+        tsMs: Map<Corner, Long?> = emptyMap(),
     ): List<Tire> {
         val known = Corner.entries.mapNotNull { c -> pressureKpa[c]?.takeIf { it.isFinite() } }
         // One reading can't be "below" itself.
@@ -111,6 +128,7 @@ object VehicleSignals {
                 // 1e-6 slack so exactly 2.0 psi (after the kPa round-trip) counts.
                 low = p != null && max != null && max - p >= threshold - 1e-6 &&
                     (plc == null || p < plc),
+                tsMs = if (p != null) tsMs[c] else null,
             )
         }
     }

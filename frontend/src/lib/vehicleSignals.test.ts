@@ -28,6 +28,7 @@ import {
   tireHeadline,
   tireStatus,
   placardCaption,
+  tireIsLast,
 } from "./vehicleSignals";
 
 describe("gearLabel", () => {
@@ -257,5 +258,18 @@ describe("oil life", () => {
     expect(oilLifeStatus(0)).toBe("due_now");
     expect(oilLifeHeadline(15)).toBe("Oil change due soon");
     expect(oilLifeHeadline(null)).toBe("No reading yet");
+  });
+});
+
+describe("tireIsLast", () => {
+  it("is false within 3 minutes and true after", () => {
+    const now = 1_000_000_000;
+    expect(tireIsLast(now - 60_000, now)).toBe(false);
+    expect(tireIsLast(now - 3 * 60_000, now)).toBe(false);
+    expect(tireIsLast(now - 3 * 60_000 - 1, now)).toBe(true);
+  });
+  it("never greys without a time or a clock", () => {
+    expect(tireIsLast(null, 1)).toBe(false);
+    expect(tireIsLast(1, null)).toBe(false);
   });
 });

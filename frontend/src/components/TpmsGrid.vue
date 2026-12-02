@@ -6,14 +6,18 @@
 // "low" (≥ 2 psi below the highest tire) full amber, "placard" (only ≥ 3 psi
 // under placard) dim amber, "under" (≥ 25 % under placard) red, fine green,
 // no reading grey "—". Pressures always psi (as on the dash), temps °F / °C.
+// Given reading times and a clock, a corner with nothing for TIRE_FRESH_MS
+// keeps its last value, greyed, with its age ("last, 16h ago").
 import { computed } from "vue";
 import QtyValue from "@/components/QtyValue.vue";
 import { fmtTempC } from "@/composables/useFormat";
+import { agoLabel } from "@/composables/useNow";
 import {
   fmtPlacardDelta,
   fmtTirePressure,
   placardCaption,
   tireHeadline,
+  tireIsLast,
   tireStatus,
   tpmsReadings,
   type TireCorner,
@@ -24,6 +28,10 @@ const props = defineProps<{
   pressureKpa: Partial<Record<TireCorner, number | null>>;
   tempC?: Partial<Record<TireCorner, number | null>>;
   placard?: TirePlacard | null;
+  /** When each corner's pressure was read, epoch ms. */
+  tsMs?: Partial<Record<TireCorner, number | null>>;
+  /** Now, epoch ms; omitted = never grey a corner. */
+  nowMs?: number | null;
 }>();
 
 const readings = computed(() => tpmsReadings(props.pressureKpa, props.tempC ?? {}, props.placard ?? null));
@@ -32,6 +40,8 @@ const tires = computed(() =>
     ...t,
     status: tireStatus(t),
     delta: fmtPlacardDelta(t.belowPlacardPsi),
+    last: t.pressureKpa != null && tireIsLast(props.tsMs?.[t.corner], props.nowMs),
+    age: agoLabel(props.tsMs?.[t.corner], props.nowMs ?? Date.now()),
   })),
 );
 const by = computed(() => Object.fromEntries(tires.value.map((t) => [t.corner, t])) as Record<TireCorner, (typeof tires.value)[number]>);
@@ -51,8 +61,8 @@ const STATUS_WORD = { none: "no reading", good: "", placard: ", below placard", 
         v-for="t in tires"
         :key="t.corner"
         class="tire"
-        :class="[t.corner, t.status]"
-        :aria-label="`${t.label} ${t.pressureKpa == null ? 'no reading' : fmtTirePressure(t.pressureKpa)}${t.pressureKpa == null ? '' : STATUS_WORD[t.status]}`"
+        :class="[t.corner, t.status, { last: t.last }]"
+        :aria-label="`${t.label} ${t.pressureKpa == null ? 'no reading' : fmtTirePressure(t.pressureKpa)}${t.pressureKpa == null ? '' : STATUS_WORD[t.status]}${t.last ? `, last reading ${t.age}` : ''}`"
       >
         <span class="corner">{{ t.label }}</span>
         <span class="press"
@@ -62,12 +72,13 @@ const STATUS_WORD = { none: "no reading", good: "", placard: ", below placard", 
         <span v-if="t.delta" class="sub delta" :class="{ spec: t.belowSpec, bad: t.underInflated }"
           >{{ t.delta }} vs spec</span
         >
+        <span v-if="t.last" class="sub">last, {{ t.age }}</span>
       </div>
       <svg class="car" viewBox="0 0 84 172" aria-hidden="true">
-        <rect class="wheel" :class="by.fl.status" x="0" y="24" width="17" height="34" rx="6" />
-        <rect class="wheel" :class="by.fr.status" x="67" y="24" width="17" height="34" rx="6" />
-        <rect class="wheel" :class="by.rl.status" x="0" y="113" width="17" height="34" rx="6" />
-        <rect class="wheel" :class="by.rr.status" x="67" y="113" width="17" height="34" rx="6" />
+        <rect class="wheel" :class="[by.fl.status, { last: by.fl.last }]" x="0" y="24" width="17" height="34" rx="6" />
+        <rect class="wheel" :class="[by.fr.status, { last: by.fr.last }]" x="67" y="24" width="17" height="34" rx="6" />
+        <rect class="wheel" :class="[by.rl.status, { last: by.rl.last }]" x="0" y="113" width="17" height="34" rx="6" />
+        <rect class="wheel" :class="[by.rr.status, { last: by.rr.last }]" x="67" y="113" width="17" height="34" rx="6" />
         <rect class="body" x="9.5" y="1" width="65" height="170" rx="24" />
         <rect class="glass" x="18" y="41" width="48" height="22" rx="4" />
         <rect class="glass" x="20" y="134" width="44" height="14" rx="4" />
@@ -187,6 +198,17 @@ const STATUS_WORD = { none: "no reading", good: "", placard: ", below placard", 
 }
 .wheel.under {
   fill: var(--c-danger);
+}
+/* A corner's last reading, not a current one: grey number, delta and wheel. */
+.tire.last .press,
+.tire.last .sub,
+.tire.last .delta {
+  color: var(--c-ink3);
+  font-weight: 500;
+}
+.wheel.last {
+  fill: var(--c-line1);
+  fill-opacity: 1;
 }
 .body {
   fill: var(--c-bg3);
