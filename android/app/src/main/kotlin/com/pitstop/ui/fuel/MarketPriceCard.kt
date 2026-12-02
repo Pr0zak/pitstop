@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.pitstop.domain.FuelCharts
 import com.pitstop.ui.components.ChartLegend
@@ -110,7 +109,6 @@ fun MarketPriceCard(
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     "$cents¢",
-                    fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.headlineSmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -153,7 +151,6 @@ fun MarketPriceCard(
                         "${if (d < 0) "−" else "+"}${cents(d)}¢"
                 },
                 style = MaterialTheme.typography.bodySmall,
-                fontFamily = if (f == null) null else FontFamily.Monospace,
                 color = if (f == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier
                     .heightIn(min = 34.dp)

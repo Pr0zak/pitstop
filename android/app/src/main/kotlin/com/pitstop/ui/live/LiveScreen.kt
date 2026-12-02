@@ -759,7 +759,7 @@ private fun ParkedBar(onStartBridge: () -> Unit, age: String?) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            androidx.compose.material3.Button(onClick = onStartBridge) { Text("Start bridge") }
+            androidx.compose.material3.Button(colors = com.pitstop.ui.theme.accentButtonColors(), onClick = onStartBridge) { Text("Start bridge") }
         }
     }
 }

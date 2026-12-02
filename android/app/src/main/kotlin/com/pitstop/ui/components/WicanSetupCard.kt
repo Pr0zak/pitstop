@@ -83,7 +83,7 @@ fun WicanSetupCard(
                 text = "2. " + WicanSetup.autoStartStep(ui.inputs),
             )
             WicanSetup.action(ui.state)?.let { label ->
-                Button(onClick = onAction, enabled = !ui.busy) {
+                Button(colors = com.pitstop.ui.theme.accentButtonColors(), onClick = onAction, enabled = !ui.busy) {
                     if (ui.busy) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(16.dp),

@@ -28,7 +28,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -62,7 +61,7 @@ fun BatteryHealthCard(days: List<BatteryDay>, modifier: Modifier = Modifier) {
     val warn = MaterialTheme.ext.warn
     val bad = MaterialTheme.ext.bad
     val faint = MaterialTheme.colorScheme.onSurfaceVariant
-    val textPx = with(LocalDensity.current) { 10.sp.toPx() }
+    val textPx = with(LocalDensity.current) { 11.sp.toPx() }
     val fmt = DateTimeFormatter.ofPattern("MMM d", Locale.US)
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -84,7 +83,6 @@ fun BatteryHealthCard(days: List<BatteryDay>, modifier: Modifier = Modifier) {
                 Text(
                     "%.2f V".format(latest),
                     style = MaterialTheme.typography.headlineSmall,
-                    fontFamily = FontFamily.Monospace,
                     fontWeight = FontWeight.Bold,
                 )
                 Spacer(Modifier.width(8.dp))

@@ -24,7 +24,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.contentDescription
@@ -114,9 +113,8 @@ fun MpgLifetimeCard(
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     text = lifetimeDisplay?.let { "%.1f".format(it) } ?: "—",
-                    fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.headlineMedium.copy(
-                        letterSpacing = (-1.2).sp,
+                        letterSpacing = (-0.4).sp,
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -143,14 +141,12 @@ fun MpgLifetimeCard(
                     Text(
                         text = "$arrow ${"%.1f".format(abs(displayDeltaPct))}%",
                         color = tint,
-                        fontFamily = FontFamily.Monospace,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
             }
             if (totalFills > 0) Text(
                 "${UnitFormat.count(totalFills)} fillup${if (totalFills == 1L) "" else "s"}",
-                fontFamily = FontFamily.Monospace,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -180,7 +176,6 @@ fun MpgLifetimeCard(
                 valid.forEach { p ->
                     Text(
                         text = p.period.takeLast(2),
-                        fontFamily = FontFamily.Monospace,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -205,7 +200,7 @@ private fun YearlyBarChart(
     val rangeV = (maxV - minV).coerceAtLeast(0.0001)
     var selected by remember { mutableIntStateOf(-1) }
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val labelTextSizePx = with(density) { 10.sp.toPx() }
+    val labelTextSizePx = with(density) { 11.sp.toPx() }
 
     Box(modifier) {
         Canvas(

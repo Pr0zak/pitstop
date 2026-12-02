@@ -359,8 +359,8 @@ internal fun FuelHubContent(
                         onClick = onLog,
                         icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                         text = { Text("Log fillup") },
-                        containerColor = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                        containerColor = MaterialTheme.ext.accentFill,
+                        contentColor = MaterialTheme.ext.onAccentFill,
                     )
                 }
             }
@@ -722,6 +722,7 @@ internal fun LogFillupSheetContent(
         }
 
         Button(
+            colors = com.pitstop.ui.theme.accentButtonColors(),
             onClick = onSubmit,
             enabled = !errors.any && !form.submitting,
             modifier = Modifier

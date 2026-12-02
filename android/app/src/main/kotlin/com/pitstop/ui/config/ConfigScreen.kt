@@ -1049,9 +1049,8 @@ private fun AutoStartStrip(
                 // diagnose (needs-pairing); when armed/off it stays collapsed.
                 HorizontalDivider(Modifier.padding(vertical = 2.dp))
                 Text(
-                    "LIVE SIGNALS",
+                    "Live signals",
                     style = MaterialTheme.typography.labelSmall,
-                    letterSpacing = 0.8.sp,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 SignalRow(
@@ -1599,7 +1598,7 @@ internal fun PlacesKeySection(
                 TextButton(onClick = { confirmClear = true }, enabled = !state.saving) { Text("Remove key") }
             }
             Spacer(Modifier.weight(1f))
-            Button(onClick = onSave, enabled = state.draft.isNotBlank() && !state.saving) {
+            Button(colors = com.pitstop.ui.theme.accentButtonColors(), onClick = onSave, enabled = state.draft.isNotBlank() && !state.saving) {
                 if (state.saving) {
                     CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                     Spacer(Modifier.width(8.dp))
@@ -2020,6 +2019,7 @@ private fun AppSection(
                     modifier = Modifier.weight(1f),
                 )
                 Button(
+                    colors = com.pitstop.ui.theme.accentButtonColors(),
                     onClick = { com.pitstop.update.PlayStore.open(ctx) },
                 ) {
                     Text("Open Play Store")

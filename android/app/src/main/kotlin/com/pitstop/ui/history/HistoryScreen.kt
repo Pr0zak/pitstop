@@ -947,7 +947,7 @@ internal fun GroupHeader(label: String, summary: String) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = label.uppercase(),
+            text = label,
             style = MaterialTheme.typography.labelMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontWeight = FontWeight.Medium,
@@ -1089,7 +1089,7 @@ private fun TripCard(
                             TagChip("GPS only", MaterialTheme.ext.gps, MaterialTheme.ext.infoContainer)
                         }
                         if (trip.isTowing) {
-                            TagChip("TOW", MaterialTheme.ext.tow, MaterialTheme.ext.warnContainer)
+                            TagChip("Tow", MaterialTheme.ext.tow, MaterialTheme.ext.warnContainer)
                         }
                         if (trip.dtcCount > 0) {
                             TagChip(
@@ -1351,7 +1351,7 @@ internal fun FillupCard(
 }
 
 /**
- * Month header for the Fuel list: "SEP 2026", "3 fills · 41.2 gal · $165",
+ * Month header for the Fuel list: "Sep 2026", "3 fills · 41.2 gal · $165",
  * and a thin accent bar scaled to the biggest month in the loaded list.
  */
 @Composable
@@ -1367,7 +1367,7 @@ internal fun FillupMonthHeader(month: com.pitstop.domain.FuelCharts.FillupMonth,
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                text = month.month.format(java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", java.util.Locale.US)).uppercase(),
+                text = month.month.format(java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", java.util.Locale.US)),
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 fontWeight = FontWeight.Medium,

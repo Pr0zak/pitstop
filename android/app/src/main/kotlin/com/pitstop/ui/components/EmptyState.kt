@@ -70,7 +70,7 @@ fun EmptyState(
         }
         if (actionLabel != null && onAction != null) {
             if (primaryAction) {
-                Button(onClick = onAction, modifier = Modifier.padding(top = 8.dp)) { Text(actionLabel) }
+                Button(colors = com.pitstop.ui.theme.accentButtonColors(), onClick = onAction, modifier = Modifier.padding(top = 8.dp)) { Text(actionLabel) }
             } else {
                 FilledTonalButton(onClick = onAction, modifier = Modifier.padding(top = 8.dp)) {
                     Text(actionLabel)

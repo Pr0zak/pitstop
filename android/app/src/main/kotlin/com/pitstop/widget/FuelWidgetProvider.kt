@@ -283,7 +283,7 @@ private fun renderGauge(pct: Double?): Bitmap {
         typeface = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD)
         letterSpacing = 0.18f
     }
-    canvas.drawText("FUEL", cx, cy - 22f, labelPaint)
+    canvas.drawText("Fuel", cx, cy - 22f, labelPaint)
 
     // Percentage — big, monospace, just below centre so the ascender
     // tops sit right under the FUEL baseline. The exact offset

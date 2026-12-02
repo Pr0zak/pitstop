@@ -31,7 +31,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.pitstop.domain.FuelCharts
 import com.pitstop.domain.FuelCharts.MpgSpan
@@ -158,7 +157,6 @@ private fun MpgOverTimeBody(
         Text(
             "%.1f".format(disp(series.avgMpg)),
             style = MaterialTheme.typography.headlineMedium,
-            fontFamily = FontFamily.Monospace,
             color = MaterialTheme.colorScheme.onSurface,
         )
         Text(
@@ -200,7 +198,6 @@ private fun MpgOverTimeBody(
                 "${m.fills} fill${if (m.fills == 1) "" else "s"}\n3-mo median ${"%.1f".format(disp(m.median3))}"
         },
         style = MaterialTheme.typography.bodySmall,
-        fontFamily = if (m == null) null else FontFamily.Monospace,
         color = if (m == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
         modifier = Modifier
             .heightIn(min = 36.dp)

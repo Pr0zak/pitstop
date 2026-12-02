@@ -34,7 +34,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -154,7 +153,6 @@ private fun TireReadout(
             Text(
                 pressure,
                 fontSize = 32.sp,
-                fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Medium,
                 color = if (alarm) statusColor(st) else MaterialTheme.colorScheme.onSurface,
             )
@@ -336,7 +334,6 @@ fun MisfireRow(counts: Map<Int, Double?>, modifier: Modifier = Modifier) {
                     Text(
                         v?.let { "%.0f".format(it) } ?: "—",
                         style = MaterialTheme.typography.titleSmall,
-                        fontFamily = FontFamily.Monospace,
                         color = if (hot) MaterialTheme.ext.warn else MaterialTheme.colorScheme.onSurface,
                     )
                 }

@@ -29,7 +29,6 @@ import androidx.compose.ui.graphics.StrokeCap
 import kotlin.math.roundToInt
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -162,9 +161,8 @@ private fun HeroCard(
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     value,
-                    fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.headlineMedium.copy(
-                        letterSpacing = (-1.2).sp,
+                        letterSpacing = (-0.4).sp,
                     ),
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -180,7 +178,6 @@ private fun HeroCard(
             Text(
                 sub,
                 modifier = Modifier.padding(top = 2.dp),
-                fontFamily = FontFamily.Monospace,
                 style = MaterialTheme.typography.bodySmall,
                 color = subColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -238,7 +235,7 @@ private fun FuelGaugeCard(
                             .padding(horizontal = 4.dp, vertical = 1.dp),
                     ) {
                         Text(
-                            "STALE",
+                            "Stale",
                             style = MaterialTheme.typography.labelSmall.copy(
                                 fontWeight = FontWeight.Bold,
                             ),
@@ -267,9 +264,8 @@ private fun FuelGaugeCard(
             // the card, which is what a glance actually wants.
             Text(
                 pct?.let { "${it.roundToInt()}%" } ?: "—",
-                fontFamily = FontFamily.Monospace,
                 style = MaterialTheme.typography.displaySmall.copy(
-                    letterSpacing = (-1.5).sp,
+                    letterSpacing = (-0.4).sp,
                     fontWeight = FontWeight.SemiBold,
                 ),
                 color = onSurfaceColor,
@@ -286,7 +282,6 @@ private fun FuelGaugeCard(
                         else -> "—"
                     }
                 },
-                fontFamily = FontFamily.Monospace,
                 style = MaterialTheme.typography.bodySmall,
                 color = onSurfaceVariantColor,
             )

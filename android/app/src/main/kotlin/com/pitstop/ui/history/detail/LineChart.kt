@@ -18,6 +18,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.MaterialTheme
 
 /**
@@ -29,7 +31,10 @@ import androidx.compose.material3.MaterialTheme
  * series visibility map.
  *
  * Light/dark is handled by passing MaterialTheme colors as ink/grid.
- * No tests + no preview — wired in production by TripDetailScreen.
+ * Start, middle and end clock times sit under the time axis. Y ticks: the
+ * shared axis, or one series' min/mid/max on the left, and with two or more
+ * auto-fit series the second series' on the right (each in its colour).
+ * The canvas speaks a summary ([lineChartSummary]) to TalkBack.
  */
 @Composable
 internal fun LineChart(
@@ -48,20 +53,52 @@ internal fun LineChart(
     val grid = MaterialTheme.colorScheme.outlineVariant
     val axis = MaterialTheme.colorScheme.onSurfaceVariant
     val density = LocalDensity.current
-    val textPxSize = with(density) { 10.sp.toPx() }
+    val textPxSize = with(density) { 11.sp.toPx() }
+    val is24h = com.pitstop.ui.components.is24HourClock()
+    val summary = remember(series) { lineChartSummary(series) }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(height),
+            .height(height)
+            .semantics { contentDescription = summary },
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val w = size.width
             val h = size.height
-            val left = 48f
-            val right = w - 12f
+            val labelPaint = android.graphics.Paint().apply {
+                color = axis.toArgb()
+                textSize = textPxSize
+                isAntiAlias = true
+            }
+            val shared: Pair<Double, Double>? = if (sharedYAxis) {
+                series.flatMap { it.series.points }.bounds()?.let { (lo, hi) ->
+                    // Stretch the axis so every guide is on the canvas.
+                    val refs = referenceLines.map { it.value }
+                    (refs + lo).min() to (refs + hi).max()
+                }
+            } else {
+                null
+            }
+            // Tick labels per side: the shared axis or the first series on
+            // the left; the second auto-fit series on the right.
+            fun ticksFor(ds: DisplaySeries, bounds: Pair<Double, Double>): List<String> {
+                val (yMin, yMax) = bounds
+                return listOf(yMin, (yMin + yMax) / 2, yMax).map { v ->
+                    ds.tickFormat?.invoke(v) ?: formatTick(v, ds.unitLabel, ds.digits)
+                }
+            }
+            val leftSeries = series.firstOrNull()
+            val leftBounds = leftSeries?.let { shared ?: it.yRange ?: it.series.points.bounds() }
+            val leftTicks = if (leftSeries != null && leftBounds != null) ticksFor(leftSeries, leftBounds) else emptyList()
+            val rightSeries = if (shared == null && series.size >= 2) series[1] else null
+            val rightBounds = rightSeries?.let { it.yRange ?: it.series.points.bounds() }
+            val rightTicks = if (rightSeries != null && rightBounds != null) ticksFor(rightSeries, rightBounds) else emptyList()
+            val gap = 8f
+            val left = maxOf(48f, (leftTicks.maxOfOrNull { labelPaint.measureText(it) } ?: 0f) + gap + 4f)
+            val right = w - maxOf(12f, (rightTicks.maxOfOrNull { labelPaint.measureText(it) } ?: 0f) + gap + 4f)
             val top = 12f
-            val bottom = h - 24f
+            val bottom = h - (textPxSize + 14f)
             val plotW = (right - left).coerceAtLeast(1f)
             val plotH = (bottom - top).coerceAtLeast(1f)
 
@@ -87,9 +124,26 @@ internal fun LineChart(
             val tMax = tBounds.second.toDouble()
             val tRange = (tMax - tMin).coerceAtLeast(1.0)
 
-            // Horizontal grid + tick labels — three rows. Labels only
-            // shown when there's a single series (otherwise the dual-
-            // axis math gets noisy on a phone).
+            // Time labels: start, middle, end.
+            run {
+                val nc = drawContext.canvas.nativeCanvas
+                val zone = java.time.ZoneId.systemDefault()
+                fun clock(t: Double) = com.pitstop.util.DateLabel.time(
+                    java.time.Instant.ofEpochMilli(t.toLong()).atZone(zone), is24h,
+                )
+                val y = h - 4f
+                for ((x, t, align) in listOf(
+                    Triple(left, tMin, android.graphics.Paint.Align.LEFT),
+                    Triple((left + right) / 2, (tMin + tMax) / 2, android.graphics.Paint.Align.CENTER),
+                    Triple(right, tMax, android.graphics.Paint.Align.RIGHT),
+                )) {
+                    labelPaint.textAlign = align
+                    nc.drawText(clock(t), x, y, labelPaint)
+                }
+                labelPaint.textAlign = android.graphics.Paint.Align.LEFT
+            }
+
+            // Horizontal grid: three rows.
             for (i in 1..3) {
                 val y = top + (plotH * i / 4)
                 drawLine(
@@ -100,15 +154,6 @@ internal fun LineChart(
                 )
             }
 
-            val shared: Pair<Double, Double>? = if (sharedYAxis) {
-                series.flatMap { it.series.points }.bounds()?.let { (lo, hi) ->
-                    // Stretch the axis so every guide is on the canvas.
-                    val refs = referenceLines.map { it.value }
-                    (refs + lo).min() to (refs + hi).max()
-                }
-            } else {
-                null
-            }
             if (shared != null) {
                 val (yMin, yMax) = shared
                 val yRange = (yMax - yMin).coerceAtLeast(1e-6)
@@ -179,28 +224,22 @@ internal fun LineChart(
                 )
             }
 
-            // If exactly one series is visible, draw its Y-axis labels
-            // — gives a sense of scale that's otherwise lost when each
-            // series is auto-fit to its own range.
-            if (series.size == 1 || shared != null) {
-                val s = series.first()
-                val bounds = shared ?: s.yRange ?: s.series.points.bounds()
-                if (bounds != null) {
-                    val (yMin, yMax) = bounds
-                    val ticks = listOf(yMin, (yMin + yMax) / 2, yMax)
-                    val nativeCanvas = drawContext.canvas.nativeCanvas
-                    val paint = android.graphics.Paint().apply {
-                        color = axis.toArgb()
-                        textSize = textPxSize
-                        isAntiAlias = true
-                    }
-                    for ((i, v) in ticks.withIndex()) {
-                        val y = bottom - (i * plotH / 2f)
-                        val label = s.tickFormat?.invoke(v)
-                            ?: formatTick(v, s.unitLabel, s.digits)
-                        nativeCanvas.drawText(label, 4f, y + 4f, paint)
-                    }
-                }
+            // Y tick labels: min, middle, max. With two auto-fit series the
+            // left side is the first series' and the right the second's,
+            // each in its line colour so it is clear which is which.
+            val nc = drawContext.canvas.nativeCanvas
+            val twoSides = rightTicks.isNotEmpty()
+            for ((i, label) in leftTicks.withIndex()) {
+                val y = bottom - (i * plotH / 2f)
+                labelPaint.color = (if (twoSides) leftSeries!!.color else axis).toArgb()
+                labelPaint.textAlign = android.graphics.Paint.Align.RIGHT
+                nc.drawText(label, left - gap, y + 4f, labelPaint)
+            }
+            for ((i, label) in rightTicks.withIndex()) {
+                val y = bottom - (i * plotH / 2f)
+                labelPaint.color = rightSeries!!.color.toArgb()
+                labelPaint.textAlign = android.graphics.Paint.Align.LEFT
+                nc.drawText(label, right + gap, y + 4f, labelPaint)
             }
         }
     }
@@ -236,7 +275,40 @@ internal data class DisplaySeries(
     val yRange: Pair<Double, Double>? = null,
     /** Tick text for one display value — discrete codes such as gear ("D4"). */
     val tickFormat: ((Double) -> String)? = null,
+    /** Display name for the spoken summary ("Speed"); falls back to the metric key. */
+    val label: String = "",
 )
+
+/**
+ * What the chart says to TalkBack: "Speed and RPM over 30 minutes, Speed
+ * peaks 70 mph". The peak is the first series' highest value.
+ */
+internal fun lineChartSummary(series: List<DisplaySeries>): String {
+    if (series.isEmpty()) return "Empty chart"
+    val names = series.map { it.label.ifBlank { it.series.metric } }
+    val joined = when (names.size) {
+        1 -> names[0]
+        else -> names.dropLast(1).joinToString(", ") + " and " + names.last()
+    }
+    val t = series.timeBoundsForDisplay()
+    val span = t?.let { (a, b) ->
+        val min = ((b - a) / 60_000.0).let { kotlin.math.round(it).toLong() }
+        when {
+            min < 1 -> "under a minute"
+            min < 60 -> "$min minute${if (min == 1L) "" else "s"}"
+            else -> "${min / 60} h ${min % 60} min"
+        }
+    }
+    val first = series.first()
+    val peak = first.series.points.maxOfOrNull { it.value }?.let { v ->
+        first.tickFormat?.invoke(v) ?: formatTick(v, first.unitLabel, first.digits)
+    }
+    return buildString {
+        append(joined)
+        if (span != null) append(" over ").append(span)
+        if (peak != null) append(", ").append(names[0]).append(" peaks ").append(peak)
+    }
+}
 
 private fun Color.toArgb(): Int {
     val a = (alpha * 255f).toInt()
