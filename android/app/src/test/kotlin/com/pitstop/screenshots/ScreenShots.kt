@@ -110,6 +110,29 @@ class ScreenShots {
         }
     }
 
+    /** Mid-drive: FL and FR have woken and reported; RL and RR still show last night's values, greyed. */
+    @Test fun homeTiresLast() = shot("home_tires_last") {
+        val fresh = Fixtures.NOW - 30_000L
+        val old = Fixtures.NOW - 16 * 3_600_000L
+        val ts = mapOf(
+            com.pitstop.domain.VehicleSignals.Corner.FL to fresh,
+            com.pitstop.domain.VehicleSignals.Corner.FR to fresh,
+            com.pitstop.domain.VehicleSignals.Corner.RL to old,
+            com.pitstop.domain.VehicleSignals.Corner.RR to old,
+        )
+        androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
+            com.pitstop.ui.components.TiresCard(
+                tires = Fixtures.homeTires.tires.map { it.copy(tsMs = ts[it.corner]) },
+                newestMs = fresh,
+                nowMs = Fixtures.NOW,
+                system = "imperial",
+                placardFrontKpa = Fixtures.homeTires.placardFrontKpa,
+                placardRearKpa = Fixtures.homeTires.placardRearKpa,
+                onClick = {},
+            )
+        }
+    }
+
     /** The tire home-screen widget bitmaps (2×2, 2×1, stale + placard, empty). */
     @Test fun tireWidget() = shot("tire_widget") {
         val now = Fixtures.NOW

@@ -16,7 +16,8 @@ import com.pitstop.domain.VehicleSignals
  * mirrors, four wheels — with each tire's pressure (whole psi, big) and
  * temperature beside its wheel. LOW tires (2 psi under the highest) turn
  * amber, under-inflated (≥ 25 % under placard) red — wheel and number both,
- * the same rules as the home-screen widget ([TireWidgetModel]).
+ * the same rules as the home-screen widget ([TireWidgetModel]). A corner
+ * with no reading for 3 minutes keeps its last number, drawn grey.
  *
  * Square, because the host centre-crops the pane image to a square — a
  * landscape bitmap lost the outer digits on the DHU — and draws it at only
@@ -36,6 +37,8 @@ internal object TireCarBitmap {
     private val WARN = Color.parseColor("#FFB020")
     private val BAD = Color.parseColor("#FF5A4E")
     private val LINE = Color.parseColor("#9AA1A9")
+    /** A corner's last reading, not a current one: grey number and wheel. */
+    private val LAST = Color.parseColor("#6B727C")
 
     private fun line(color: Int) = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.color = color
@@ -94,7 +97,10 @@ internal object TireCarBitmap {
                 if (isLeft) left else right + out,
                 wy + wheelH,
             )
-            c.drawRoundRect(r, out * 0.45f, out * 0.45f, line((toneOf(byCorner[corner]) ?: LINE).dim(stale)))
+            val cell = byCorner[corner]
+            // A corner's last reading (not reported for 3 min) is grey.
+            val wheel = if (cell?.last == true) LAST else (toneOf(cell) ?: LINE).dim(stale)
+            c.drawRoundRect(r, out * 0.45f, out * 0.45f, line(wheel))
         }
 
         // Body: rounded nose, squarer tail.
@@ -157,9 +163,11 @@ internal object TireCarBitmap {
             val cell = byCorner[corner]
             val colX = if (isLeft) sideW / 2f else s - sideW / 2f
             val baseline = (if (front) frontY else rearY) + numSize * 0.2f
-            c.drawText(cell?.psi ?: "—", colX, baseline, text(numSize, (toneOf(cell) ?: TEXT).dim(stale), bold = true))
+            val last = cell?.last == true
+            val num = if (last) LAST else (toneOf(cell) ?: TEXT).dim(stale)
+            c.drawText(cell?.psi ?: "—", colX, baseline, text(numSize, num, bold = true))
             cell?.temp?.let {
-                c.drawText(it, colX, baseline + tempSize * 1.15f, text(tempSize, MUTED.dim(stale), bold = false))
+                c.drawText(it, colX, baseline + tempSize * 1.15f, text(tempSize, if (last) LAST else MUTED.dim(stale), bold = false))
             }
         }
         return bmp

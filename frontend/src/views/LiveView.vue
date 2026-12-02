@@ -246,6 +246,9 @@ const tirePressure = computed(() =>
 const tireTemp = computed(() =>
   Object.fromEntries(TIRE_CORNERS.map((c) => [c, num(`tire_temp_${c}`)])),
 );
+const tireTs = computed(() =>
+  Object.fromEntries(TIRE_CORNERS.map((c) => [c, shown.value[`tire_pressure_${c}`]?.time ?? null])),
+);
 const tireKeys = TIRE_CORNERS.map((c) => `tire_pressure_${c}`);
 
 // Drivability
@@ -538,7 +541,13 @@ function trimClass(v: number | null): string {
       <section>
         <h2 class="section-title">Tires</h2>
         <div class="card tpms-card">
-          <TpmsGrid :pressure-kpa="tirePressure" :temp-c="tireTemp" :placard="tirePlacard" />
+          <TpmsGrid
+            :pressure-kpa="tirePressure"
+            :temp-c="tireTemp"
+            :placard="tirePlacard"
+            :ts-ms="tireTs"
+            :now-ms="tick"
+          />
           <div v-if="parked" class="tile-age">{{ asOf(...tireKeys) }}</div>
         </div>
       </section>

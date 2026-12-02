@@ -4,6 +4,7 @@ import { RouterLink } from "vue-router";
 import FillupModal from "@/components/FillupModal.vue";
 import StateCard from "@/components/StateCard.vue";
 import TpmsGrid from "@/components/TpmsGrid.vue";
+import { useNow } from "@/composables/useNow";
 import OilLifeCard from "@/components/OilLifeCard.vue";
 import CarHealthRow from "@/components/CarHealthRow.vue";
 import { TIRE_CORNERS, vehiclePlacard, type TireCorner } from "@/lib/vehicleSignals";
@@ -365,22 +366,26 @@ interface HeroFillup {
 // Tires card: the four TPMS corners from vehicle_state.latest (WiCAN Mode 22,
 // kPa / °C). Absent until any corner has reported — a Home summary card, not a
 // Live tile, so it doesn't render a block of dashes for a car without TPMS.
+const tireNow = useNow(30_000);
 const tires = computed(() => {
   const latest = vehicles.selectedVehicle?.latest ?? {};
   const pressure: Partial<Record<TireCorner, number | null>> = {};
   const temp: Partial<Record<TireCorner, number | null>> = {};
+  const ts: Partial<Record<TireCorner, number | null>> = {};
   let newest = 0;
   for (const c of TIRE_CORNERS) {
     const p = latest[`tire_pressure_${c}`];
     pressure[c] = toNum(p?.value_num ?? null);
     temp[c] = toNum(latest[`tire_temp_${c}`]?.value_num ?? null);
     const t = p ? Date.parse(p.time) : NaN;
+    ts[c] = Number.isFinite(t) ? t : null;
     if (Number.isFinite(t) && t > newest) newest = t;
   }
   if (!TIRE_CORNERS.some((c) => pressure[c] != null)) return null;
   return {
     pressure,
     temp,
+    ts,
     age: newest > 0 ? formatReadingAge(new Date(newest).toISOString()) : null,
   };
 });
@@ -1259,7 +1264,13 @@ function onFillupSaved() {
             <Gauge :size="14" aria-hidden="true" /> Tires
             <span v-if="tires.age" class="muted tires-age">updated {{ tires.age }}</span>
           </h2>
-          <TpmsGrid :pressure-kpa="tires.pressure" :temp-c="tires.temp" :placard="tirePlacard" />
+          <TpmsGrid
+            :pressure-kpa="tires.pressure"
+            :temp-c="tires.temp"
+            :placard="tirePlacard"
+            :ts-ms="tires.ts"
+            :now-ms="tireNow"
+          />
         </section>
 
         <OilLifeCard />

@@ -62,4 +62,30 @@ class TireWidgetModelTest {
         assertEquals("—", m.cells.first { it.corner == VehicleSignals.Corner.RR }.psi)
         assertFalse(m.cells.first { it.corner == VehicleSignals.Corner.RR }.low)
     }
+
+    @Test
+    fun `a corner with nothing for 3 minutes is its last reading, a fresh one is not`() {
+        val m = TireWidgetModel.of(
+            mapOf(
+                "tire_pressure_fl" to r(213.0, 1), "tire_pressure_fr" to r(196.0, 3),
+                "tire_pressure_rl" to r(209.0, 4), "tire_pressure_rr" to r(205.0, 16 * 60),
+            ),
+            now, "metric",
+        )
+        val last = m.cells.associate { it.corner to it.last }
+        assertFalse(last.getValue(VehicleSignals.Corner.FL))
+        assertFalse(last.getValue(VehicleSignals.Corner.FR))
+        assertTrue(last.getValue(VehicleSignals.Corner.RL))
+        assertTrue(last.getValue(VehicleSignals.Corner.RR))
+        // Still shows the number: greyed, never blanked.
+        assertEquals("30", m.cells.first { it.corner == VehicleSignals.Corner.RR }.psi)
+    }
+
+    @Test
+    fun `no reading time never greys`() {
+        assertFalse(VehicleSignals.tireIsLast(null, now))
+        assertFalse(VehicleSignals.tireIsLast(now - 3_600_000L, null))
+        val t = VehicleSignals.tpms(mapOf(VehicleSignals.Corner.FL to 200.0))
+        assertNull(t.first().tsMs)
+    }
 }

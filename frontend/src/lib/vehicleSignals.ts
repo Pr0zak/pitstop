@@ -428,3 +428,17 @@ export function oilLifeHeadline(pct: number | null | undefined): string {
     default: return "No service needed yet";
   }
 }
+
+/**
+ * The TPMS is polled every 30 s while the phone is connected, so a corner
+ * with nothing newer than this shows its LAST reading, not a live one:
+ * parked, a sensor still asleep after a park, or the link down. TpmsGrid
+ * greys such a corner and shows its age; a new reading brings its colours
+ * back. Android parity: VehicleSignals.TIRE_FRESH_MS.
+ */
+export const TIRE_FRESH_MS = 3 * 60_000;
+
+/** True when the reading time is known and older than TIRE_FRESH_MS. */
+export function tireIsLast(tsMs: number | null | undefined, nowMs: number | null | undefined): boolean {
+  return tsMs != null && nowMs != null && Number.isFinite(tsMs) && nowMs - tsMs > TIRE_FRESH_MS;
+}

@@ -33,6 +33,11 @@ data class TireWidgetModel(
         val belowSpec: Boolean = false,
         /** ≥ 25 % under placard → red "under". */
         val underInflated: Boolean = false,
+        /**
+         * No reading for [VehicleSignals.TIRE_FRESH_MS]: the number is this
+         * corner's last value and is drawn grey until a new one arrives.
+         */
+        val last: Boolean = false,
     )
 
     companion object {
@@ -54,6 +59,9 @@ data class TireWidgetModel(
                 VehicleSignals.Corner.entries.associateWith { readings[it.tempMetric]?.first },
                 placardFrontKpa,
                 placardRearKpa,
+                VehicleSignals.Corner.entries.associateWith { c ->
+                    readings[c.pressureMetric]?.takeIf { it.first > 0 }?.second
+                },
             )
             val newest = VehicleSignals.Corner.entries
                 .mapNotNull { c -> readings[c.pressureMetric]?.takeIf { it.first > 0 }?.second }
@@ -74,6 +82,7 @@ data class TireWidgetModel(
                     vsPlacard = verdict?.deltaLabel,
                     belowSpec = verdict?.belowSpec == true,
                     underInflated = verdict?.underInflated == true,
+                    last = VehicleSignals.tireIsLast(t.tsMs, nowMs),
                 )
             }
             val placardLabel = if (placardFrontKpa != null &&
