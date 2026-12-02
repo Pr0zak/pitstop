@@ -79,6 +79,35 @@ internal fun BridgeSheetContent(
             }
         }
         BridgeControlCard(status = state.status, onStart = onStart, onStop = onStop)
+        SignalsCard(state.status)
+    }
+}
+
+/**
+ * The detail behind Live's one status pill, in plain words: the Bluetooth
+ * link to the WiCAN, the server link, the engine, how old the latest engine
+ * reading is, and whether the phone is in the car.
+ */
+@Composable
+private fun SignalsCard(status: com.pitstop.service.BridgeStatus) {
+    Card {
+        Column(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Text("Signals", style = MaterialTheme.typography.titleSmall, modifier = Modifier.semantics { heading() })
+            for ((label, value) in com.pitstop.ui.live.LiveFormat.signals(status, System.currentTimeMillis())) {
+                Row(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+                    Text(
+                        label,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(value, style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
     }
 }
 
