@@ -214,7 +214,7 @@ internal fun FillupDetailContent(
                     )
                     HeroCell(
                         label = "Cost${UnitFormat.perDistanceUnit(system)}",
-                        value = UnitFormat.money(UnitFormat.costPerDistanceValue(costPerMile, system), 3),
+                        value = UnitFormat.money(UnitFormat.costPerDistanceValue(costPerMile, system), UnitFormat.COST_PER_DISTANCE_DIGITS),
                         modifier = Modifier.weight(1f),
                     )
                 }

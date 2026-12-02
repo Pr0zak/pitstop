@@ -29,17 +29,10 @@ import androidx.compose.ui.unit.dp
 import com.pitstop.domain.VehicleSignals
 import com.pitstop.http.TripSampleDto
 import com.pitstop.http.TripTiresDto
+import com.pitstop.ui.theme.TIRE_CORNER_COLOR_BY_CORNER
 import com.pitstop.ui.theme.ext
 import com.pitstop.util.UnitFormat
 import kotlin.math.roundToInt
-
-/** Corner colours — the web's Tires chart uses the same four. */
-private val CORNER_COLORS = mapOf(
-    VehicleSignals.Corner.FL to Color(0xFF2F81F7),
-    VehicleSignals.Corner.FR to Color(0xFFF97316),
-    VehicleSignals.Corner.RL to Color(0xFF3FB950),
-    VehicleSignals.Corner.RR to Color(0xFFD946EF),
-)
 
 /** One summary row per corner, already formatted; pure so it is unit-tested. */
 internal data class TireSummaryRow(
@@ -226,7 +219,7 @@ internal fun TripTiresCard(
                         )
                     },
                 ),
-                color = CORNER_COLORS.getValue(c),
+                color = TIRE_CORNER_COLOR_BY_CORNER.getValue(c),
                 unitLabel = if (temps) UnitFormat.Quantity.TempC.unit(system) else VehicleSignals.TIRE_PRESSURE_UNIT,
                 digits = 0,
                 // Web parity: step lines, carried ≤90 s, then a gap.
@@ -267,7 +260,7 @@ internal fun TripTiresCard(
                         Text(
                             c.label,
                             style = MaterialTheme.typography.labelSmall,
-                            color = CORNER_COLORS.getValue(c),
+                            color = TIRE_CORNER_COLOR_BY_CORNER.getValue(c),
                         )
                     }
                 }

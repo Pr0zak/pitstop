@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.sp
 import com.pitstop.http.InsightBandDto
 import com.pitstop.http.InsightChartDto
 import com.pitstop.http.InsightRefDto
+import com.pitstop.ui.theme.TIRE_CORNER_COLORS
 import com.pitstop.ui.theme.ext
 import java.time.ZoneId
 import kotlin.math.max
@@ -55,7 +56,7 @@ internal fun InsightChart(
     modifier: Modifier = Modifier,
     height: Dp = 120.dp,
     zone: ZoneId = ZoneId.systemDefault(),
-    /** Line colours by series name (e.g. fixed tire-corner colours); others use the palette. */
+    /** Line colours by series name; FL/FR/RL/RR get the tire-corner colours automatically, others the palette. */
     seriesColors: Map<String, Color> = emptyMap(),
     /** Series drawn dashed and thinner (a backdrop such as outside temp). */
     dashedSeries: Set<String> = emptySet(),
@@ -318,7 +319,7 @@ private fun LinesChart(
 ) {
     val style = rememberChartStyle()
     val series = chart.series.orEmpty().map { s -> s.name to s.points.mapNotNull { it.xy() }.sortedBy { it.first } }
-    fun colorOf(i: Int, name: String) = seriesColors[name] ?: if (name in dashedSeries) style.text else style.palette[i % style.palette.size]
+    fun colorOf(i: Int, name: String) = seriesColors[name] ?: TIRE_CORNER_COLORS[name] ?: if (name in dashedSeries) style.text else style.palette[i % style.palette.size]
     val all = series.flatMap { it.second }
     val description = remember(chart) {
         "Line chart${chart.yUnit?.let { " in $it" } ?: ""}: " + series.joinToString { (name, pts) ->

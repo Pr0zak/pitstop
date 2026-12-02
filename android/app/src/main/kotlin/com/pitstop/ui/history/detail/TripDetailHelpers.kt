@@ -489,3 +489,53 @@ internal fun safeRange(min: Double, max: Double): Pair<Double, Double> =
 
 @Suppress("unused")
 private fun unusedKeepImport(): Pair<Double, Double> = max(0.0, 0.0) to 0.0
+
+/** One "vs your usual" line: "34 vs 31 mph (+10%)". */
+internal data class Comparison(
+    val label: String,
+    val text: String,
+    val deltaPct: Double,
+    /** null = neutral (speed is not "better" when higher) or within 2 %. */
+    val better: Boolean?,
+)
+
+/**
+ * [value] and [usual] are already in the DISPLAY unit, so the % is the
+ * change of the numbers shown and its sign matches them; [higherIsBetter]
+ * says which way is good in that unit (false for L/100km).
+ */
+internal fun comparison(
+    label: String,
+    value: Double?,
+    usual: Double?,
+    higherIsBetter: Boolean?,
+    fmt: (Double) -> Pair<String, String>,
+): Comparison? {
+    if (value == null || usual == null || usual <= 0.0) return null
+    val (v, unit) = fmt(value)
+    val (u, _) = fmt(usual)
+    val pct = (value - usual) / usual * 100.0
+    val rounded = kotlin.math.abs(pct).roundToInt()
+    val sign = when {
+        rounded == 0 -> "±"
+        pct > 0 -> "+"
+        else -> "−"
+    }
+    val text = "$v vs $u${if (unit.isBlank()) "" else " $unit"} ($sign$rounded%)"
+    val better = higherIsBetter?.let { hib -> if (kotlin.math.abs(pct) < 2) null else (pct > 0) == hib }
+    return Comparison(label, text, pct, better)
+}
+
+private val BUCKET_NUM = Regex("""\d+(\.\d+)?""")
+
+/**
+ * The server's distance-bucket label ("10-30 mi", "<2 mi", "100+ mi") in the
+ * display unit, with an en dash: "10–30 mi" / "16–48 km".
+ */
+internal fun bucketLabelFor(label: String, system: String): String {
+    val dashed = label.replace("-", "–")
+    if (system == "imperial" || !label.trim().endsWith("mi")) return dashed
+    return BUCKET_NUM.replace(dashed.removeSuffix("mi").trimEnd()) { m ->
+        (m.value.toDouble() / KM_TO_MI).roundToInt().toString()
+    } + " km"
+}

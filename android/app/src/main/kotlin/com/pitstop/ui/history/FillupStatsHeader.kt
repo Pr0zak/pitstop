@@ -86,10 +86,10 @@ fun FillupStatsHeader(
                     captionColor = stats.mpgDelta?.let { if (it >= 0) good else bad },
                 )
                 StatTile(
-                    value = UnitFormat.money(UnitFormat.costPerDistanceValue(stats.costPerMi, system)),
+                    value = UnitFormat.money(UnitFormat.costPerDistanceValue(stats.costPerMi, system), UnitFormat.COST_PER_DISTANCE_DIGITS),
                     unit = UnitFormat.perDistanceUnit(system),
                     caption = stats.costPerMiDelta?.let {
-                        moneyDeltaText(UnitFormat.costPerDistanceValue(it, system) ?: it, 2) +
+                        moneyDeltaText(UnitFormat.costPerDistanceValue(it, system) ?: it, UnitFormat.COST_PER_DISTANCE_DIGITS) +
                             (stats.costPerMiPrevLabel?.let { m -> " vs $m" } ?: "")
                     },
                     // Cheaper is better, so the colour logic inverts.

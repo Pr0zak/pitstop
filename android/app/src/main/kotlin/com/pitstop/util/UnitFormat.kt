@@ -296,11 +296,14 @@ object UnitFormat {
         return if (system == "imperial") perMi else perMi / MI_TO_KM
     }
 
-    /** "$0.152/mi" / "$0.094/km". */
+    /** Decimals for every $/mi and $/km figure on the phone (and web): "$0.15/mi". */
+    const val COST_PER_DISTANCE_DIGITS = 2
+
+    /** "$0.15/mi" / "$0.09/km". */
     fun costPerDistance(
         perMi: Double?,
         system: String,
-        digits: Int = 3,
+        digits: Int = COST_PER_DISTANCE_DIGITS,
         locale: java.util.Locale = java.util.Locale.getDefault(),
     ): String {
         val v = costPerDistanceValue(perMi, system) ?: return "—"

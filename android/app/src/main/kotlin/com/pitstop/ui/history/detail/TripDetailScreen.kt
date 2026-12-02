@@ -512,8 +512,15 @@ private fun BaselineCard(trip: TripDetailDto, b: TripBaselineDto, system: String
         comparison("Top speed", trip.maxSpeedKph, b.avgMaxSpeedKph, higherIsBetter = null) {
             speed.number(it, system, 0) to speed.unit(system)
         }?.let(::add)
-        comparison("Economy", tripMpg, b.avgMpg, higherIsBetter = true) {
-            UnitFormat.economyNumber(it, system) to UnitFormat.economyUnit(system)
+        // Compared in the displayed unit: in L/100km lower is better, so the
+        // % sign follows the numbers on screen ("9.5 vs 11.1 L/100km (−14%)").
+        comparison(
+            "Economy",
+            UnitFormat.economyValue(tripMpg, system),
+            UnitFormat.economyValue(b.avgMpg, system),
+            higherIsBetter = UnitFormat.economyHigherIsBetter(system),
+        ) {
+            "%.1f".format(java.util.Locale.US, it) to UnitFormat.economyUnit(system)
         }?.let(::add)
         comparison("Duration", trip.durationS?.toDouble(), b.avgDurationS, higherIsBetter = null) {
             fmtDuration(it.roundToInt()) to ""
@@ -523,37 +530,12 @@ private fun BaselineCard(trip: TripDetailDto, b: TripBaselineDto, system: String
     SectionCard(title = "vs your usual") {
         Text(
             "Compared with ${b.sampleSize} trips of similar length" +
-                (b.bucketLabel?.let { " ($it)" } ?: ""),
+                (b.bucketLabel?.let { " (${bucketLabelFor(it, system)})" } ?: ""),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         for (r in rows) BaselineRow(r)
     }
-}
-
-private data class Comparison(
-    val label: String,
-    val text: String,
-    val deltaPct: Double,
-    /** null = neutral (speed is not "better" when higher). */
-    val better: Boolean?,
-)
-
-private fun comparison(
-    label: String,
-    value: Double?,
-    usual: Double?,
-    higherIsBetter: Boolean?,
-    fmt: (Double) -> Pair<String, String>,
-): Comparison? {
-    if (value == null || usual == null || usual <= 0.0) return null
-    val (v, unit) = fmt(value)
-    val (u, _) = fmt(usual)
-    val pct = (value - usual) / usual * 100.0
-    val sign = if (pct >= 0) "+" else "−"
-    val text = "$v vs $u${if (unit.isBlank()) "" else " $unit"} ($sign${kotlin.math.abs(pct).roundToInt()}%)"
-    val better = higherIsBetter?.let { hib -> if (kotlin.math.abs(pct) < 2) null else (pct > 0) == hib }
-    return Comparison(label, text, pct, better)
 }
 
 @Composable

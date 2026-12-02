@@ -276,9 +276,9 @@ internal fun CodesList(
                             if (dtc.clearedAt == null) {
                                 SeverityChip(guide.severity)
                                 Spacer(Modifier.size(6.dp))
-                                TagChip("ACTIVE", MaterialTheme.colorScheme.onErrorContainer, MaterialTheme.colorScheme.errorContainer)
+                                TagChip("Active", MaterialTheme.colorScheme.onErrorContainer, MaterialTheme.colorScheme.errorContainer)
                             } else {
-                                TagChip("CLEARED", MaterialTheme.ext.good, MaterialTheme.ext.goodContainer)
+                                TagChip("Cleared", MaterialTheme.ext.good, MaterialTheme.ext.goodContainer)
                             }
                             Spacer(Modifier.weight(1f))
                             Text(
@@ -632,7 +632,7 @@ private fun HistoryRow(e: ExpenseDto, categories: Map<Int, String>, dist: (Doubl
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
-        Text(UnitFormat.money(e.costValue), style = MaterialTheme.typography.titleSmall)
+        Text(Maintenance.costText(e), style = MaterialTheme.typography.titleSmall)
     }
 }
 

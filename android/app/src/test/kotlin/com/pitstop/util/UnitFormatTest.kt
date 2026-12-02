@@ -160,8 +160,8 @@ class UnitFormatTest {
         val us = java.util.Locale.US
         assertEquals("$3.785/gal", UnitFormat.pricePerVolume(3.785, "imperial", 3, us))
         assertEquals("$1.000/L", UnitFormat.pricePerVolume(3.785411784, "metric", 3, us))
-        assertEquals("$0.161/mi", UnitFormat.costPerDistance(0.161, "imperial", 3, us))
-        assertEquals("$0.100/km", UnitFormat.costPerDistance(0.1609344, "metric", 3, us))
+        assertEquals("$0.16/mi", UnitFormat.costPerDistance(0.161, "imperial", locale = us))
+        assertEquals("$0.10/km", UnitFormat.costPerDistance(0.1609344, "metric", locale = us))
         assertEquals("$1,234.50", UnitFormat.money(1234.5, 2, us))
         assertEquals("18,402", UnitFormat.count(18_402, us))
     }

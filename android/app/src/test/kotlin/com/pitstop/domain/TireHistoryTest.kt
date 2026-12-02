@@ -111,7 +111,7 @@ class TireHistoryTest {
         val fl = s.getValue(VehicleSignals.Corner.FL)
         assertEquals("35", fl.coldPsi)
         assertEquals("cold · Jan 1", fl.coldCaption)
-        assertEquals("0.0 psi/week", fl.trend)
+        assertEquals("−0.01 psi/day", fl.trend)
         assertEquals("highest", fl.spread)
         assertEquals("±0 psi", fl.vsPlacard)
         assertEquals("+2.5 psi", fl.warmup)
@@ -132,11 +132,31 @@ class TireHistoryTest {
         assertNull(rl.spread)
     }
 
-    @Test fun `psi per week keeps a true minus and one decimal`() {
-        assertEquals("−0.4 psi/week", TireHistory.psiPerWeek(-0.43))
-        assertEquals("+1.0 psi/week", TireHistory.psiPerWeek(0.98))
-        assertEquals("0.0 psi/week", TireHistory.psiPerWeek(0.01))
-        assertEquals("—", TireHistory.psiPerWeek(null))
+    @Test fun `trend rates read per day with a true minus`() {
+        assertEquals("−0.1 psi/day", TireHistory.psiPerDay(-0.7))
+        assertEquals("+0.3 psi/day", TireHistory.psiPerDay(2.1))
+        assertEquals("−0.06 psi/day", TireHistory.psiPerDay(-0.43))
+        assertEquals("0.0 psi/day", TireHistory.psiPerDay(0.01))
+        assertEquals("—", TireHistory.psiPerDay(null))
+    }
+
+    @Test fun `spread and placard deltas subtract the whole psi shown`() {
+        // FL 34.4 psi shows "34", RL 35.4 shows "35", placard 35: FL is −1, RL ±0,
+        // even though both raw gaps round to zero.
+        val d = dto().copy(
+            corners = listOf(
+                TireCornerHistoryDto(corner = "fl", currentColdKpa = 34.4 / VehicleSignals.PSI_PER_KPA, belowPlacardPsi = 0.6),
+                TireCornerHistoryDto(corner = "rl", currentColdKpa = 35.4 / VehicleSignals.PSI_PER_KPA, belowPlacardPsi = -0.4),
+            ),
+            placardFrontKpa = psi35,
+            placardRearKpa = psi35,
+        )
+        val s = TireHistory.cornerStats(d, ZoneOffset.UTC).associateBy { it.corner }
+        assertEquals("34", s.getValue(VehicleSignals.Corner.FL).coldPsi)
+        assertEquals("−1 psi", s.getValue(VehicleSignals.Corner.FL).vsPlacard)
+        assertEquals("−1 psi vs highest", s.getValue(VehicleSignals.Corner.FL).spread)
+        assertEquals("±0 psi", s.getValue(VehicleSignals.Corner.RL).vsPlacard)
+        assertEquals("highest", s.getValue(VehicleSignals.Corner.RL).spread)
     }
 
     @Test fun `leak check keeps tire cards only`() {

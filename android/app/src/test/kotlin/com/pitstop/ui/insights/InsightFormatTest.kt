@@ -31,6 +31,22 @@ class InsightFormatTest {
         assertEquals("All data", InsightFormat.footnote("All data", null))
         assertEquals("30 fill-ups", InsightFormat.footnote(null, "30 fill-ups"))
         assertEquals(null, InsightFormat.footnote(null, " "))
+        assertEquals("12 trips", InsightFormat.footnote(" ", "12 trips"))
+    }
+
+    @Test fun `footnote drops a sample that repeats the window or is a duration`() {
+        assertEquals("Last 30 days", InsightFormat.footnote("Last 30 days", "Last 30 days"))
+        assertEquals("Last 30 days", InsightFormat.footnote("Last 30 days", "last 30 days"))
+        assertEquals("Last 30 days", InsightFormat.footnote("Last 30 days", "90 days"))
+        assertEquals("Last 30 days", InsightFormat.footnote("Last 30 days", "6 months"))
+        assertEquals("Last 30 days · 12 trips", InsightFormat.footnote("Last 30 days", "12 trips"))
+    }
+
+    @Test fun `attention line counts bad only and watch separately`() {
+        assertEquals("1 needs attention · 2 to watch", InsightFormat.attentionLine(1, 2))
+        assertEquals("Nothing needs attention · 2 to watch", InsightFormat.attentionLine(0, 2))
+        assertEquals("3 need attention", InsightFormat.attentionLine(3, 0))
+        assertEquals("Nothing needs attention", InsightFormat.attentionLine(0, 0))
     }
 
     @Test fun `progress reads as have of need`() {
