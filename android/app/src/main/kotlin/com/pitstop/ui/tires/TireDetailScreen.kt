@@ -50,7 +50,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -386,7 +385,6 @@ private fun CornerCard(s: TireHistory.CornerStat, showPlacard: Boolean, modifier
             Text(
                 s.coldPsi,
                 style = MaterialTheme.typography.headlineSmall,
-                fontFamily = FontFamily.Monospace,
                 fontWeight = FontWeight.Medium,
                 color = if (s.flag != null) flagColor else MaterialTheme.colorScheme.onSurface,
             )

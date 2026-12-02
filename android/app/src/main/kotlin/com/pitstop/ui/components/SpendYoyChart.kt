@@ -15,7 +15,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.pitstop.domain.FuelCharts
 import com.pitstop.ui.theme.ext
@@ -62,7 +61,6 @@ fun SpendYoyChart(
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     UnitFormat.money(yoy.total, 0),
-                    fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -104,7 +102,6 @@ fun SpendYoyChart(
                         "$prev by then: ${UnitFormat.money(yoy.lastYearAt(p.x), 0)}"
                 },
                 style = MaterialTheme.typography.bodySmall,
-                fontFamily = if (p == null) null else FontFamily.Monospace,
                 color = if (p == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.heightIn(min = 34.dp),
             )

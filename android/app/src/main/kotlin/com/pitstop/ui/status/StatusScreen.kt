@@ -922,6 +922,7 @@ private fun SetupPromptCard(
                 }
             }
             Button(
+                colors = com.pitstop.ui.theme.accentButtonColors(),
                 onClick = onSetUp,
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             ) {
@@ -1077,7 +1078,7 @@ private fun UpdateAvailableCard(
                 color = MaterialTheme.colorScheme.onTertiaryContainer,
             )
             Spacer(Modifier.height(8.dp))
-            Button(onClick = onOpen) {
+            Button(colors = com.pitstop.ui.theme.accentButtonColors(), onClick = onOpen) {
                 Icon(Icons.Filled.OpenInBrowser, contentDescription = null)
                 Spacer(Modifier.size(8.dp))
                 Text("Download v${info.latestVersion}")

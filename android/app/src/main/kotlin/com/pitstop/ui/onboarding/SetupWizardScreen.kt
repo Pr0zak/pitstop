@@ -250,7 +250,7 @@ internal fun SetupWizardContent(
                 ) {
                     TextButton(onClick = onSkip) { Text("Skip") }
                     Spacer(Modifier.weight(1f))
-                    Button(onClick = onNext, enabled = canAdvance) {
+                    Button(colors = com.pitstop.ui.theme.accentButtonColors(), onClick = onNext, enabled = canAdvance) {
                         Text(if (step == WizardStep.Permissions) "Finish" else "Next")
                     }
                 }

@@ -2,6 +2,7 @@ package com.pitstop.ui.components
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -155,6 +156,7 @@ private fun AppShellTopBar(
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     modifier = Modifier
+                        .heightIn(min = 48.dp)
                         .clip(RoundedCornerShape(8.dp))
                         .clickable(enabled = canSwitch, onClickLabel = "Switch vehicle") { open = true }
                         .padding(vertical = 4.dp, horizontal = 2.dp),
@@ -195,11 +197,14 @@ private fun AppShellTopBar(
         },
         actions = {
             actions()
+            // 48 dp touch area around the compact pill.
             Box(
                 modifier = Modifier
+                    .heightIn(min = 48.dp)
                     .clip(RoundedCornerShape(50))
                     .clickable(onClickLabel = "Logging status") { host.onOpenStatus() }
                     .padding(horizontal = 2.dp, vertical = 6.dp),
+                contentAlignment = Alignment.Center,
             ) {
                 StatusPill(tone = st.loggingTone, label = st.loggingLabel, compact = true, subject = "Logging")
             }

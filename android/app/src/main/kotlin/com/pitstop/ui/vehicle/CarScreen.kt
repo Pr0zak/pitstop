@@ -466,7 +466,7 @@ internal fun ServiceContent(
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End)) {
                                     TextButton(onClick = { onAskPreset(null) }, enabled = !ui.presetBusy) { Text("Cancel") }
-                                    Button(onClick = onConfirmPreset, enabled = !ui.presetBusy) {
+                                    Button(colors = com.pitstop.ui.theme.accentButtonColors(), onClick = onConfirmPreset, enabled = !ui.presetBusy) {
                                         Text(if (ui.presetBusy) "Creating…" else "Create reminder")
                                     }
                                 }
@@ -507,7 +507,7 @@ internal fun ServiceContent(
 @Composable
 private fun SectionTitle(text: String) {
     Text(
-        text.uppercase(),
+        text,
         style = MaterialTheme.typography.labelMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         fontWeight = FontWeight.Medium,
@@ -572,7 +572,7 @@ private fun ReminderCard(
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End)) {
                         TextButton(onClick = onCancel) { Text("Cancel") }
-                        Button(onClick = onConfirm) { Text("Mark done") }
+                        Button(colors = com.pitstop.ui.theme.accentButtonColors(), onClick = onConfirm) { Text("Mark done") }
                     }
                 }
             } else {

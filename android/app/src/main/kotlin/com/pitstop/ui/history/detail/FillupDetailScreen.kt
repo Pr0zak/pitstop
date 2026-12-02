@@ -359,15 +359,24 @@ internal fun FillupDetailContent(
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.semantics { heading() },
                     )
-                    MpgTrendChart(
-                        series = mpgSeries,
-                        highlightMillis = currentMs,
-                        accent = MaterialTheme.colorScheme.primary,
-                        grid = MaterialTheme.colorScheme.outlineVariant,
-                        description = "Economy over the last ${mpgSeries.size} fills, from " +
-                            "${"%.1f".format(mpgSeries.minOf { it.value })} to " +
-                            "${"%.1f".format(mpgSeries.maxOf { it.value })} ${UnitFormat.economyUnit(system)}",
-                    )
+                    Row {
+                        Box(Modifier.weight(1f)) {
+                            MpgTrendChart(
+                                series = mpgSeries,
+                                highlightMillis = currentMs,
+                                accent = MaterialTheme.colorScheme.primary,
+                                grid = MaterialTheme.colorScheme.outlineVariant,
+                                description = "Economy over the last ${mpgSeries.size} fills, from " +
+                                    "${"%.1f".format(mpgSeries.minOf { it.value })} to " +
+                                    "${"%.1f".format(mpgSeries.maxOf { it.value })} ${UnitFormat.economyUnit(system)}",
+                            )
+                        }
+                        // Max at the top of the plot, min at its foot.
+                        com.pitstop.ui.history.SparkRange(
+                            mpgSeries.map { it.value },
+                            Modifier.height(160.dp).padding(start = 8.dp, top = 2.dp, bottom = 14.dp),
+                        )
+                    }
                 }
             }
         }

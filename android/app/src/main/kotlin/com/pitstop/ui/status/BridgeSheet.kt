@@ -73,7 +73,7 @@ internal fun BridgeSheetContent(
                     // WiCAN card and starts it); nothing to tap mid-passkey.
                     val label = if (!state.configured) "Set up" else wicanAction
                     if (label != null) {
-                        Button(onClick = if (!state.configured) onOpenSettings else onWicanAction) { Text(label) }
+                        Button(colors = com.pitstop.ui.theme.accentButtonColors(), onClick = if (!state.configured) onOpenSettings else onWicanAction) { Text(label) }
                     }
                 }
             }
@@ -233,6 +233,7 @@ internal fun BridgeControlCard(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
+                    colors = com.pitstop.ui.theme.accentButtonColors(),
                     onClick = onStart,
                     enabled = phase == com.pitstop.service.BridgePhase.Idle ||
                         phase == com.pitstop.service.BridgePhase.Error,

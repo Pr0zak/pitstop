@@ -24,7 +24,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.semantics.contentDescription
@@ -73,7 +72,6 @@ fun MonthlySpendCard(
                     }
                     Text(
                         text = "Last 12 mo  ·  ${UnitFormat.money(total, 0)}",
-                        fontFamily = FontFamily.Monospace,
                         style = MaterialTheme.typography.titleMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                     )
@@ -105,7 +103,6 @@ fun MonthlySpendCard(
                 recent.forEach { p ->
                     Text(
                         text = formatMonthShort(p.month),
-                        fontFamily = FontFamily.Monospace,
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -128,7 +125,7 @@ private fun SpendBars(
     val maxV = months.maxOf { it.fuel }.coerceAtLeast(0.0001)
     var selected by remember { mutableIntStateOf(-1) }
     val density = androidx.compose.ui.platform.LocalDensity.current
-    val labelTextSizePx = with(density) { 10.sp.toPx() }
+    val labelTextSizePx = with(density) { 11.sp.toPx() }
 
     Box(modifier) {
         Canvas(

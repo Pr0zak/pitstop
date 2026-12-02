@@ -1,5 +1,6 @@
 package com.pitstop.ui.history
 
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -113,18 +114,23 @@ fun FillupStatsHeader(
                     modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
                 )
                 val sparkDisplay = stats.spark.mapNotNull { UnitFormat.economyValue(it, system) }
-                Sparkline(
-                    values = sparkDisplay,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp)
-                        .semantics {
-                            contentDescription = "Economy over the last ${sparkDisplay.size} tanks, " +
-                                "latest ${"%.1f".format(sparkDisplay.lastOrNull() ?: 0.0)} " +
-                                UnitFormat.economyUnit(system)
-                        },
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Sparkline(
+                        values = sparkDisplay,
+                        color = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(44.dp)
+                            .semantics {
+                                contentDescription = "Economy over the last ${sparkDisplay.size} tanks, " +
+                                    "from ${"%.1f".format(sparkDisplay.minOrNull() ?: 0.0)} to " +
+                                    "${"%.1f".format(sparkDisplay.maxOrNull() ?: 0.0)}, " +
+                                    "latest ${"%.1f".format(sparkDisplay.lastOrNull() ?: 0.0)} " +
+                                    UnitFormat.economyUnit(system)
+                            },
+                    )
+                    SparkRange(sparkDisplay, Modifier.padding(start = 8.dp).height(44.dp))
+                }
             }
         }
     }
@@ -159,6 +165,16 @@ private fun StatTile(
             style = MaterialTheme.typography.labelSmall,
             color = captionColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
         )
+    }
+}
+
+/** The sparkline's max (top) and min (bottom), small and muted, beside it. */
+@Composable
+internal fun SparkRange(values: List<Double>, modifier: Modifier = Modifier) {
+    if (values.isEmpty()) return
+    Column(modifier.clearAndSetSemantics {}, verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
+        Text("%.1f".format(values.max()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("%.1f".format(values.min()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 

@@ -401,6 +401,7 @@ internal fun TripDetailContent(
                                 carryMs = def.carryMs,
                                 yRange = ranges[def.metric],
                                 tickFormat = def.tickFormat,
+                                label = def.label,
                             )
                         }
                     }
@@ -674,7 +675,7 @@ private fun TripEditSheet(
             )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End)) {
                 TextButton(onClick = onDismiss) { Text("Cancel") }
-                Button(onClick = { onSave(towing, category, notes) }) { Text("Save") }
+                Button(colors = com.pitstop.ui.theme.accentButtonColors(), onClick = { onSave(towing, category, notes) }) { Text("Save") }
             }
         }
     }
@@ -1020,7 +1021,7 @@ internal fun SeriesPickerContent(
             val inGroup = available.filter { it.group == group }
             if (inGroup.isEmpty()) continue
             Text(
-                group.title.uppercase(),
+                group.title,
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

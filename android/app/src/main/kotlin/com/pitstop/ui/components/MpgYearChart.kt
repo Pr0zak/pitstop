@@ -222,7 +222,7 @@ private fun MpgLineCanvas(
     // Type metrics for the y-axis labels — pre-measured so we draw at
     // the same baseline every recompose without round-tripping through
     // TextLayout each frame.
-    val labelTextSizePx = with(density) { 10.sp.toPx() }
+    val labelTextSizePx = with(density) { 11.sp.toPx() }
 
     Box(modifier) {
         Canvas(

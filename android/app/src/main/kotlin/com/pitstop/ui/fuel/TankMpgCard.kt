@@ -18,7 +18,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.pitstop.domain.FuelCharts
 import com.pitstop.ui.components.ChartLegend
@@ -90,7 +89,6 @@ fun TankMpgCard(
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     "%.1f".format(last),
-                    fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.headlineSmall,
                 )
                 Text(

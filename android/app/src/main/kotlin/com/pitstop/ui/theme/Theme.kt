@@ -106,6 +106,14 @@ data class ExtendedColors(
     val tow: Color,
     val gps: Color,
     val compare: Color,
+    /**
+     * Fill for filled buttons, the FAB and filled primary pills (#C93A1C,
+     * white text ~5:1, matching the web). White on the #FF5B3A accent is only
+     * 3.1:1, so the accent stays for text, icons and chart lines on dark
+     * surfaces and never sits under white text.
+     */
+    val accentFill: Color,
+    val onAccentFill: Color,
 )
 
 private val DarkExtended = ExtendedColors(
@@ -120,6 +128,8 @@ private val DarkExtended = ExtendedColors(
     tow = Color(0xFFFFB020),
     gps = Color(0xFF8AA4C9),
     compare = Color(0xFF4D8AE0),
+    accentFill = Color(0xFFC93A1C),
+    onAccentFill = Color(0xFFFFFFFF),
 )
 
 private val LightExtended = ExtendedColors(
@@ -134,6 +144,8 @@ private val LightExtended = ExtendedColors(
     tow = Color(0xFFB07000),
     gps = Color(0xFF4A6285),
     compare = Color(0xFF2F6FD0),
+    accentFill = Color(0xFFC93A1C),
+    onAccentFill = Color(0xFFFFFFFF),
 )
 
 private val LocalExtendedColors = staticCompositionLocalOf { DarkExtended }

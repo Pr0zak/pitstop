@@ -23,7 +23,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pitstop.domain.VehicleSignals
@@ -125,7 +124,7 @@ internal fun TripTiresSummary(tires: TripTiresDto, system: String, modifier: Mod
                             )
                             if (r.low) {
                                 Text(
-                                    "LOW",
+                                    "Low",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.ext.warn,
@@ -136,7 +135,6 @@ internal fun TripTiresSummary(tires: TripTiresDto, system: String, modifier: Mod
                         Text(
                             r.pressure,
                             style = MaterialTheme.typography.bodyMedium,
-                            fontFamily = FontFamily.Monospace,
                             color = if (r.low) MaterialTheme.ext.warn else MaterialTheme.colorScheme.onSurface,
                         )
                         Text(
@@ -225,6 +223,7 @@ internal fun TripTiresCard(
                 // Web parity: step lines, carried ≤90 s, then a gap.
                 step = true,
                 carryMs = 90_000L,
+                label = c.label,
             )
         }
     }

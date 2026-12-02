@@ -202,6 +202,7 @@ internal fun FuelAddContent(
         bottomBar = {
             Surface(color = MaterialTheme.colorScheme.background) {
                 Button(
+                    colors = com.pitstop.ui.theme.accentButtonColors(),
                     onClick = onSubmit,
                     enabled = !errors.any && !form.submitting && !form.loadingEdit,
                     modifier = Modifier
