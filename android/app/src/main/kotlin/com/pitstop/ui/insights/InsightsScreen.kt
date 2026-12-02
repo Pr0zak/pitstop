@@ -91,11 +91,13 @@ import java.util.Locale
 @Composable
 fun InsightsScreen(
     onBack: () -> Unit,
+    /** A finding to scroll to on open (Home's Needs attention rows). */
+    initialFocus: String? = null,
     viewModel: InsightsViewModel = hiltViewModel(LocalContext.current.requireActivity()),
 ) {
     val ui by viewModel.ui.collectAsStateWithLifecycle()
     var group by rememberSaveable { mutableStateOf<String?>(null) }
-    var jumpTo by remember { mutableStateOf<String?>(null) }
+    var jumpTo by remember { mutableStateOf(initialFocus) }
     var expanded by remember { mutableStateOf(emptySet<String>()) }
     LaunchedEffect(Unit) { viewModel.refreshIfStale() }
     InsightsContent(
@@ -189,7 +191,8 @@ internal fun InsightsContent(
     val rows = remember(data, group) { data?.let { insightRows(it, group) } }
     LaunchedEffect(jumpTo, rows) {
         val id = jumpTo ?: return@LaunchedEffect
-        val idx = rows?.indexOfFirst { it.key == "c:$id" } ?: -1
+        // Wait for the rows: a focus asked for before the data lands must survive.
+        val idx = rows?.indexOfFirst { it.key == "c:$id" } ?: return@LaunchedEffect
         if (idx >= 0) listState.animateScrollToItem(idx)
         onJumped()
     }
@@ -646,9 +649,8 @@ internal fun InsightsEntryCard(ui: InsightsUi, onOpen: () -> Unit, modifier: Mod
 // ── Home tab entry ──────────────────────────────────────────────────
 
 /**
- * The insights Home surfaces: only the critical ones (status "bad", red),
- * worst first in the server's attention order. Watch/good/info cards stay on
- * the full Insights screen (Car tab entry card).
+ * The insights Home lists in its Needs attention card: only the critical
+ * ones (status "bad", red), worst first in the server's attention order.
  */
 internal fun criticalInsights(data: InsightsResponseDto?): List<InsightCardDto> {
     if (data == null) return emptyList()
@@ -656,93 +658,6 @@ internal fun criticalInsights(data: InsightsResponseDto?): List<InsightCardDto> 
     return data.insights.filter { it.status == "bad" }.sortedBy { rank[it.id] ?: Int.MAX_VALUE }
 }
 
-/**
- * Home's Insights card: always on Home, so Insights is easy to find. Inside
- * it lists critical (red) findings only, up to two headlines plus "+N more".
- * With nothing critical it stays as one calm line ("Nothing critical") with
- * the count of other findings. Tapping always opens the full Insights screen.
- */
-@Composable
-internal fun HomeInsightsCard(ui: InsightsUi, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val data = ui.data
-    val critical = criticalInsights(data)
-    val ext = MaterialTheme.ext
-    val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val (verdict, tint) = when {
-        critical.isNotEmpty() ->
-            InsightFormat.attentionLine(critical.size, data?.insights?.count { it.status == "watch" } ?: 0) to ext.bad
-        data != null -> "Nothing critical" to ext.good
-        ui.loading -> "Looking for patterns…" to muted
-        else -> null to muted
-    }
-    val subline = when {
-        critical.isNotEmpty() -> null
-        data != null -> {
-            val n = data.insights.count { it.status != "learning" }
-            when (n) {
-                0 -> "See all insights"
-                1 -> "1 other finding · see all insights"
-                else -> "$n other findings · see all insights"
-            }
-        }
-        ui.loading -> null
-        else -> ui.error?.let { "Couldn't load. Tap to open Insights." } ?: "See what your driving data says"
-    }
-    Card(
-        onClick = onOpen,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = if (critical.isNotEmpty()) BorderStroke(1.dp, ext.bad.copy(alpha = 0.45f)) else null,
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.Insights, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-                Spacer(Modifier.width(8.dp))
-                Text("Insights", style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
-                verdict?.let {
-                    Row(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(50))
-                            .background(tint.copy(alpha = 0.12f))
-                            .padding(horizontal = 8.dp, vertical = 3.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        if (data != null) {
-                            Box(Modifier.size(7.dp).clip(CircleShape).background(tint))
-                            Spacer(Modifier.width(5.dp))
-                        }
-                        Text(it, style = MaterialTheme.typography.labelMedium, color = tint, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                Icon(
-                    Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                    contentDescription = "Open Insights",
-                    tint = muted,
-                )
-            }
-            for (c in critical.take(2)) {
-                Row(verticalAlignment = Alignment.Top) {
-                    Box(Modifier.padding(top = 6.dp).size(8.dp).clip(CircleShape).background(ext.bad))
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        c.headline,
-                        style = MaterialTheme.typography.bodyMedium,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            if (critical.size > 2) {
-                Text(
-                    "+${critical.size - 2} more",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = muted,
-                    modifier = Modifier.padding(start = 18.dp),
-                )
-            }
-            subline?.let {
-                Text(it, style = MaterialTheme.typography.bodySmall, color = muted)
-            }
-        }
-    }
-}
+/** How many amber ("watch") findings there are: Home's "Insights · N to watch" row. */
+internal fun watchInsightCount(data: InsightsResponseDto?): Int =
+    data?.insights?.count { it.status == "watch" } ?: 0

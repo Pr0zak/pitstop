@@ -343,22 +343,25 @@ class ScreenShots {
         ui = ui, uploadProgress = UploadProgress.Idle, pendingDrives = 0,
         onRefresh = {}, onSync = {}, onCancelSync = {},
         onOpenHistory = {}, onOpenSettings = {},
-        insightsCard = { com.pitstop.ui.insights.HomeInsightsCard(insights, onOpen = {}) },
+        insights = insights,
     )
 
     /**
-     * Home's Insights card is always there and lists critical (red) findings
-     * only: one red, three red (two headlines + "1 more"), then the calm
-     * "Nothing critical" state for amber-only and all-clear, loading, error.
+     * Home's one Needs attention card with insights merged in: red findings
+     * as rows (one, then three), the amber-only "Insights · N to watch" row
+     * on its own, and nothing at all when all is clear.
      */
     @Test fun homeInsights() = shot("home_insights") {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            com.pitstop.ui.insights.HomeInsightsCard(InsightsFixtures.ui, onOpen = {})
-            com.pitstop.ui.insights.HomeInsightsCard(InsightsFixtures.uiThreeCritical, onOpen = {})
-            com.pitstop.ui.insights.HomeInsightsCard(InsightsFixtures.uiWatchOnly, onOpen = {})
-            com.pitstop.ui.insights.HomeInsightsCard(InsightsFixtures.uiAllClear, onOpen = {})
-            com.pitstop.ui.insights.HomeInsightsCard(InsightsFixtures.uiLoading, onOpen = {})
-            com.pitstop.ui.insights.HomeInsightsCard(InsightsFixtures.uiError, onOpen = {})
+            for (ui in listOf(InsightsFixtures.ui, InsightsFixtures.uiThreeCritical, InsightsFixtures.uiWatchOnly, InsightsFixtures.uiAllClear)) {
+                com.pitstop.ui.status.HomeAttention(
+                    dtcs = emptyList(),
+                    reminders = emptyList(),
+                    distInMiles = true,
+                    badInsights = com.pitstop.ui.insights.criticalInsights(ui.data),
+                    watchInsights = com.pitstop.ui.insights.watchInsightCount(ui.data),
+                )
+            }
         }
     }
 

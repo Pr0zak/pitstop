@@ -95,6 +95,8 @@ class InsightFormatTest {
             ),
         )
         assertEquals(listOf("leak", "battery"), criticalInsights(data).map { it.id })
+        assertEquals(1, watchInsightCount(data))
+        assertEquals(0, watchInsightCount(null))
     }
 
     @Test fun `amber-only or missing data has no critical cards`() {

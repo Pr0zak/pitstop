@@ -28,6 +28,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ContentPaste
+import androidx.compose.material.icons.filled.OpenInBrowser
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
@@ -1506,6 +1507,26 @@ private fun PitstopServerSection(
             notNeeded = notNeeded,
         )
         ConnStatusRow(connTest = connTest, onTest = onTest)
+        // The web dashboard's Live page, for a bigger screen. Moved here from
+        // the foot of Home, which now opens the native Live screen instead.
+        if (!urlError && form.apiBaseUrl.isNotBlank()) {
+            val context = androidx.compose.ui.platform.LocalContext.current
+            val liveUrl = form.apiBaseUrl.trim().trimEnd('/') + "/live"
+            androidx.compose.material3.TextButton(
+                onClick = {
+                    runCatching {
+                        context.startActivity(
+                            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(liveUrl))
+                                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                        )
+                    }
+                },
+            ) {
+                Icon(Icons.Filled.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(8.dp))
+                Text("Open Live in browser")
+            }
+        }
     }
 }
 
