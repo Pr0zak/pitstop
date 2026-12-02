@@ -264,6 +264,20 @@ export function fmtPsiPerWeek(v: number | null | undefined): string {
   return `${sign}${Math.abs(r).toFixed(1)} psi/week`;
 }
 
+/** A leak/trend rate from the server's psi-per-week slope, shown per day like
+ *  the Insights leak finding and the phone: "−0.1 psi/day". Rates under 0.1
+ *  psi/day keep two decimals ("−0.06 psi/day") so a slow drift does not read
+ *  as a flat "0.0". Mirrors TireHistory.psiPerDay on Android. */
+export function fmtPsiPerDay(perWeek: number | null | undefined): string {
+  if (perWeek == null || !Number.isFinite(perWeek)) return "—";
+  const v = perWeek / 7;
+  const decimals = Math.abs(v) >= 0.095 || Math.abs(v) < 0.005 ? 1 : 2;
+  const f = 10 ** decimals;
+  const r = Math.round(v * f) / f;
+  const sign = r > 0 ? "+" : r < 0 ? "−" : "";
+  return `${sign}${Math.abs(r).toFixed(decimals)} psi/day`;
+}
+
 /** Tire-temperature RISE (a delta, not a reading): °C delta → "+12 °F" /
  *  "+7 °C". A delta converts by ×9/5 with no +32 offset. */
 export function fmtTempRiseC(deltaC: number | null | undefined, imperial: boolean): string {

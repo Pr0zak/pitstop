@@ -5,7 +5,7 @@
  *      axis (the MPG chart's overlay pattern) — cold pressure tracks the
  *      weather at ~1 psi per 10 °F, so a drop with the temperature is not a
  *      leak, one tire dropping alone is.
- *   2. Per-corner cards: current cold psi, cold trend (psi/week) with the
+ *   2. Per-corner cards: current cold psi, cold trend (psi/day) with the
  *      provisional slow-leak flag, spread vs the highest tire with the shared
  *      2-psi LOW rule, median warm-up.
  *   3. Daily max tire temp per corner vs outside temp (same axis: both temps).
@@ -31,7 +31,7 @@ import {
   TIRE_CORNER_LABEL,
   fToC,
   fmtPlacardDelta,
-  fmtPsiPerWeek,
+  fmtPsiPerDay,
   fmtTirePressure,
   isSlowLeak,
   placardBaselinesPsi,
@@ -223,7 +223,7 @@ const cards = computed<CornerCard[]>(() => {
       coldAt: at ? at.toLocaleDateString([], { month: "short", day: "numeric" }) : null,
       estimated: !!h?.current_cold_estimated,
       airedUp: !!h?.aired_up_at,
-      slope: fmtPsiPerWeek(h?.slope_psi_per_week ?? null),
+      slope: fmtPsiPerDay(h?.slope_psi_per_week ?? null),
       samples: h?.slope_samples ?? 0,
       leak: isSlowLeak(h?.slope_psi_per_week ?? null, h?.slope_samples ?? 0),
       spread:
@@ -345,7 +345,7 @@ const parkHours = computed(() => q.data.value?.cold_park_hours ?? 3);
       <p class="muted small foot">
         Cold pressure moves about 1 psi per 10 °F (≈5.6 °C) of outside temperature, so all
         four falling together with the weather is normal; one tire falling alone is the tell. The slow-leak flag
-        (≤ {{ fmtPsiPerWeek(q.data.value!.slow_leak_psi_per_week) }} on {{ minSamples }}+ cold readings) is
+        (≤ {{ fmtPsiPerDay(q.data.value!.slow_leak_psi_per_week) }} on {{ minSamples }}+ cold readings) is
         provisional. Days are UTC.
       </p>
     </template>
