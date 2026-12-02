@@ -14,6 +14,7 @@ import {
   HARD_BRAKE_BAR,
   barToPsi,
   fmtBrakePsi,
+  fmtPsiPerDay,
   fmtPsiPerWeek,
   fmtTempRiseC,
   isSlowLeak,
@@ -91,6 +92,13 @@ describe("tpmsReadings", () => {
 });
 
 describe("tire trend helpers", () => {
+  it("formats psi/day from a weekly slope like the phone", () => {
+    expect(fmtPsiPerDay(-10.5)).toBe("−1.5 psi/day");
+    expect(fmtPsiPerDay(-0.42)).toBe("−0.06 psi/day");
+    expect(fmtPsiPerDay(0.01)).toBe("0.0 psi/day");
+    expect(fmtPsiPerDay(null)).toBe("—");
+  });
+
   it("formats psi/week with a true minus", () => {
     expect(fmtPsiPerWeek(-0.42)).toBe("−0.4 psi/week");
     expect(fmtPsiPerWeek(0.26)).toBe("+0.3 psi/week");
