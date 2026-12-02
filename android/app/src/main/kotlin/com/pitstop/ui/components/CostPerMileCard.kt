@@ -77,7 +77,7 @@ fun CostPerMileCard(
                 Text(
                     text = UnitFormat.money(
                         UnitFormat.costPerDistanceValue(lifetime, system),
-                        digits = 3,
+                        digits = UnitFormat.COST_PER_DISTANCE_DIGITS,
                     ),
                     fontFamily = FontFamily.Monospace,
                     style = MaterialTheme.typography.headlineMedium.copy(
@@ -107,7 +107,7 @@ fun CostPerMileCard(
                         .semantics {
                             contentDescription = "Monthly cost per distance, last " +
                                 "${barable.size} months, latest " +
-                                UnitFormat.money(barable.last().costPerMi, 3) +
+                                UnitFormat.money(barable.last().costPerMi, UnitFormat.COST_PER_DISTANCE_DIGITS) +
                                 UnitFormat.perDistanceUnit(system)
                         },
                 ) {
@@ -189,7 +189,7 @@ private fun CostBars(
                         this.typeface = android.graphics.Typeface.MONOSPACE
                     }
                     drawContext.canvas.nativeCanvas.drawText(
-                        UnitFormat.money(v, 3),
+                        UnitFormat.money(v, UnitFormat.COST_PER_DISTANCE_DIGITS),
                         x,
                         y,
                         paint,

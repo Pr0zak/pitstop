@@ -151,6 +151,17 @@ object Maintenance {
 
     fun isPresetAnchor(e: ExpenseDto): Boolean = e.notes == PRESET_NOTE
 
+    /**
+     * The cost to show on a service-history row: "—" for a reminder-start
+     * row, a missing cost or a zero one (Fuelio writes 0 when no cost was
+     * entered), never "$0.00".
+     */
+    fun costText(e: ExpenseDto, locale: java.util.Locale = java.util.Locale.getDefault()): String {
+        val v = e.costValue
+        if (isPresetAnchor(e) || v == null || v.isNaN() || v == 0.0) return "—"
+        return com.pitstop.util.UnitFormat.money(v, locale = locale)
+    }
+
     /** Every logged cost, newest first — the web's "Completed" list. */
     fun completedAll(expenses: List<ExpenseDto>): List<ExpenseDto> =
         expenses.filter { !it.isTemplate && !it.isIncome }.sortedByDescending { it.expenseDate }

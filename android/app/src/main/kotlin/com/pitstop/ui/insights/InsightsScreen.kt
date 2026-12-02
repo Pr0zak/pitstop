@@ -391,7 +391,7 @@ private fun AttentionPanel(cards: List<InsightCardDto>, onJump: (String) -> Unit
         }
         Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp)) {
             Text(
-                if (cards.size == 1) "1 thing needs attention" else "${cards.size} things need attention",
+                InsightFormat.attentionLine(cards.count { it.status == "bad" }, cards.count { it.status == "watch" }),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
             )
@@ -600,7 +600,7 @@ internal fun InsightsEntryCard(ui: InsightsUi, onOpen: () -> Unit, modifier: Mod
         data == null && ui.loading -> "Looking for patterns…" to MaterialTheme.colorScheme.onSurfaceVariant
         data == null -> "What your driving data says" to MaterialTheme.colorScheme.onSurfaceVariant
         attention.isEmpty() -> "All clear" to ext.good
-        else -> (if (attention.size == 1) "1 needs attention" else "${attention.size} need attention") to
+        else -> InsightFormat.attentionLine(attention.count { it.status == "bad" }, attention.count { it.status == "watch" }) to
             (if (attention.any { it.status == "bad" }) ext.bad else ext.warn)
     }
     val detail = when {
@@ -670,7 +670,7 @@ internal fun HomeInsightsCard(ui: InsightsUi, onOpen: () -> Unit, modifier: Modi
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val (verdict, tint) = when {
         critical.isNotEmpty() ->
-            (if (critical.size == 1) "1 needs attention" else "${critical.size} need attention") to ext.bad
+            InsightFormat.attentionLine(critical.size, data?.insights?.count { it.status == "watch" } ?: 0) to ext.bad
         data != null -> "Nothing critical" to ext.good
         ui.loading -> "Looking for patterns…" to muted
         else -> null to muted

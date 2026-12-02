@@ -66,23 +66,16 @@ import com.pitstop.ui.insights.InsightChart
 import com.pitstop.ui.insights.InsightsViewModel
 import com.pitstop.ui.status.HomeTires
 import com.pitstop.ui.theme.LocalUnitSystem
+import com.pitstop.ui.theme.TIRE_CORNER_COLORS
 import com.pitstop.ui.theme.ext
 import com.pitstop.util.requireActivity
 import java.time.ZoneId
-
-/** Corner colours, the same four as the web's Tires charts and the trip Tires card. */
-internal val TIRE_CORNER_COLORS: Map<String, Color> = mapOf(
-    VehicleSignals.Corner.FL.label to Color(0xFF2F81F7),
-    VehicleSignals.Corner.FR.label to Color(0xFFF97316),
-    VehicleSignals.Corner.RL.label to Color(0xFF3FB950),
-    VehicleSignals.Corner.RR.label to Color(0xFFD946EF),
-)
 
 /**
  * Home → Tires: tapping Home's Tires card. Top to bottom:
  *   1. Right now: the live four-corner grid vs the door placard
  *   2. Range chips (7 / 30 / 90 days)
- *   3. Each tire: current cold psi, flags, trend (psi/week), spread vs the
+ *   3. Each tire: current cold psi, flags, trend (psi/day), spread vs the
  *      highest tire, distance from the placard, typical warm-up
  *   4. Pressure over time per corner (cold or daily average) with the placard
  *   5. Tire temperature (daily hottest) against the outside temperature
@@ -283,7 +276,7 @@ internal fun TireDetailContent(
                 }
 
                 if (data?.hasData == true) {
-                    val leak = TireHistory.psiPerWeek(data.slowLeakPsiPerWeek)
+                    val leak = TireHistory.psiPerDay(data.slowLeakPsiPerWeek)
                     val n = (data.slowLeakMinSamples ?: 4.0).toInt()
                     Text(
                         "Cold pressure moves about 1 psi for every 10 °F of outside temperature, so all four " +

@@ -134,4 +134,16 @@ class MaintenanceTest {
         assertEquals(1.0, Maintenance.progress(r.copy(overdue = true), e, today)!!, 0.0)
         assertNull(Maintenance.progress(r.copy(remindDate = null), exp("a", "2026-06-25"), today))
     }
+
+    @Test fun `service cost shows a dash for reminder starts and missing costs`() {
+        val us = java.util.Locale.US
+        fun e(cost: String?, notes: String? = null) = ExpenseDto(
+            id = "x", vehicleId = "v", expenseDate = "2026-01-01", notes = notes,
+            cost = cost?.let { kotlinx.serialization.json.JsonPrimitive(it) },
+        )
+        assertEquals("—", Maintenance.costText(e("0", Maintenance.PRESET_NOTE), us))
+        assertEquals("—", Maintenance.costText(e("0"), us))
+        assertEquals("—", Maintenance.costText(e(null), us))
+        assertEquals("$45.20", Maintenance.costText(e("45.2"), us))
+    }
 }

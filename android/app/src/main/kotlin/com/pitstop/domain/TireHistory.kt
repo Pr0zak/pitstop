@@ -128,7 +128,7 @@ object TireHistory {
         val coldPsi: String,
         /** "cold · Oct 23" / "no cold reading yet". */
         val coldCaption: String,
-        /** "−0.4 psi/week", or "needs 4 cold readings (have 2)". */
+        /** "−0.1 psi/day", or "needs 4 cold readings (have 2)". */
         val trend: String,
         val trendKnown: Boolean,
         /** "highest" / "−3 psi vs highest" / null with < 2 corners. */
@@ -169,8 +169,12 @@ object TireHistory {
             val samples = (h?.slopeSamples ?: 0.0).roundToInt()
             val slope = h?.slopePsiPerWeek
             val trendKnown = slope != null && samples >= minSamples
-            val spread = if (known.size >= 2 && p != null) {
-                val d = ((p - known.max()) * VehicleSignals.PSI_PER_KPA).roundToInt()
+            // Spread and placard deltas subtract the whole-psi numbers shown on
+            // screen (as VehicleSignals.tireHeadline does), so 34 vs a 35 placard
+            // reads "−1", never "±0" from a raw 0.4-psi gap.
+            val shownPsi = p?.let { (it * VehicleSignals.PSI_PER_KPA).roundToInt() }
+            val spread = if (known.size >= 2 && shownPsi != null) {
+                val d = shownPsi - (known.max() * VehicleSignals.PSI_PER_KPA).roundToInt()
                 if (d == 0) "highest" else "−${abs(d)} psi vs highest"
             } else {
                 null
@@ -185,7 +189,7 @@ object TireHistory {
                     } ?: if (p != null) label else "no cold reading yet"
                 },
                 trend = if (trendKnown) {
-                    psiPerWeek(slope)
+                    psiPerDay(slope)
                 } else if (h?.airedUpAt != null) {
                     "needs $minSamples cold readings since air was added (have $samples)"
                 } else {
@@ -193,7 +197,15 @@ object TireHistory {
                 },
                 trendKnown = trendKnown,
                 spread = spread,
-                vsPlacard = h?.belowPlacardPsi?.let { placardDelta(it) + " psi" },
+                vsPlacard = run {
+                    val placardPsi = (h?.placardKpa ?: VehicleSignals.placardFor(c, dto.placardFrontKpa, dto.placardRearKpa))
+                        ?.takeIf { it > 0 }?.let { (it * VehicleSignals.PSI_PER_KPA).roundToInt() }
+                    when {
+                        h?.belowPlacardPsi == null -> null
+                        shownPsi != null && placardPsi != null -> signedWhole(shownPsi - placardPsi) + " psi"
+                        else -> placardDelta(h.belowPlacardPsi) + " psi"
+                    }
+                },
                 warmup = h?.warmupMedianPsi?.let { "+" + String.format(Locale.US, "%.1f", it) + " psi" },
                 low = tires[c]?.low == true,
                 slowLeak = h?.possibleSlowLeak == true,
@@ -211,16 +223,31 @@ object TireHistory {
     fun tireInsights(cards: List<com.pitstop.http.InsightCardDto>): List<com.pitstop.http.InsightCardDto> =
         cards.filter { it.group == "tires" && it.id.startsWith("tire") }
 
-    /** "−0.4 psi/week" (true minus sign). */
-    fun psiPerWeek(v: Double?): String {
-        if (v == null || !v.isFinite()) return "—"
-        val r = Math.round(v * 10.0) / 10.0
+    /**
+     * A leak/trend rate from the server's psi-per-week slope, shown per day
+     * like the Insights leak finding: "−0.1 psi/day" (true minus sign, one
+     * decimal). Rates under 0.1 psi/day keep two decimals ("−0.06 psi/day")
+     * so a slow drift does not read as a flat "0.0".
+     */
+    fun psiPerDay(perWeek: Double?): String {
+        if (perWeek == null || !perWeek.isFinite()) return "—"
+        val v = perWeek / 7.0
+        val decimals = if (abs(v) >= 0.095 || abs(v) < 0.005) 1 else 2
+        val f = Math.pow(10.0, decimals.toDouble())
+        val r = Math.round(v * f) / f
         val sign = when {
             r > 0 -> "+"
             r < 0 -> "−"
             else -> ""
         }
-        return sign + String.format(Locale.US, "%.1f", abs(r)) + " psi/week"
+        return sign + String.format(Locale.US, "%.${decimals}f", abs(r)) + " psi/day"
+    }
+
+    /** Whole-psi difference → "+1" / "−4" / "±0". */
+    fun signedWhole(d: Int): String = when {
+        d > 0 -> "+$d"
+        d < 0 -> "−${-d}"
+        else -> "±0"
     }
 
     /** psi UNDER placard → "−4" / "+1" / "±0" (whole psi), as the web does. */

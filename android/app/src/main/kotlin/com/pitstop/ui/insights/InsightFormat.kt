@@ -54,11 +54,39 @@ internal object InsightFormat {
         return ValueParts(n, u)
     }
 
-    /** "Last 30 days · 2,400 readings"; either part may be missing. */
-    fun footnote(window: String?, sample: String?): String? =
-        listOfNotNull(window?.takeIf { it.isNotBlank() }, sample?.takeIf { it.isNotBlank() })
-            .joinToString(" · ")
-            .ifEmpty { null }
+    private val durationRe = Regex(
+        "^(last\\s+)?\\d+(\\.\\d+)?\\s*(hours?|h|days?|d|weeks?|wk|months?|mo|years?|yr)$",
+        RegexOption.IGNORE_CASE,
+    )
+
+    /**
+     * "Last 30 days · 2,400 readings"; either part may be missing. A sample
+     * that only repeats the window ("Last 30 days · Last 30 days") or is
+     * itself a duration ("Last 30 days · 90 days") is dropped: only counts
+     * such as "12 trips" add anything.
+     */
+    fun footnote(window: String?, sample: String?): String? {
+        val w = window?.trim()?.takeIf { it.isNotEmpty() }
+        val s = sample?.trim()?.takeIf { it.isNotEmpty() }
+            ?.takeUnless { w != null && it.equals(w, ignoreCase = true) }
+            ?.takeUnless { durationRe.matches(it) }
+        return listOfNotNull(w, s).joinToString(" · ").ifEmpty { null }
+    }
+
+    /**
+     * The one attention rule shared by Home, the Car tab and Insights:
+     * "needs attention" counts red (bad) findings only; amber (watch)
+     * findings are "to watch". "1 needs attention · 2 to watch",
+     * "Nothing needs attention · 2 to watch", "Nothing needs attention".
+     */
+    fun attentionLine(bad: Int, watch: Int): String {
+        val head = when (bad) {
+            0 -> "Nothing needs attention"
+            1 -> "1 needs attention"
+            else -> "$bad need attention"
+        }
+        return if (watch > 0) "$head · $watch to watch" else head
+    }
 
     /** "2 of 7 days". */
     fun progress(have: Double, need: Double, unit: String?): String =
