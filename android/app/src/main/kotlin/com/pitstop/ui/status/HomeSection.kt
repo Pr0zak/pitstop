@@ -4,6 +4,9 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -12,7 +15,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.pitstop.domain.VehicleSignals
-import com.pitstop.ui.insights.HomeInsightsCard
 import com.pitstop.ui.insights.InsightsScreen
 import com.pitstop.ui.insights.InsightsViewModel
 import com.pitstop.ui.tires.TireDetailScreen
@@ -37,12 +39,15 @@ fun HomeSection(
     onOpenFuel: () -> Unit = {},
     onOpenFillup: (String) -> Unit = {},
     onWicanAction: () -> Unit = onOpenSettings,
+    onOpenLive: () -> Unit = {},
 ) {
     val viewModel: StatusViewModel = hiltViewModel()
     // Activity-scoped, shared with Car's entry card and the Insights screen.
     val insightsVm: InsightsViewModel = hiltViewModel(LocalContext.current.requireActivity())
     val insights by insightsVm.ui.collectAsStateWithLifecycle()
     val nav = rememberNavController()
+    var insightFocus by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(Unit) { insightsVm.refreshIfStale() }
     NavHost(navController = nav, startDestination = ROUTE_HOME, modifier = Modifier.fillMaxSize()) {
         composable(ROUTE_HOME) {
             StatusScreen(
@@ -57,10 +62,12 @@ fun HomeSection(
                 onOpenFillup = onOpenFillup,
                 onWicanAction = onWicanAction,
                 onOpenTires = { nav.navigate(ROUTE_TIRES) },
-                insightsCard = {
-                    LaunchedEffect(Unit) { insightsVm.refreshIfStale() }
-                    HomeInsightsCard(insights, onOpen = { nav.navigate(ROUTE_INSIGHTS) })
+                insights = insights,
+                onOpenInsight = { id ->
+                    insightFocus = id
+                    nav.navigate(ROUTE_INSIGHTS)
                 },
+                onOpenLive = onOpenLive,
             )
         }
         composable(ROUTE_MPG) {
@@ -68,7 +75,7 @@ fun HomeSection(
             MpgHistoryScreen(points = ui.mpgMonthly, onBack = { nav.popBackStack() })
         }
         composable(ROUTE_INSIGHTS) {
-            InsightsScreen(onBack = { nav.popBackStack() })
+            InsightsScreen(onBack = { nav.popBackStack() }, initialFocus = insightFocus)
         }
         composable(ROUTE_TIRES) {
             val ui by viewModel.uiState.collectAsStateWithLifecycle()

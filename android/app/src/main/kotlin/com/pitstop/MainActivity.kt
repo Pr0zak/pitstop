@@ -497,6 +497,10 @@ private fun PitstopRootBody(
                                 historyVm().openFillup(id)
                                 goTo(Tab.Fuel)
                             },
+                            onOpenLive = {
+                                historyVm().selectCarSection(CarSection.Live)
+                                goTo(Tab.Car)
+                            },
                         )
                         Tab.Trips -> TripsScreen()
                         Tab.Fuel -> FuelScreen(pendingLogSheet = pendingLogSheetFlow)

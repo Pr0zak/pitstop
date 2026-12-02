@@ -1,5 +1,11 @@
 package com.pitstop.ui.status
 
+import com.pitstop.http.InsightCardDto
+import com.pitstop.ui.insights.InsightsUi
+import com.pitstop.ui.insights.criticalInsights
+import com.pitstop.ui.insights.watchInsightCount
+import androidx.compose.material.icons.outlined.Insights
+import androidx.compose.material.icons.outlined.Speed
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -122,11 +128,11 @@ import kotlin.math.roundToInt
  * Home — the car at a glance. Top to bottom:
  *   1. Finish-setup / pair CTA (only while setup is incomplete)
  *   2. Range hero: miles to empty, fuel bar, "12.2 gal · 62 %", the mpg basis
- *   3. Attention strip: active codes (with severity) and service due — only
- *      when something needs attention
- *   4. Last drive (route sketch, economy vs usual) and Parked (navigate back)
+ *   3. Needs attention: active codes, service due, red insights — the one
+ *      place for warnings, only when something needs attention
+ *   4. Tires, then Last drive (route sketch, economy vs usual) and Parked
  *   5. A compact KPI row (average economy, gas price, this month)
- *   6. The Trends carousel, then Recent trips
+ *   6. The Trends carousel, the fuel cards, and "Open Live"
  *
  * The bridge card moved behind the top-bar logging chip.
  */
@@ -145,8 +151,12 @@ fun StatusScreen(
     onWicanAction: () -> Unit = onOpenSettings,
     /** Tapping the Tires card: the Tire detail screen. */
     onOpenTires: () -> Unit = {},
-    /** Home's Insights card (HomeSection supplies it); null = none. */
-    insightsCard: (@Composable () -> Unit)? = null,
+    /** Insights state (HomeSection supplies it); red findings join Needs attention. */
+    insights: InsightsUi? = null,
+    /** Open Insights, scrolled to one finding (null = the top). */
+    onOpenInsight: (String?) -> Unit = {},
+    /** The native Live screen (Car tab → Live). */
+    onOpenLive: () -> Unit = {},
 ) {
     val ui by viewModel.uiState.collectAsStateWithLifecycle()
     val uploadProgress by viewModel.uploadProgress.collectAsStateWithLifecycle()
@@ -174,7 +184,9 @@ fun StatusScreen(
         pairCardCompact = pairCardCompact,
         onPairCardShown = viewModel::onPairCardShown,
         onCollapsePairCard = viewModel::collapsePairCard,
-        insightsCard = insightsCard,
+        insights = insights,
+        onOpenInsight = onOpenInsight,
+        onOpenLive = onOpenLive,
     )
 }
 
@@ -221,7 +233,9 @@ internal fun StatusContent(
     pairCardCompact: Boolean = false,
     onPairCardShown: () -> Unit = {},
     onCollapsePairCard: () -> Unit = {},
-    insightsCard: (@Composable () -> Unit)? = null,
+    insights: InsightsUi? = null,
+    onOpenInsight: (String?) -> Unit = {},
+    onOpenLive: () -> Unit = {},
 ) {
     val context = LocalContext.current
     val refreshing = remember { mutableStateOf(false) }
@@ -262,16 +276,6 @@ internal fun StatusContent(
                     .padding(horizontal = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                // At a glance: range, last drive, parked — each a shortcut.
-                GlanceStrip(
-                    range = ui.range,
-                    lastDrive = ui.lastDrive,
-                    parked = ui.parked,
-                    nowMs = nowMs,
-                    onRange = onOpenFuel,
-                    onLastDrive = { ui.lastDrive?.let { onOpenTrip(it.trip.id) } },
-                    onParked = { ui.parked?.let(onNavigate) },
-                )
                 // Fresh install (no server/vehicle) or auto-start without a
                 // paired WiCAN → the setup CTA stays on Home.
                 if (!ui.configured) {
@@ -317,16 +321,19 @@ internal fun StatusContent(
 
                 ui.range?.let { RangeHeroCard(it, nowMs = nowMs, stale = ui.hero?.fuelLevelStale == true) }
 
-                AttentionStrip(
+                // One place for warnings: codes, service due, then red
+                // insights. Insights stay off Home until setup is done.
+                val insightData = insights?.data?.takeIf { ui.hasServer && ui.hasVehicle }
+                HomeAttention(
                     dtcs = ui.activeDtcs.orEmpty(),
                     reminders = ui.reminders.orEmpty(),
                     distInMiles = ui.distInMiles,
+                    badInsights = criticalInsights(insightData),
+                    watchInsights = watchInsightCount(insightData),
                     onOpenDtc = onOpenDtc,
                     onOpenService = onOpenService,
+                    onOpenInsight = onOpenInsight,
                 )
-
-                // Insights: always shown; lists only critical (red) findings.
-                insightsCard?.invoke()
 
                 // Drive-upload state. Renders nothing when the queue is
                 // empty and no pass has run recently.
@@ -337,13 +344,7 @@ internal fun StatusContent(
                     onCancel = onCancelSync,
                 )
 
-                ui.lastDrive?.let { LastDriveCard(it, onOpen = { onOpenTrip(it.trip.id) }) }
-                ui.parked?.let { ParkedCard(it, nowMs = nowMs, onNavigate = { onNavigate(it) }) }
-
-                ui.hero?.let { HomeKpiRow(it) }
-
-                // TPMS, phone-first (the user lives in this tab). Hidden only
-                // until some corner has ever reported.
+                // TPMS, phone-first (the user lives in this tab).
                 // Always present once a vehicle is picked: last known value
                 // per corner with its age (user requirement 2026-10-22).
                 (ui.tires ?: if (ui.hasVehicle) HomeTires(emptyTiresList(), null) else null)?.let {
@@ -359,6 +360,11 @@ internal fun StatusContent(
                 }
 
                 ui.oilLife?.let { com.pitstop.ui.components.OilLifeCard(it, nowMs = nowMs) }
+
+                ui.lastDrive?.let { LastDriveCard(it, onOpen = { onOpenTrip(it.trip.id) }) }
+                ui.parked?.let { ParkedCard(it, nowMs = nowMs, onNavigate = { onNavigate(it) }) }
+
+                ui.hero?.let { HomeKpiRow(it) }
 
                 // Long-range trends as one swipeable card. Pages only render
                 // state the ViewModel already loaded.
@@ -417,20 +423,12 @@ internal fun StatusContent(
                     )
                 }
 
-                ui.deepLinkUrl?.let { url ->
-                    OutlinedButton(
-                        onClick = {
-                            context.startActivity(
-                                Intent(Intent.ACTION_VIEW, url.toUri())
-                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                            )
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        Icon(Icons.Filled.OpenInBrowser, contentDescription = null)
-                        Spacer(Modifier.size(8.dp))
-                        Text("Open Live in browser")
-                    }
+                // The native Live screen; the web's Live page is linked from
+                // Settings → Connection.
+                OutlinedButton(onClick = onOpenLive, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                    Icon(Icons.Outlined.Speed, contentDescription = null)
+                    Spacer(Modifier.size(8.dp))
+                    Text("Open Live")
                 }
 
                 Spacer(Modifier.size(4.dp))
@@ -508,25 +506,50 @@ private fun RangeHeroCard(range: RangeEstimate, nowMs: Long, stale: Boolean) {
     }
 }
 
-// ── Attention strip ────────────────────────────────────────────────────
+// ── Needs attention ────────────────────────────────────────────────────
 
 /**
- * Only when something needs attention: active trouble codes with their
- * severity, and service that's due soon or overdue. Nothing → nothing.
+ * Home's one warnings card: active trouble codes with their severity,
+ * service that's due soon or overdue, then the red ("bad") insights, each
+ * row tappable to its detail. Amber insights are not warnings: they add one
+ * "Insights · N to watch" row (inside this card when it shows, or on its
+ * own when nothing else needs attention). Nothing at all → nothing.
  */
 @Composable
-private fun AttentionStrip(
+internal fun HomeAttention(
     dtcs: List<DtcDto>,
     reminders: List<ReminderItem>,
     distInMiles: Boolean,
-    onOpenDtc: (String, String) -> Unit,
-    onOpenService: () -> Unit,
+    badInsights: List<InsightCardDto> = emptyList(),
+    watchInsights: Int = 0,
+    onOpenDtc: (String, String) -> Unit = { _, _ -> },
+    onOpenService: () -> Unit = {},
+    onOpenInsight: (String?) -> Unit = {},
 ) {
     val due = reminders
         .map { it to Maintenance.dueState(it, distInMiles) }
         .filter { it.second != DueState.Ok }
         .sortedBy { if (it.second == DueState.Overdue) 0 else 1 }
-    if (dtcs.isEmpty() && due.isEmpty()) return
+    val watchLine = "Insights · $watchInsights to watch"
+    if (dtcs.isEmpty() && due.isEmpty() && badInsights.isEmpty()) {
+        if (watchInsights > 0) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            ) {
+                Column(Modifier.padding(horizontal = 14.dp)) {
+                    AttentionRow(
+                        onClick = { onOpenInsight(null) },
+                        clickLabel = "Open Insights",
+                        icon = { Icon(Icons.Outlined.Insights, contentDescription = null, tint = MaterialTheme.ext.warn) },
+                        title = watchLine,
+                        chip = {},
+                    )
+                }
+            }
+        }
+        return
+    }
     val system = LocalUnitSystem.current
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -569,6 +592,27 @@ private fun AttentionStrip(
                     icon = { Icon(Icons.Outlined.Build, contentDescription = null, tint = fg) },
                     title = listOfNotNull(r.title, left).joinToString(" · "),
                     chip = { TagChip(if (state == DueState.Overdue) "Overdue" else "Due soon", fg, bg) },
+                )
+            }
+            for (c in badInsights) {
+                if (!first) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                first = false
+                AttentionRow(
+                    onClick = { onOpenInsight(c.id) },
+                    clickLabel = "Open ${c.title}",
+                    icon = { Icon(Icons.Outlined.Insights, contentDescription = null, tint = MaterialTheme.ext.bad) },
+                    title = c.headline,
+                    chip = { TagChip(c.title, MaterialTheme.ext.bad, MaterialTheme.ext.badContainer) },
+                )
+            }
+            if (watchInsights > 0) {
+                if (!first) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                AttentionRow(
+                    onClick = { onOpenInsight(null) },
+                    clickLabel = "Open Insights",
+                    icon = { Icon(Icons.Outlined.Insights, contentDescription = null, tint = MaterialTheme.ext.warn) },
+                    title = watchLine,
+                    chip = {},
                 )
             }
         }
