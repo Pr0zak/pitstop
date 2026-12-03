@@ -1418,6 +1418,38 @@ def _rate_txt(per_day: float) -> str:
     return f"{per_day:.1f} psi a day" if per_day >= 1 else f"{per_day * 7:.1f} psi a week"
 
 
+def leaking_corners(
+    hourly: dict[str, Sequence[tuple[float, float]]],
+    leak_psi_week: float,
+) -> tuple[dict[str, tuple[float, float | None]], bool]:
+    """The one slow-leak rule, used by the Slow-leak check card AND by
+    /analytics/tires (the web's tire tile), so the two can never name
+    different tires. 2026-12-02: they did (web RR from a raw 90-day cold
+    trend that ignored air-ups, phone FR from this rule).
+
+    hourly: corner -> [(epoch s, psi corrected to 68 °F)], ascending.
+    Judges the last 30 days before the newest reading. A corner leaks when
+    the slope of its most recent measurable segment (between air-ups) is at
+    or below ``leak_psi_week``. Returns ({corner: (psi_per_day, air_added_at
+    or None)}, whether any corner had a measurable segment)."""
+    if not hourly:
+        return {}, False
+    cutoff = max(h[-1][0] for h in hourly.values() if h) - 30 * 86400
+    leaks: dict[str, tuple[float, float | None]] = {}
+    any_seg = False
+    for c, h in hourly.items():
+        segs, airups = leak_segments([p for p in h if p[0] >= cutoff])
+        if not segs:
+            continue
+        any_seg = True
+        last = segs[-1]
+        rate = last["psi_per_day"]
+        if rate is not None and rate * 7 <= leak_psi_week:
+            topped = [a for a in airups if a > last["end"]]
+            leaks[c] = (rate, topped[-1] if topped else None)
+    return leaks, any_seg
+
+
 def tire_leak(
     hourly: dict[str, Sequence[Sequence[float]]],
     placard_kpa: float | None,
@@ -1464,18 +1496,8 @@ def tire_leak(
     detail_now = f"Corrected to 68 °F, latest: {now_txt} psi."
     # Worst leak per corner: its most recent measurable segment, plus whether
     # air has been added since.
-    leaks = []
-    any_seg = False
-    for c, h in hourly.items():
-        segs, airups = leak_segments([p for p in h if p[0] >= cutoff])
-        if not segs:
-            continue
-        any_seg = True
-        last = segs[-1]
-        rate = last["psi_per_day"]
-        if rate is not None and rate * 7 <= leak_psi_week:
-            topped = [a for a in airups if a > last["end"]]
-            leaks.append((rate, c, topped[-1] if topped else None))
+    found, any_seg = leaking_corners(hourly, leak_psi_week)
+    leaks = [(rate, c, topped) for c, (rate, topped) in found.items()]
     span_days = (
         max(h[-1][0] for h in hourly.values()) - min(h[0][0] for h in hourly.values())
     ) / 86400
@@ -1493,6 +1515,12 @@ def tire_leak(
                 f"{_CORNER_NAMES[c]} is losing {_rate_txt(rate)} even after correcting "
                 "for temperature: likely a slow leak."
             )
+        # Name every flagged tire, the same set the web's tire tile lists.
+        others = sorted((x for x in leaks if x[1] != c), key=lambda x: x[0])
+        if others:
+            headline += " Also slipping: " + ", ".join(
+                f"{_CORNER_SHORT.get(oc, oc)} ({_rate_txt(orate)})" for orate, oc, _ in others
+            ) + "."
         return _card(
             "tire_leak",
             "tires",

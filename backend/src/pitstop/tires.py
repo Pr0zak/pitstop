@@ -1,10 +1,13 @@
 """TPMS rules shared by the trip detail and /analytics/tires.
 
 Pure functions only, no DB. The web client implements the same low rule in
-frontend/src/lib/vehicleSignals.ts (tpmsReadings / TPMS_LOW_DELTA_PSI), the
-same slow-leak threshold (TIRE_SLOW_LEAK_PSI_PER_WEEK) and the same placard
+frontend/src/lib/vehicleSignals.ts (tpmsReadings / TPMS_LOW_DELTA_PSI) and the
+same placard
 rules (placardKpa / belowPlacardPsi / TIRE_UNDER_INFLATED_FRACTION /
-TIRE_BELOW_SPEC_PSI) -- keep the numbers in step.
+TIRE_BELOW_SPEC_PSI) -- keep the numbers in step. The slow-leak flag the
+clients read is insights.leaking_corners (api/analytics.py overrides
+possible_slow_leak with it); the raw cold slope here only feeds the trend
+column.
 """
 
 from __future__ import annotations

@@ -10,14 +10,12 @@ import {
   placardKpa,
   placardLabel,
   placardPsiText,
-  TIRE_SLOW_LEAK_PSI_PER_WEEK,
   HARD_BRAKE_BAR,
   barToPsi,
   fmtBrakePsi,
   fmtPsiPerDay,
   fmtPsiPerWeek,
   fmtTempRiseC,
-  isSlowLeak,
   tireSpreadPsi,
   cylindersLabel,
   fmtTempF,
@@ -105,12 +103,6 @@ describe("tire trend helpers", () => {
     expect(fmtPsiPerWeek(0.26)).toBe("+0.3 psi/week");
     expect(fmtPsiPerWeek(0.01)).toBe("0.0 psi/week");
     expect(fmtPsiPerWeek(null)).toBe("—");
-  });
-  it("flags a slow leak only on enough samples", () => {
-    expect(isSlowLeak(TIRE_SLOW_LEAK_PSI_PER_WEEK, 4)).toBe(true);
-    expect(isSlowLeak(-0.8, 3)).toBe(false);
-    expect(isSlowLeak(-0.4, 10)).toBe(false);
-    expect(isSlowLeak(null, 10)).toBe(false);
   });
   it("formats a temperature rise as a delta, not a reading", () => {
     expect(fmtTempRiseC(10, true)).toBe("+18 °F");

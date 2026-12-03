@@ -33,7 +33,6 @@ import {
   fmtPlacardDelta,
   fmtPsiPerDay,
   fmtTirePressure,
-  isSlowLeak,
   placardBaselinesPsi,
   placardLabel,
   tireSpreadPsi,
@@ -225,7 +224,7 @@ const cards = computed<CornerCard[]>(() => {
       airedUp: !!h?.aired_up_at,
       slope: fmtPsiPerDay(h?.slope_psi_per_week ?? null),
       samples: h?.slope_samples ?? 0,
-      leak: isSlowLeak(h?.slope_psi_per_week ?? null, h?.slope_samples ?? 0),
+      leak: !!h?.possible_slow_leak,
       spread:
         spread == null ? null : Math.round(spread) === 0 ? "highest" : `−${Math.abs(Math.round(spread))} psi vs highest`,
       low: r.low,
@@ -345,8 +344,8 @@ const parkHours = computed(() => q.data.value?.cold_park_hours ?? 3);
       <p class="muted small foot">
         Cold pressure moves about 1 psi per 10 °F (≈5.6 °C) of outside temperature, so all
         four falling together with the weather is normal; one tire falling alone is the tell. The slow-leak flag
-        (≤ {{ fmtPsiPerDay(q.data.value!.slow_leak_psi_per_week) }} on {{ minSamples }}+ cold readings) is
-        provisional. Days are UTC.
+        is the Slow-leak check's: pressure corrected to 68 °F, measured since air was last added, at
+        {{ fmtPsiPerDay(q.data.value!.slow_leak_psi_per_week) }} or faster. It is provisional. Days are UTC.
       </p>
     </template>
   </section>
