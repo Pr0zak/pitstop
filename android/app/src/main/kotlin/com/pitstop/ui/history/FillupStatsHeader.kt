@@ -32,6 +32,7 @@ import com.pitstop.ui.theme.LocalUnitSystem
 import com.pitstop.ui.theme.ext
 import com.pitstop.util.UnitFormat
 import kotlin.math.abs
+import kotlin.math.pow
 
 /** How many recent fillups the sparkline plots. */
 private const val SPARK_TANKS = 12
@@ -84,7 +85,7 @@ fun FillupStatsHeader(
                     value = UnitFormat.economyNumber(stats.lastMpg, system),
                     unit = UnitFormat.economyUnit(system),
                     caption = econDelta?.let { deltaText(it, "vs avg", 1) },
-                    captionColor = stats.mpgDelta?.let { if (it >= 0) good else bad },
+                    captionColor = econDelta?.let { if (roundsToZero(it, 1)) null else if (it > 0) good else bad },
                 )
                 StatTile(
                     value = UnitFormat.money(UnitFormat.costPerDistanceValue(stats.costPerMi, system), UnitFormat.COST_PER_DISTANCE_DIGITS),
@@ -94,7 +95,10 @@ fun FillupStatsHeader(
                             (stats.costPerMiPrevLabel?.let { m -> " vs $m" } ?: "")
                     },
                     // Cheaper is better, so the colour logic inverts.
-                    captionColor = stats.costPerMiDelta?.let { if (it <= 0) good else bad },
+                    captionColor = stats.costPerMiDelta?.let {
+                        val v = UnitFormat.costPerDistanceValue(it, system) ?: it
+                        if (roundsToZero(v, UnitFormat.COST_PER_DISTANCE_DIGITS)) null else if (v < 0) good else bad
+                    },
                 )
                 StatTile(
                     value = UnitFormat.money(stats.monthSpend, 0),
@@ -102,7 +106,7 @@ fun FillupStatsHeader(
                     caption = stats.monthSpendDelta?.let {
                         moneyDeltaText(it, 0) + (stats.monthPrevLabel?.let { m -> " vs $m" } ?: "")
                     },
-                    captionColor = stats.monthSpendDelta?.let { if (it <= 0) good else bad },
+                    captionColor = stats.monthSpendDelta?.let { if (roundsToZero(it, 0)) null else if (it < 0) good else bad },
                 )
             }
 
@@ -282,8 +286,22 @@ internal fun monthShortLabel(month: String): String {
     return names.getOrNull(idx - 1) ?: month
 }
 
+/**
+ * True when [delta] shows as zero at [decimals] places. A change that
+ * prints as "0.0" gets a neutral "·" and no colour, never a green ▲ (the
+ * review found "▲ 0.0 vs avg" in green); Home's KPI row does the same.
+ */
+private fun roundsToZero(delta: Double, decimals: Int): Boolean =
+    kotlin.math.round(abs(delta) * 10.0.pow(decimals)) == 0.0
+
+private fun arrowFor(delta: Double, decimals: Int): String = when {
+    roundsToZero(delta, decimals) -> "·"
+    delta > 0 -> "▲"
+    else -> "▼"
+}
+
 private fun deltaText(delta: Double, suffix: String, decimals: Int, prefix: String = ""): String {
-    val arrow = if (delta >= 0) "▲" else "▼"
+    val arrow = arrowFor(delta, decimals)
     val mag = abs(delta)
     val num = when (decimals) {
         0 -> fmt0(mag)
@@ -295,7 +313,7 @@ private fun deltaText(delta: Double, suffix: String, decimals: Int, prefix: Stri
 
 /** "▲ $4.20" — currency via the locale-aware formatter. */
 private fun moneyDeltaText(delta: Double, decimals: Int): String {
-    val arrow = if (delta >= 0) "▲" else "▼"
+    val arrow = arrowFor(delta, decimals)
     return "$arrow ${UnitFormat.money(abs(delta), decimals)}"
 }
 

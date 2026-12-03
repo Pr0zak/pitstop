@@ -626,7 +626,7 @@ private fun HistoryRow(e: ExpenseDto, categories: Map<Int, String>, dist: (Doubl
                 listOfNotNull(
                     shortDate(e.expenseDate),
                     e.costTypeId?.let { categories[it] },
-                    e.odo?.let { dist(it) },
+                    e.odo?.takeIf { it > 0 }?.let { dist(it) }, // 0 = no odometer (Fuelio): omit, never "0 mi"
                 ).joinToString(" · "),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

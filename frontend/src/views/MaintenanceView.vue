@@ -497,7 +497,7 @@ async function saveService() {
       <StateCard v-else-if="completed.length === 0" state="empty" title="No services logged yet." />
       <div v-else class="card no-pad">
         <div class="table-scroll">
-          <table class="data">
+          <table class="data stack-sm">
             <thead>
               <tr>
                 <th>Date</th>
@@ -509,14 +509,15 @@ async function saveService() {
             </thead>
             <tbody>
               <tr v-for="e in completedVisible" :key="e.id">
-                <td class="nowrap" :title="fmtDate(e.expense_date)">{{ fmtWhen(e.expense_date) }}</td>
-                <td>
+                <td class="nowrap" data-l="Date" :title="fmtDate(e.expense_date)">{{ fmtWhen(e.expense_date) }}</td>
+                <td data-l="Service">
                   {{ e.title }}
                   <span v-if="isPresetAnchor(e)" class="badge" title="Created by a reminder preset — not a logged service">reminder start</span>
                 </td>
-                <td class="muted">{{ categoryName(e.cost_type_id) }}</td>
-                <td class="num nowrap">{{ fmtOdo(e.odo, distSrc) }}</td>
-                <td class="num">{{ fmtMoney(e.cost) }}</td>
+                <td class="muted" data-l="Category">{{ categoryName(e.cost_type_id) }}</td>
+                <!-- Fuelio stores 0 for "no odometer": show "—", never "0 mi". -->
+                <td class="num nowrap" data-l="Odometer">{{ e.odo ? fmtOdo(e.odo, distSrc) : "—" }}</td>
+                <td class="num" data-l="Cost">{{ fmtMoney(e.cost) }}</td>
               </tr>
             </tbody>
           </table>

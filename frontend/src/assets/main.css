@@ -514,6 +514,38 @@ table.data th.tabular {
   overflow-x: auto;
 }
 
+/* A table that turns into one labelled block per row on a phone, instead
+   of clipping its last columns (Cost, Status, the Edit/Delete buttons) off
+   the right edge. Each <td> carries data-l with its column name. */
+@media (max-width: 640px) {
+  table.stack-sm thead { display: none; }
+  table.stack-sm,
+  table.stack-sm tbody,
+  table.stack-sm tr { display: block; width: 100%; }
+  table.stack-sm tr { padding: 0.5rem 0.75rem; border-bottom: 1px solid var(--c-line1); }
+  table.stack-sm td {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.2rem 0;
+    border: 0;
+    text-align: right;
+    white-space: normal;
+  }
+  table.stack-sm td[data-l]::before {
+    content: attr(data-l);
+    /* The label is text, even in a numeric (mono) cell. */
+    font-family: 'Geist', system-ui, sans-serif;
+    font-variant-numeric: normal;
+    color: var(--c-muted);
+    text-align: left;
+    flex: none;
+  }
+  table.stack-sm td.actions { justify-content: flex-end; }
+  table.stack-sm td:empty { display: none; }
+}
+
 /* ── Insight chart panels (MPG over time, paid vs market, spend YoY) ──
    Headline number + one-line sub, an optional legend row, then the chart. */
 .insight-head {

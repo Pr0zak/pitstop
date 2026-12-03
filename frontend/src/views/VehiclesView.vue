@@ -3,7 +3,8 @@ import { computed, ref, useId, watch } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { useVehiclesStore } from "@/stores/vehicles";
 import { useUnitsStore } from "@/stores/units";
-import { fmtRelative, fmtOdoKm, fmtInt } from "@/composables/useFormat";
+import { fmtOdoKm, fmtInt } from "@/composables/useFormat";
+import { agoLabel } from "@/composables/useNow";
 import { Plus, Pencil, X } from "lucide-vue-next";
 import * as api from "@/api/endpoints";
 import type { Vehicle } from "@/api/types";
@@ -319,7 +320,7 @@ async function confirmRemove() {
     <StateCard v-else-if="store.vehicles.length === 0" state="empty" title="No vehicles yet." message="Add one to get started." />
     <div v-else class="card no-pad">
       <div class="table-scroll">
-      <table class="data">
+      <table class="data stack-sm">
         <thead>
           <tr>
             <th>Name</th>
@@ -333,16 +334,16 @@ async function confirmRemove() {
         </thead>
         <tbody>
           <tr v-for="v in store.vehicles" :key="v.id" class="clickable" @click="openEdit(v)">
-            <td>
+            <td data-l="Name">
               <button type="button" class="name-btn" :aria-label="`Edit ${v.name}`" @click.stop="openEdit(v)">
                 {{ v.name }}
               </button>
             </td>
-            <td>{{ [v.year, v.make, v.model].filter(Boolean).join(" ") || "—" }}</td>
-            <td class="num">{{ fmtOdoKm(dashOdoKm(v)) }}</td>
-            <td class="num">{{ fillupCounts[v.id] != null ? fmtInt(fillupCounts[v.id]) : "—" }}</td>
-            <td>{{ v.last_seen_at ? fmtRelative(v.last_seen_at) : "never" }}</td>
-            <td>
+            <td data-l="Vehicle">{{ [v.year, v.make, v.model].filter(Boolean).join(" ") || "—" }}</td>
+            <td class="num" data-l="Odometer">{{ fmtOdoKm(dashOdoKm(v)) }}</td>
+            <td class="num" data-l="Fillups">{{ fillupCounts[v.id] != null ? fmtInt(fillupCounts[v.id]) : "—" }}</td>
+            <td data-l="Last seen">{{ v.last_seen_at ? agoLabel(Date.parse(v.last_seen_at)) : "never" }}</td>
+            <td data-l="Status">
               <span class="badge" :class="v.active === false ? '' : 'success'">
                 {{ v.active === false ? "archived" : "active" }}
               </span>
