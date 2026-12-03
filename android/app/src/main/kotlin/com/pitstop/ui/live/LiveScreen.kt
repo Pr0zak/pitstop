@@ -692,7 +692,7 @@ private fun SmallTile(
     digits: Int = 1,
     system: String = "imperial",
     modifier: Modifier = Modifier,
-    /** "as of 16 h ago" / "no reading" under the value while parked. */
+    /** "16h ago" / "no reading" under the value while parked. */
     asOf: String? = null,
     /** Pre-formatted value for state signals (gear, cylinders); null = quantity. */
     text: String? = null,

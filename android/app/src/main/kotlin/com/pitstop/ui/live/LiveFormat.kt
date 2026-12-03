@@ -43,21 +43,21 @@ internal object LiveFormat {
         }
     }
 
-    /** The parked banner's one staleness line: "Last values from 16 h ago". */
+    /** The parked banner's one staleness line: "Last values from 16h ago". */
     fun parkedAge(newestMs: Long?, nowMs: Long): String? =
-        newestMs?.let { "Last values from ${parkedFor(nowMs - it)} ago" }
+        newestMs?.let { "Last values from ${com.pitstop.util.DateLabel.agoMs(nowMs - it)}" }
 
     /** How much older than the newest reading a tile must be to show its own age. */
     const val OWN_AGE_AFTER_MS = 60 * 60_000L
 
     /**
      * A tile's own age line while parked, only when its reading is much
-     * older than the rest (the banner already dates the newest): "as of 3 d ago".
+     * older than the rest (the banner already dates the newest): "3d ago".
      */
     fun tileAge(sampleMs: Long?, newestMs: Long?, nowMs: Long): String? {
         if (sampleMs == null || newestMs == null) return null
         if (newestMs - sampleMs < OWN_AGE_AFTER_MS) return null
-        return "as of ${parkedFor(nowMs - sampleMs)} ago"
+        return com.pitstop.util.DateLabel.agoMs(nowMs - sampleMs)
     }
 
     /** The small muted "last 1,850" under a parked hero gauge. */
@@ -90,7 +90,7 @@ internal object LiveFormat {
         }
         val data = status.lastObdFrameAtMs?.let {
             val s = ((nowMs - it) / 1000L).coerceAtLeast(0L)
-            if (s < 60) "$s s ago" else "${parkedFor(nowMs - it)} ago"
+            if (s < 60) "$s s ago" else com.pitstop.util.DateLabel.agoMs(nowMs - it)
         } ?: "None yet"
         return listOf(
             "Bluetooth to WiCAN" to ble,

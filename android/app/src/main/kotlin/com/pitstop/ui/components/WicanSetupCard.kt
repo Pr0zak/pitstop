@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.outlined.CheckCircle
-import androidx.compose.material.icons.outlined.RadioButtonUnchecked
+import androidx.compose.material.icons.outlined.Pending
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CircularProgressIndicator
@@ -62,7 +62,7 @@ fun WicanSetupCard(
                 )
                 StatusPill(
                     tone = pill?.second?.let(::toneOf) ?: PillTone.Healthy,
-                    label = pill?.first ?: "Ready",
+                    label = pill?.first?.removePrefix("WiCAN ")?.replaceFirstChar { it.uppercase() } ?: "Ready",
                     compact = true,
                     subject = "WiCAN",
                 )
@@ -103,7 +103,8 @@ fun WicanSetupCard(
 private fun StepLine(done: Boolean, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Icon(
-            if (done) Icons.Outlined.CheckCircle else Icons.Outlined.RadioButtonUnchecked,
+            // Not a radio glyph: these are status markers, not choices.
+            if (done) Icons.Outlined.CheckCircle else Icons.Outlined.Pending,
             contentDescription = if (done) "Done" else "Not done",
             tint = if (done) MaterialTheme.ext.good else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(18.dp),

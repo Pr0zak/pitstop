@@ -33,12 +33,12 @@ class LiveFormatTest {
     @Test fun `parked staleness is one banner line plus outliers`() {
         val now = 100L * 3_600_000
         val newest = now - 16 * 3_600_000L
-        assertEquals("Last values from 16 h ago", LiveFormat.parkedAge(newest, now))
+        assertEquals("Last values from 16h ago", LiveFormat.parkedAge(newest, now))
         assertNull(LiveFormat.parkedAge(null, now))
         // Within the hour of the newest: no own line.
         assertNull(LiveFormat.tileAge(newest - 10 * 60_000L, newest, now))
         // Days older than the rest: keeps its own age.
-        assertEquals("as of 3 d ago", LiveFormat.tileAge(now - 72 * 3_600_000L, newest, now))
+        assertEquals("3d ago", LiveFormat.tileAge(now - 72 * 3_600_000L, newest, now))
         assertNull(LiveFormat.tileAge(null, newest, now))
     }
 

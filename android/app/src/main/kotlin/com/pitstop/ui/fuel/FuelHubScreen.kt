@@ -328,7 +328,7 @@ internal fun FuelHubContent(
     // The button sat over the trailing price of whichever row scrolled
     // under it. Hide it while scrolling down; scrolling up or reaching
     // the end (where the bottom padding clears it) brings it back.
-    var fabVisible by remember { mutableStateOf(true) }
+    var fabVisible by remember { mutableStateOf(false) }
     LaunchedEffect(listState) {
         var prev = 0 to 0
         snapshotFlow { listState.firstVisibleItemIndex to listState.firstVisibleItemScrollOffset }
@@ -336,6 +336,8 @@ internal fun FuelHubContent(
                 val down = cur.first > prev.first || (cur.first == prev.first && cur.second > prev.second)
                 val up = cur.first < prev.first || (cur.first == prev.first && cur.second < prev.second)
                 fabVisible = when {
+                    // The header's own Log fillup button is on screen.
+                    cur.first == 0 -> false
                     !listState.canScrollForward -> true
                     down -> false
                     up -> true
@@ -381,7 +383,7 @@ internal fun FuelHubContent(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 item(key = "hub-header") {
-                    FuelHubHeader(range = ui.range, lastFill = state.data.maxByOrNull { it.fillupDate })
+                    FuelHubHeader(range = ui.range, lastFill = state.data.maxByOrNull { it.fillupDate }, onLog = onLog)
                 }
                 if (pendingUploads > 0) {
                     item(key = "pending-uploads") {
@@ -482,7 +484,7 @@ internal fun FuelHubContent(
 
 /** Range to empty and the last fill, side by side. */
 @Composable
-private fun FuelHubHeader(range: RangeEstimate?, lastFill: FillupDto?) {
+private fun FuelHubHeader(range: RangeEstimate?, lastFill: FillupDto?, onLog: () -> Unit) {
     val system = LocalUnitSystem.current
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -526,6 +528,23 @@ private fun FuelHubHeader(range: RangeEstimate?, lastFill: FillupDto?) {
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+        // The screen's primary action sits in the header at the top of the
+        // list; the floating button only appears once this has scrolled
+        // away, so it never covers the chart legend on the first screen.
+        androidx.compose.material3.Button(
+            onClick = onLog,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                containerColor = MaterialTheme.ext.accentFill,
+                contentColor = MaterialTheme.ext.onAccentFill,
+            ),
+        ) {
+            Icon(Icons.Filled.Add, contentDescription = null)
+            Spacer(Modifier.size(8.dp))
+            Text("Log fillup")
         }
     }
 }

@@ -74,7 +74,7 @@ describe("copy", () => {
     const asOf = new Date(2026, 8, 26, 18, 5).toISOString();
     expect(
       originLine({ lat: 0, lon: 0, source: "vehicle", as_of: asOf }, "Pilot", OPTS),
-    ).toBe("Near where Pilot was parked · 2 h ago");
+    ).toBe("Near where Pilot was parked · 2h ago");
     expect(originLine({ lat: 0, lon: 0, source: "vehicle", as_of: null }, null)).toBe(
       "Near where the car was parked",
     );
@@ -91,10 +91,10 @@ describe("copy", () => {
     const at = (minsAgo: number) => new Date(NOW.getTime() - minsAgo * 60_000).toISOString();
     const now = NOW.getTime();
     expect(agoText(at(0), now)).toBe("just now");
-    expect(agoText(at(12), now)).toBe("12 min ago");
-    expect(agoText(at(3 * 60 + 5), now)).toBe("3 h ago");
-    expect(agoText(at(47 * 60), now)).toBe("47 h ago");
-    expect(agoText(at(4 * 24 * 60), now)).toBe("4 d ago");
+    expect(agoText(at(12), now)).toBe("12m ago");
+    expect(agoText(at(3 * 60 + 5), now)).toBe("3h ago");
+    expect(agoText(at(47 * 60), now)).toBe("1d ago");
+    expect(agoText(at(4 * 24 * 60), now)).toBe("4d ago");
     expect(agoText(null, now)).toBeNull();
     expect(agoText("not a date", now)).toBeNull();
   });

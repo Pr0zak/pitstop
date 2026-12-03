@@ -540,8 +540,18 @@ class StatusViewModel @Inject constructor(
         monthly: List<MpgPointDto>,
         vehicle: com.pitstop.http.VehicleDto?,
     ): HeroCardData {
-        val mpgs = monthly.mapNotNull { it.mpg }.filter { it > 0 }
-        val avgMpg = if (mpgs.isNotEmpty()) mpgs.takeLast(3).average() else null
+        // "Average · 90 days": the last three CALENDAR months (this one
+        // included), fill-up-weighted, exactly as the web Overview computes
+        // it (OverviewView.vue heroData). It used to be a plain mean of the
+        // last three non-empty months, so the phone said 18.3 where the web
+        // said 18.0.
+        val now0 = java.time.LocalDate.now().withDayOfMonth(1).minusMonths(2)
+        val from = "%04d-%02d".format(now0.year, now0.monthValue)
+        val window = monthly.filter { it.period >= from && (it.mpg ?: 0.0) > 0 }
+        val weight = window.sumOf { (it.fillupCount ?: 1).toDouble() }
+        val avgMpg = if (window.isNotEmpty() && weight > 0) {
+            window.sumOf { it.mpg!! * (it.fillupCount ?: 1) } / weight
+        } else null
 
         val latest = fillups.firstOrNull()
         val ppgList = fillups.mapNotNull { it.pricePerUnit }.filter { it > 0 }
