@@ -144,10 +144,11 @@ async def tire_leaks(
     """The Slow-leak check's verdict per corner ({corner: (psi_per_day,
     air_added_at)}), from the same temperature-corrected hourly series the
     card uses, so /analytics/tires flags the same tires."""
-    d30 = _since_day(datetime.now(UTC), 30)
+    # A date object: asyncpg rejects an ISO string for a date parameter.
+    d30 = (datetime.now(UTC) - timedelta(days=30)).date()
     rows = await conn.fetch(
         "SELECT features FROM insight_day_features "
-        "WHERE vehicle_id = $1 AND day >= $2::date ORDER BY day",
+        "WHERE vehicle_id = $1 AND day >= $2 ORDER BY day",
         vid,
         d30,
     )
