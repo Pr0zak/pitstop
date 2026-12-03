@@ -45,4 +45,5 @@
     <string name="combo_widget_label">Fuel &amp; tires</string>
     <string name="combo_widget_description">Fuel level drawn as the car\'s tank, with the four tire pressures at the wheels.</string>
     <string name="combo_widget_desc">Fuel level and tire pressures</string>
+    <string name="widget_live">● Live</string>
 </resources>

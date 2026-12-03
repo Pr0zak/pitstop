@@ -144,6 +144,7 @@ class ComboWidgetProvider : AppWidgetProvider() {
             setContentDescription(R.id.combo_widget_image_light, desc)
             setContentDescription(R.id.combo_widget_image_dark, desc)
             setOnClickPendingIntent(android.R.id.background, openHome(context))
+            WidgetCapture.decorate(this, context, android.R.id.background, R.drawable.combo_widget_bg, R.drawable.combo_widget_bg_live)
         }
 
     private fun buildViews(context: Context, manager: AppWidgetManager, id: Int, m: ComboWidgetRender.Model): RemoteViews {

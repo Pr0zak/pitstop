@@ -6,7 +6,7 @@
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#15181C"
+    android:background="@drawable/fuel_widget_bg"
     android:padding="6dp">
 
     <ImageView
@@ -52,4 +52,17 @@
             android:text="—" />
     </LinearLayout>
 
+    <!-- "● Live" while the bridge is capturing from the WiCAN; hidden
+         otherwise (WidgetCapture). -->
+    <TextView
+        android:id="@+id/widget_live"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="top|end"
+        android:layout_margin="4dp"
+        android:text="@string/widget_live"
+        android:textColor="#3FB950"
+        android:textSize="11sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 </FrameLayout>
