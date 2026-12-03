@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { agoLabel } from "@/composables/useNow";
 import { ref, onMounted, onBeforeUnmount, computed, watch, nextTick } from "vue";
 import { useRoute, RouterLink } from "vue-router";
 import { useAuthStore } from "@/stores/auth";
@@ -711,7 +712,7 @@ function geolocate() {
       <div v-if="devicesError" class="banner warn">{{ devicesError }}</div>
 
       <div v-if="devices.length > 0" class="table-scroll">
-      <table class="data" style="margin-top: 0.5rem">
+      <table class="data stack-sm" style="margin-top: 0.5rem">
         <thead>
           <tr>
             <th>Device ID</th>
@@ -723,8 +724,8 @@ function geolocate() {
         </thead>
         <tbody>
           <tr v-for="d in devices" :key="d.device_id">
-            <td><code>{{ d.device_id }}</code></td>
-            <td>
+            <td data-l="Device"><code>{{ d.device_id }}</code></td>
+            <td data-l="Kind">
               <span class="badge">{{ d.kind ?? "unknown" }}</span>
               <span
                 v-if="!d.mapped"
@@ -734,7 +735,7 @@ function geolocate() {
                 {{ d.warn_count ?? "?" }} drops/24h
               </span>
             </td>
-            <td>
+            <td data-l="Vehicle">
               <select
                 :aria-label="`Vehicle for ${d.device_id}`"
                 :value="d.vehicle_id ?? ''"
@@ -750,13 +751,13 @@ function geolocate() {
                 </option>
               </select>
             </td>
-            <td>
-              <code v-if="d.last_seen_at">
-                {{ d.last_seen_at.slice(0, 19).replace("T", " ") }}
-              </code>
+            <td data-l="Last seen">
+              <span v-if="d.last_seen_at" :title="d.last_seen_at.slice(0, 19).replace('T', ' ')">
+                {{ agoLabel(Date.parse(d.last_seen_at)) }}
+              </span>
               <span v-else class="muted">—</span>
             </td>
-            <td>
+            <td class="actions">
               <button
                 v-if="d.mapped"
                 class="ghost"

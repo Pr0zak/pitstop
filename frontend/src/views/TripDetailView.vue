@@ -242,16 +242,18 @@ const TRIP_SERIES = computed<TripSeries[]>(() => {
     const litresPerHour = (gPerS * 3600) / GASOLINE_G_PER_L;
     return imp ? litresPerHour * L_PER_US_GAL : litresPerHour;
   };
+  // Strokes match the phone's ChartPalette (Palette.kt) metric for metric,
+  // so a trip reads the same on both clients; change both together.
   return [
     { metric: "vehicle_speed",          label: imp ? "Speed (mph)" : "Speed (km/h)", stroke: "#2f81f7", scale: "speed",   axisLabel: imp ? "mph" : "km/h",   transform: (v) => (imp ? v * 0.621371 : v), defaultVisible: true },
-    { metric: "engine_rpm",             label: "RPM",                                stroke: "#3fb950", scale: "rpm",     axisLabel: "rpm",                  transform: (v) => v,                       defaultVisible: true },
-    { metric: "coolant_temp",           label: `Coolant (${degUnit})`,               stroke: "#d29922", scale: "temp",    axisLabel: degUnit,                transform: cToDisp,                        defaultVisible: false },
-    { metric: "throttle_position",      label: "Throttle (%)",                       stroke: "#a78bfa", scale: "pct",     axisLabel: "%",                    transform: (v) => v,                       defaultVisible: false },
-    { metric: "engine_load",            label: "Load (%)",                           stroke: "#ec4899", scale: "pct",     axisLabel: "%",                    transform: (v) => v,                       defaultVisible: false },
-    { metric: "manifold_pressure",      label: `MAP (${presUnit})`,                  stroke: "#06b6d4", scale: "kpa",     axisLabel: presUnit,               transform: kpaToDisp,                      defaultVisible: false },
-    { metric: "maf_air_flow",           label: "MAF (g/s)",                          stroke: "#14b8a6", scale: "maf",     axisLabel: "g/s",                  transform: (v) => v,                       defaultVisible: false },
-    { metric: "fuel_level",             label: "Fuel (%)",                           stroke: "#f97316", scale: "pct",     axisLabel: "%",                    transform: (v) => v,                       defaultVisible: false },
-    { metric: "control_module_voltage", label: "Battery (V)",                        stroke: "#facc15", scale: "volt",    axisLabel: "V",                    transform: (v) => v,                       defaultVisible: false },
+    { metric: "engine_rpm",             label: "RPM",                                stroke: "#f59e0b", scale: "rpm",     axisLabel: "rpm",                  transform: (v) => v,                       defaultVisible: true },
+    { metric: "coolant_temp",           label: `Coolant (${degUnit})`,               stroke: "#ef4444", scale: "temp",    axisLabel: degUnit,                transform: cToDisp,                        defaultVisible: false },
+    { metric: "throttle_position",      label: "Throttle (%)",                       stroke: "#14b8a6", scale: "pct",     axisLabel: "%",                    transform: (v) => v,                       defaultVisible: false },
+    { metric: "engine_load",            label: "Load (%)",                           stroke: "#eab308", scale: "pct",     axisLabel: "%",                    transform: (v) => v,                       defaultVisible: false },
+    { metric: "manifold_pressure",      label: `MAP (${presUnit})`,                  stroke: "#a78bfa", scale: "kpa",     axisLabel: presUnit,               transform: kpaToDisp,                      defaultVisible: false },
+    { metric: "maf_air_flow",           label: "MAF (g/s)",                          stroke: "#06b6d4", scale: "maf",     axisLabel: "g/s",                  transform: (v) => v,                       defaultVisible: false },
+    { metric: "fuel_level",             label: "Fuel (%)",                           stroke: "#22c55e", scale: "pct",     axisLabel: "%",                    transform: (v) => v,                       defaultVisible: false },
+    { metric: "control_module_voltage", label: "Battery (V)",                        stroke: "#f472b6", scale: "volt",    axisLabel: "V",                    transform: (v) => v,                       defaultVisible: false },
     { metric: "intake_air_temp",        label: `Intake (${degUnit})`,                stroke: "#94a3b8", scale: "temp",    axisLabel: degUnit,                transform: cToDisp,                        defaultVisible: false },
 
     // --- Fuel + exhaust -------------------------------------------------
@@ -262,7 +264,7 @@ const TRIP_SERIES = computed<TripSeries[]>(() => {
     // Fuel rate gets its own scale rather than sharing "maf" — both are
     // mass/volume flows but they're an order of magnitude apart, so
     // sharing would flatten one of them.
-    { metric: "engine_fuel_rate",       label: imp ? "Fuel rate (gal/h)" : "Fuel rate (L/h)", stroke: "#e11d48", scale: "fuelrate", axisLabel: imp ? "gal/h" : "L/h", transform: fuelRate,                       defaultVisible: false },
+    { metric: "engine_fuel_rate",       label: imp ? "Fuel rate (gal/h)" : "Fuel rate (L/h)", stroke: "#f97316", scale: "fuelrate", axisLabel: imp ? "gal/h" : "L/h", transform: fuelRate,                       defaultVisible: false },
     // Deliberately NOT converted to lb/h — MAF above is likewise left in
     // its native g/s, and kg/h is how the PID is quoted. Flip both together
     // if imperial mass flow is ever wanted.
@@ -272,18 +274,18 @@ const TRIP_SERIES = computed<TripSeries[]>(() => {
     // would squash coolant and intake into a flat band at the bottom.
     // B1/B2 share one scale with each other because their *divergence* is
     // the diagnostic — on separate axes a split would be invisible.
-    { metric: "catalyst_temp_b1",       label: `Cat B1 (${degUnit})`,                stroke: "#f0abfc", scale: "cattemp", axisLabel: `${degUnit} cat`,       transform: cToDisp,                        defaultVisible: false },
-    { metric: "catalyst_temp_b2",       label: `Cat B2 (${degUnit})`,                stroke: "#d946ef", scale: "cattemp", axisLabel: `${degUnit} cat`,       transform: cToDisp,                        defaultVisible: false },
+    { metric: "catalyst_temp_b1",       label: `Cat B1 (${degUnit})`,                stroke: "#fb7185", scale: "cattemp", axisLabel: `${degUnit} cat`,       transform: cToDisp,                        defaultVisible: false },
+    { metric: "catalyst_temp_b2",       label: `Cat B2 (${degUnit})`,                stroke: "#e879f9", scale: "cattemp", axisLabel: `${degUnit} cat`,       transform: cToDisp,                        defaultVisible: false },
     // Commanded vs measured: one shared "lambda" scale is mandatory here —
     // the whole point of the pair is reading the gap between them, which
     // only means anything when both sit on the same axis. Unitless, so no
     // imperial branch; 3 decimals because the interesting range is
     // 0.98–1.02 and 2 decimals quantises the signal away.
-    { metric: "commanded_afr_ratio",    label: "AFR cmd (λ)",                        stroke: "#0d9488", scale: "lambda",  axisLabel: "λ",                    transform: (v) => v,                       defaultVisible: false, decimals: 3 },
-    { metric: "o2_s1_lambda",           label: "O2 lambda (λ)",                      stroke: "#5eead4", scale: "lambda",  axisLabel: "λ",                    transform: (v) => v,                       defaultVisible: false, decimals: 3 },
+    { metric: "commanded_afr_ratio",    label: "AFR cmd (λ)",                        stroke: "#38bdf8", scale: "lambda",  axisLabel: "λ",                    transform: (v) => v,                       defaultVisible: false, decimals: 3 },
+    { metric: "o2_s1_lambda",           label: "O2 lambda (λ)",                      stroke: "#818cf8", scale: "lambda",  axisLabel: "λ",                    transform: (v) => v,                       defaultVisible: false, decimals: 3 },
     // ~3500 kPa on this fleet. Same pressure policy as MAP above — both
     // convert, so the chart never mixes unit systems within one dimension.
-    { metric: "fuel_rail_pressure",     label: `Rail press (${presUnit})`,           stroke: "#fb7185", scale: "railp",   axisLabel: presUnit,               transform: kpaToDisp,                      defaultVisible: false },
+    { metric: "fuel_rail_pressure",     label: `Rail press (${presUnit})`,           stroke: "#34d399", scale: "railp",   axisLabel: presUnit,               transform: kpaToDisp,                      defaultVisible: false },
 
     // --- Distance -------------------------------------------------------
     // Absolute odometer, already offset-corrected by the API (get_trip

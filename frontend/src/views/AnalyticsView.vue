@@ -507,10 +507,36 @@ const CATEGORY_COLORS: Record<string, string> = {
 function categoryColor(name: string): string {
   return CATEGORY_COLORS[name] ?? CATEGORY_COLORS.Other;
 }
-const breakdownMaxMonth = computed(() => {
+// One row per month up to 18 months; past that, one row per year. A
+// 10-year window drew 93 month rows (~4,000 px of page) and stretched the
+// cards beside it into empty columns.
+const BREAKDOWN_MONTHLY_MAX = 18;
+const breakdownRows = computed(() => {
   const months = breakdownQ.data.value?.months ?? [];
-  return months.length ? Math.max(...months.map((m) => m.total)) : 0;
+  if (months.length <= BREAKDOWN_MONTHLY_MAX) {
+    return months.map((m) => ({
+      key: m.month,
+      label: new Date(m.month).toLocaleDateString([], { month: "short", year: "2-digit" }),
+      total: m.total,
+      categories: m.categories,
+    }));
+  }
+  const years = new Map<string, { total: number; categories: Record<string, number> }>();
+  for (const m of months) {
+    const y = m.month.slice(0, 4);
+    const row = years.get(y) ?? { total: 0, categories: {} };
+    row.total += m.total;
+    for (const [k, v] of Object.entries(m.categories)) row.categories[k] = (row.categories[k] ?? 0) + v;
+    years.set(y, row);
+  }
+  return [...years.entries()].map(([y, row]) => ({ key: y, label: y, ...row }));
 });
+const breakdownByYear = computed(
+  () => (breakdownQ.data.value?.months?.length ?? 0) > BREAKDOWN_MONTHLY_MAX,
+);
+const breakdownMaxMonth = computed(() =>
+  breakdownRows.value.length ? Math.max(...breakdownRows.value.map((m) => m.total)) : 0,
+);
 
 // MPG by driving environment (Task #87). Each trip classified by
 // avg_speed_kph into Highway / Mixed / City, MPG averaged per class.
@@ -743,17 +769,15 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
         <section v-if="breakdownQ.data.value?.months?.length" class="card">
           <header class="head-inline">
             <h2>Cost by category <span class="tag-fixed">{{ window === "all" ? "max: 10 years" : windowLabel }}</span></h2>
-            <span class="muted small num">{{ fmtMoney(breakdownTotal, 0) }} total</span>
+            <span class="muted small num">{{ fmtMoney(breakdownTotal, 0) }} total<template v-if="breakdownByYear"> · by year</template></span>
           </header>
           <div class="breakdown-rows">
             <div
-              v-for="m in breakdownQ.data.value!.months"
-              :key="m.month"
+              v-for="m in breakdownRows"
+              :key="m.key"
               class="breakdown-row"
             >
-              <span class="breakdown-month muted">
-                {{ new Date(m.month).toLocaleDateString([], { month: "short", year: "2-digit" }) }}
-              </span>
+              <span class="breakdown-month muted">{{ m.label }}</span>
               <span
                 class="breakdown-bar"
                 :title="
