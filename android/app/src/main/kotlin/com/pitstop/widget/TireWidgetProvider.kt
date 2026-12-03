@@ -151,6 +151,7 @@ class TireWidgetProvider : AppWidgetProvider() {
             setImageViewBitmap(R.id.tire_widget_image, TireWidgetRender.render(m, size))
             setContentDescription(R.id.tire_widget_image, describe(m))
             setOnClickPendingIntent(android.R.id.background, openHome(context))
+            WidgetCapture.decorate(this, context, android.R.id.background, R.drawable.tire_widget_bg, R.drawable.tire_widget_bg_live)
         }
 
     /**

@@ -362,6 +362,20 @@ class PitstopBridgeService : Service() {
                 }
             }
         }
+        // Home-screen widgets ring green while we are capturing from the
+        // WiCAN: BLE connected AND an OBD frame within the last minute (a
+        // connected dongle with the engine off is not a capture). Rechecked
+        // every 10 s so the ring also drops when frames stop.
+        scope.launch {
+            while (isActive) {
+                val s = stateBus.status.value
+                val lastObd = s.lastObdFrameAtMs
+                val capturing = s.phase == BridgePhase.Connected &&
+                    lastObd != null && System.currentTimeMillis() - lastObd < 60_000L
+                com.pitstop.widget.WidgetCapture.set(applicationContext, capturing)
+                kotlinx.coroutines.delay(10_000L)
+            }
+        }
         // OBD-quiet watchdog: if engine_state has been On for ≥60s
         // with no fresh OBD frame, force engine_off and seal the
         // drive. Catches the case where the WiCAN goes silent
@@ -588,6 +602,7 @@ class PitstopBridgeService : Service() {
 
     override fun onDestroy() {
         logBuffer.info("bridge service destroying")
+        com.pitstop.widget.WidgetCapture.set(applicationContext, false)
         scope.cancel()
         pendingExtended = null
         restoreDefaultHeaderIfDirty()

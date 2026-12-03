@@ -191,6 +191,7 @@ class FuelWidgetProvider : AppWidgetProvider() {
                 setViewVisibility(R.id.widget_range, android.view.View.GONE)
             }
             setOnClickPendingIntent(R.id.widget_root, openAppPendingIntent(context))
+            WidgetCapture.decorate(this, context, R.id.widget_root, R.drawable.fuel_widget_bg, R.drawable.fuel_widget_bg_live)
         }
     }
 
