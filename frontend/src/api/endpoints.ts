@@ -691,7 +691,11 @@ export interface TireCornerHistory {
   aired_up_at?: string | null;
   slope_psi_per_week: number | null;
   slope_samples: number;
+  /** From the Slow-leak check (temperature-corrected, split at air-ups),
+   *  the same rule as the phone's Insights card. */
   possible_slow_leak: boolean;
+  /** That check's rate for a flagged tire, psi/day (negative); else null. */
+  leak_psi_per_day?: number | null;
   warmup_median_psi: number | null;
   /** Placard verdict on current_cold_kpa. */
   /** Door-placard verdict (server: pitstop/tires.py placard_verdict).

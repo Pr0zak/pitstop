@@ -96,6 +96,24 @@ def test_tire_leak_detects_loss_before_air_up() -> None:
     assert card["value_unit"] == "psi/day"
 
 
+def test_leaking_corners_is_the_card_rule_and_names_every_tire() -> None:
+    # 2026-12-02: the web's tile said RR, the phone's card FR. Both now read
+    # leaking_corners, and the card names every flagged tire, worst first.
+    fr = _hourly([(0, 34), (12, 33), (24, 32), (36, 31)])  # 2 psi a day
+    rr = _hourly([(h, 34 - h / 24 * 0.2) for h in range(0, 24 * 8, 12)])  # 1.4 psi a week
+    steady = _hourly([(h, 33) for h in range(0, 24 * 8, 12)])
+    hourly = {"fl": steady, "fr": fr, "rl": steady, "rr": rr}
+    leaks, any_seg = ins.leaking_corners(hourly, -0.5)
+    assert any_seg
+    assert set(leaks) == {"fr", "rr"}
+    assert leaks["fr"][0] == pytest.approx(-2.0, abs=0.01)
+    assert leaks["fr"][1] is None  # no air added since
+    card = ins.tire_leak(hourly, None, -0.5)
+    assert card["headline"].startswith("Front right is losing 2.0 psi a day")
+    assert card["headline"].endswith("Also slipping: RR (1.4 psi a week).")
+    assert ins.leaking_corners({"fl": steady}, -0.5)[0] == {}
+
+
 def test_tire_leak_learning_then_good() -> None:
     steady = _hourly([(h, 33) for h in range(0, 48, 6)])
     assert ins.tire_leak({"fl": steady}, None, -0.5)["status"] == "learning"

@@ -238,23 +238,6 @@ export const TIRE_CORNER_COLOR: Record<TireCorner, string> = {
   rr: "#d946ef",
 };
 
-/**
- * PROVISIONAL slow-leak flag: a cold-pressure trend at or below this, resting
- * on at least TIRE_SLOW_LEAK_MIN_SAMPLES cold readings. Mirrors
- * backend/src/pitstop/tires.py (which also returns `possible_slow_leak`).
- * Ambient swings cold pressure ~1 psi per 10 °F, so a cooling season can push
- * all four tires down together — a single tire falling alone is the tell.
- */
-export const TIRE_SLOW_LEAK_PSI_PER_WEEK = -0.5;
-export const TIRE_SLOW_LEAK_MIN_SAMPLES = 4;
-export function isSlowLeak(slopePsiPerWeek: number | null | undefined, samples: number): boolean {
-  return (
-    slopePsiPerWeek != null &&
-    Number.isFinite(slopePsiPerWeek) &&
-    samples >= TIRE_SLOW_LEAK_MIN_SAMPLES &&
-    slopePsiPerWeek <= TIRE_SLOW_LEAK_PSI_PER_WEEK
-  );
-}
 
 /** "−0.4 psi/week" (true minus sign, always psi). */
 export function fmtPsiPerWeek(v: number | null | undefined): string {

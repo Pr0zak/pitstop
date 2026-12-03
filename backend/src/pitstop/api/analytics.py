@@ -31,6 +31,7 @@ from ..tires import (
     valid_tire_value,
 )
 from .fillups import compute_recomputed_mpg
+from .insights import tire_leaks
 
 log = logging.getLogger(__name__)
 
@@ -1494,6 +1495,17 @@ async def tire_history(
         air_ups=air_ups, latest=latest,
     )
     out["window_days"] = days
+    # The leak flag comes from the Slow-leak check (temperature-corrected,
+    # split at air-ups), not from this window's raw cold trend: the raw trend
+    # ignores air-ups and the season, and on 2026-12-02 it flagged RR while
+    # the phone's Slow-leak card flagged FR. slope_psi_per_week stays for the
+    # chart's trend column.
+    async with pool.acquire() as conn:
+        leaks = await tire_leaks(conn, vehicle_id)
+    for corner in out.get("corners", []):
+        hit = leaks.get(corner["corner"])
+        corner["possible_slow_leak"] = hit is not None
+        corner["leak_psi_per_day"] = round(hit[0], 2) if hit else None
     return out
 
 

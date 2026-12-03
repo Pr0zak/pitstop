@@ -138,6 +138,28 @@ async def _days(conn: asyncpg.Connection, vid: UUID) -> list[tuple[str, dict[str
     return [(r["d"], json.loads(r["features"])) for r in rows]
 
 
+async def tire_leaks(
+    conn: asyncpg.Connection, vid: UUID
+) -> dict[str, tuple[float, float | None]]:
+    """The Slow-leak check's verdict per corner ({corner: (psi_per_day,
+    air_added_at)}), from the same temperature-corrected hourly series the
+    card uses, so /analytics/tires flags the same tires."""
+    d30 = _since_day(datetime.now(UTC), 30)
+    rows = await conn.fetch(
+        "SELECT features FROM insight_day_features "
+        "WHERE vehicle_id = $1 AND day >= $2::date ORDER BY day",
+        vid,
+        d30,
+    )
+    hourly: dict[str, list[tuple[float, float]]] = defaultdict(list)
+    for r in rows:
+        f = json.loads(r["features"]) if r["features"] else {}
+        for c, pts in (f.get("tires") or {}).items():
+            hourly[c].extend((float(t), float(v)) for t, v in pts)
+    leaks, _ = ins.leaking_corners(dict(hourly), TIRE_SLOW_LEAK_PSI_PER_WEEK)
+    return leaks
+
+
 def _day_median(days: list[tuple[str, dict[str, Any]]], key: str, min_n: int) -> dict[str, float]:
     """day -> stored median of ``key`` where it rests on >= min_n readings."""
     return {d: f[key][0] for d, f in days if f.get(key) and f[key][1] >= min_n}
