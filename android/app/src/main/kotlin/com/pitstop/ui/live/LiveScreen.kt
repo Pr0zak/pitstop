@@ -111,6 +111,8 @@ fun LiveScreen(
     val battery by viewModel.battery.collectAsStateWithLifecycle()
     val odometerOffsetKm by viewModel.odometerOffsetKm.collectAsStateWithLifecycle()
     val placards by viewModel.placards.collectAsStateWithLifecycle()
+    val fuelDisplay by viewModel.fuelDisplay.collectAsStateWithLifecycle()
+    val tankCapacityL by viewModel.tankCapacityL.collectAsStateWithLifecycle()
 
     val view = LocalView.current
     DisposableEffect(view) {
@@ -136,6 +138,8 @@ fun LiveScreen(
         placardFrontKpa = placards.first,
         placardRearKpa = placards.second,
         battery = battery,
+        fuelDisplay = fuelDisplay,
+        tankCapacityL = tankCapacityL,
     )
 }
 
@@ -163,13 +167,16 @@ internal fun LiveContent(
     placardRearKpa: Double? = null,
     /** Resting battery voltage by day; null hides the card. */
     battery: List<BatteryDay>? = null,
+    /** The server's fuel pick (cluster or estimate); null = none. */
+    fuelDisplay: com.pitstop.domain.FuelSnapshot? = null,
+    tankCapacityL: Double? = null,
     nowMs: Long = System.currentTimeMillis(),
 ) {
     // Stale guard: once OBD has been quiet >10 s the numbers are the last
     // reading, not the current one — say so and dim them.
     val stale = metrics.isNotEmpty() && (obdAgeS == null || obdAgeS > 10)
     if (driveMode) {
-        DriveModeContent(metrics, unitSystem, obdAgeS, stale)
+        DriveModeContent(withFuelDisplay(metrics, live = true, fuelDisplay, tankCapacityL).first, unitSystem, obdAgeS, stale)
         return
     }
     // contentWindowInsets is zeroed because MainActivity's outer Scaffold
@@ -334,15 +341,22 @@ internal fun LiveContent(
             )
 
             // ── Fuel system ───────────────────────────────────────────
+            // Fuel level / Fuel in tank show the level the rest of the app
+            // shows: the cluster's live litres while frames stream, else the
+            // server's fuel_display_l (web parity, LiveView.vue fuelView).
+            // The raw PCM sender sloshes and reads below the dash, so it is
+            // its own "Fuel sensor" tile.
+            val (fuelShown, fuelCaption) = withFuelDisplay(shown, live = !parked, fuelDisplay, tankCapacityL)
             LiveSection(
                 title = "Fuel system",
                 tiles = listOf(
                     TileSpec(
-                        "Fuel level", "fuel_level", UnitFormat.Quantity.Percent, 0,
+                        "Fuel level", FUEL_PCT_KEY, UnitFormat.Quantity.Percent, 0,
                         scale = LiveScale(0.0, 100.0, normal = null, limit = 10.0, low = true),
+                        caption = fuelCaption,
                     ),
-                    // Mode 22 7029, the cluster's own litres; gal for US units.
-                    TileSpec("Fuel in tank", VehicleSignals.FUEL_LEVEL_L, UnitFormat.Quantity.VolumeL, 1),
+                    TileSpec("Fuel in tank", FUEL_L_KEY, UnitFormat.Quantity.VolumeL, 1, caption = fuelCaption),
+                    TileSpec("Fuel sensor", "fuel_level", UnitFormat.Quantity.Percent, 0, caption = "raw, unsmoothed"),
                     // PID 0x9D. The metric is GRAMS PER SECOND; a mass rate
                     // means nothing at a glance, so it renders as a volume
                     // rate — L/h for metric, US gal/h for imperial, exactly
@@ -378,7 +392,7 @@ internal fun LiveContent(
                     // imperial variant.
                     TileSpec("Cmd AFR", "commanded_afr_ratio", UnitFormat.Quantity.Lambda, 3),
                 ),
-                metrics = shown,
+                metrics = fuelShown,
                 muted = muted,
                 ageLine = ageLine,
                 system = unitSystem,
@@ -949,7 +963,7 @@ private fun DriveModeContent(
                 InstantEconomyTile(metrics, system, compact = true, modifier = Modifier.weight(1f), muted = stale)
                 val tiles = listOf(
                     TileSpec("Coolant", "coolant_temp", UnitFormat.Quantity.TempC, 0),
-                    TileSpec("Fuel level", "fuel_level", UnitFormat.Quantity.Percent, 0),
+                    TileSpec("Fuel level", FUEL_PCT_KEY, UnitFormat.Quantity.Percent, 0),
                     TileSpec("Battery", "control_module_voltage", UnitFormat.Quantity.Volt, 1),
                 )
                 for (spec in tiles) {
@@ -970,6 +984,41 @@ private fun DriveModeContent(
 
 /** Synthetic key of the Live odometer tile (cluster miles, or the fallback). */
 private const val ODOMETER_TILE_KEY = "_odometer_display"
+private const val FUEL_PCT_KEY = "_fuel_display_pct"
+private const val FUEL_L_KEY = "_fuel_display_l"
+private const val US_GAL_PER_L = 0.264172
+
+/**
+ * [metrics] plus the two fuel display tiles (percent and litres) and their
+ * caption. While frames stream ([live]) the cluster's own `fuel_level_l` is
+ * used as is; otherwise the server's pick ([display]: cluster or estimate,
+ * the same figure Home shows). Never re-derives the server's rule. Neither
+ * available: the tiles have no value and read "—".
+ */
+private fun withFuelDisplay(
+    metrics: Map<String, MetricSample>,
+    live: Boolean,
+    display: com.pitstop.domain.FuelSnapshot?,
+    tankL: Double?,
+): Pair<Map<String, MetricSample>, String?> {
+    // A WiCAN MQTT value may be a replayed frozen frame (ADR-025): not live.
+    val cluster = if (live) metrics[VehicleSignals.FUEL_LEVEL_L]?.takeIf { !it.fromWicanMqtt } else null
+    if (cluster != null) {
+        val pct = tankL?.takeIf { it > 0 }?.let { (cluster.value / it * 100.0).coerceIn(0.0, 100.0) }
+        val extra = buildMap {
+            put(FUEL_L_KEY, cluster.copy(name = FUEL_L_KEY))
+            pct?.let { put(FUEL_PCT_KEY, cluster.copy(name = FUEL_PCT_KEY, value = it)) }
+        }
+        return metrics + extra to "from cluster, live"
+    }
+    val gal = display?.usGallons ?: return metrics to null
+    val ts = display.readingAtMs ?: 0L
+    val extra = buildMap {
+        put(FUEL_L_KEY, MetricSample(FUEL_L_KEY, gal / US_GAL_PER_L, ts))
+        display.pct?.let { put(FUEL_PCT_KEY, MetricSample(FUEL_PCT_KEY, it, ts)) }
+    }
+    return metrics + extra to display.source.label
+}
 
 /**
  * The odometer tile's value in MILES plus its source caption. Prefers the

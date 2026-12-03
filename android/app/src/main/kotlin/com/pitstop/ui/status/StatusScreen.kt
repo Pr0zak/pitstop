@@ -637,10 +637,12 @@ private fun AttentionRow(
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         icon()
+        // No line cap: a 2-line cap cut the slow-leak warning at "…even
+        // after correcting for", hiding its conclusion ("likely a slow
+        // leak"). A warning is read in full or not at all.
         Text(
             title,
             style = MaterialTheme.typography.bodyMedium,
-            maxLines = 2,
             modifier = Modifier.weight(1f),
         )
         chip()

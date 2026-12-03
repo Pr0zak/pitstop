@@ -116,7 +116,14 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
+        // pitstop is dark-only (PitstopTheme), but enableEdgeToEdge()'s
+        // default follows the SYSTEM light/dark mode: on a light-mode phone
+        // it drew dark status-bar icons on the app's near-black background.
+        // Pin both bars to the dark style so their icons are always light.
+        enableEdgeToEdge(
+            statusBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+            navigationBarStyle = androidx.activity.SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
+        )
         // Belt-and-suspenders fuel-widget refresh. Opening the app is
         // the user's strongest "fix this thing" signal; if the widget
         // got stuck on a failed onUpdate after an APK install (Hilt
