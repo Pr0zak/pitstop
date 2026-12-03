@@ -36,7 +36,6 @@ import { useAuthStore } from "@/stores/auth";
 import { useAsync } from "@/composables/useAsync";
 import * as api from "@/api/endpoints";
 import {
-  fmtRelative,
   fmtMpg,
   fmtMoney,
   fmtDate,
@@ -850,9 +849,6 @@ function onFillupSaved() {
   <div class="overview">
     <header class="head">
       <h1>{{ vehicles.selectedVehicle?.name ?? "Overview" }}</h1>
-      <p class="muted" v-if="vehicles.selectedVehicle">
-        Last seen {{ vehicles.selectedVehicle.last_seen_at ? fmtRelative(vehicles.selectedVehicle.last_seen_at) : "never" }}
-      </p>
     </header>
 
     <div

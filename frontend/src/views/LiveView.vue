@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { agoLabel } from "@/composables/useNow";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useVehiclesStore } from "@/stores/vehicles";
 import { useAuthStore } from "@/stores/auth";
@@ -129,21 +130,14 @@ const newestShownMs = computed<number | null>(() => {
 });
 const parked = computed(() => !liveNow.value && newestShownMs.value != null);
 
-/** "just now" / "7 min ago" / "3 hr ago" / "2 days ago". */
-function ageText(thenMs: number, nowMs: number): string {
-  const s = Math.max(0, Math.floor((nowMs - thenMs) / 1000));
-  if (s < 45) return "just now";
-  if (s < 3600) return `${Math.max(1, Math.round(s / 60))} min ago`;
-  if (s < 86_400) return `${Math.floor(s / 3600)} hr ago`;
-  const d = Math.floor(s / 86_400);
-  return `${d} day${d === 1 ? "" : "s"} ago`;
-}
+// One age format app-wide ("9h ago"): agoLabel from useNow.
+const ageText = (thenMs: number, nowMs: number): string => agoLabel(thenMs, nowMs);
 
-/** Per-tile freshness while parked: "as of 16 hr ago", or "no reading". */
+/** Per-tile freshness while parked: "16h ago", or "no reading". */
 function asOf(...keys: string[]): string {
   for (const k of keys) {
     const v = shown.value[k];
-    if (v) return `as of ${ageText(v.time, tick.value)}`;
+    if (v) return ageText(v.time, tick.value);
   }
   return "no reading";
 }

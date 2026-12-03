@@ -87,7 +87,7 @@ export function myLastLine(
   return date ? `${paid} · ${fmtWhen(date, opts)}` : paid;
 }
 
-/** "just now" / "12 min ago" / "3 h ago" / "4 d ago" — the same buckets
+/** "just now" / "12m ago" / "3h ago" / "4d ago" — the same buckets
  *  as Android's DateLabel.agoMs, so both cards read identically. A price
  *  is only as good as its age, so the card shows ages, not clock times.
  *  Null when the timestamp is missing or unparseable. */
@@ -99,14 +99,15 @@ export function agoText(
   const then = Date.parse(iso);
   if (!Number.isFinite(then)) return null;
   const mins = Math.max(0, Math.floor((nowMs - then) / 60_000));
+  // The app's one age format ("9h ago", as agoLabel in useNow).
   if (mins < 1) return "just now";
-  if (mins < 60) return `${mins} min ago`;
-  if (mins < 48 * 60) return `${Math.floor(mins / 60)} h ago`;
-  return `${Math.floor(mins / (24 * 60))} d ago`;
+  if (mins < 60) return `${mins}m ago`;
+  if (mins < 24 * 60) return `${Math.floor(mins / 60)}h ago`;
+  return `${Math.floor(mins / (24 * 60))}d ago`;
 }
 
 /** Where the search was centred:
- *  vehicle → "Near where Pilot was parked · 3 h ago", home →
+ *  vehicle → "Near where Pilot was parked · 3h ago", home →
  *  "Near home", device → "Near this device", none → null. */
 export function originLine(
   origin: NearbyOrigin | null | undefined,

@@ -87,10 +87,10 @@ class DateLabelTest {
     @Test fun `ago buckets`() {
         val nowMs = now.toInstant().toEpochMilli()
         assertEquals("just now", DateLabel.ago("2026-09-25T18:59:40Z", nowMs))
-        assertEquals("12 min ago", DateLabel.ago("2026-09-25T18:48:00Z", nowMs))
-        assertEquals("2 h ago", DateLabel.ago("2026-09-25T16:55:00Z", nowMs))
-        assertEquals("47 h ago", DateLabel.ago("2026-09-23T20:00:00Z", nowMs))
-        assertEquals("3 d ago", DateLabel.ago("2026-09-22T19:00:00Z", nowMs))
+        assertEquals("12m ago", DateLabel.ago("2026-09-25T18:48:00Z", nowMs))
+        assertEquals("2h ago", DateLabel.ago("2026-09-25T16:55:00Z", nowMs))
+        assertEquals("1d ago", DateLabel.ago("2026-09-23T20:00:00Z", nowMs))
+        assertEquals("3d ago", DateLabel.ago("2026-09-22T19:00:00Z", nowMs))
     }
 
     @Test fun `ago tolerates skew and garbage`() {

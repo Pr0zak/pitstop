@@ -22,13 +22,9 @@ object RangeFormat {
     fun basisLine(basis: RangeBasis?, system: String): String? =
         basis?.let { "at ${UnitFormat.economy(it.mpg, system)} (${it.source.label})" }
 
-    /** "Fuel reading 3 h old" once it is more than an hour old; null when fresh or unknown. */
-    fun readingAge(readingAtMs: Long?, nowMs: Long): String? {
-        val age = readingAtMs?.let { nowMs - it } ?: return null
-        if (age < 3_600_000L) return null
-        val h = age / 3_600_000L
-        return if (h < 48) "Fuel reading $h h old" else "Fuel reading ${h / 24} d old"
-    }
+    /** True once the fuel reading is more than an hour old (its age line turns amber). */
+    fun isOld(readingAtMs: Long?, nowMs: Long): Boolean =
+        readingAtMs != null && nowMs - readingAtMs >= 3_600_000L
 
     /** "5 days ago" / "today" / "yesterday" for a date-ish ISO string. */
     fun daysAgo(iso: String, today: java.time.LocalDate = java.time.LocalDate.now()): String {

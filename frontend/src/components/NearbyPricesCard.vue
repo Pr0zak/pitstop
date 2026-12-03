@@ -62,7 +62,7 @@ const q = useAsync(
   [() => props.vehicleId, grade],
 );
 
-// Ticks the "3 h ago" labels; ages matter more than clock times here.
+// Ticks the "3h ago" labels; ages matter more than clock times here.
 const nowMs = useNow(60_000);
 
 // Whole km ("5 km"), one decimal in miles ("3.1 mi") — as Android words it.

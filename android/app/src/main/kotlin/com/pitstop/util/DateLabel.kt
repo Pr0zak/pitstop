@@ -91,9 +91,10 @@ object DateLabel {
         val mins = (ageMs / 60_000L).coerceAtLeast(0)
         return when {
             mins < 1 -> "just now"
-            mins < 60 -> "$mins min ago"
-            mins < 48 * 60 -> "${mins / 60} h ago"
-            else -> "${mins / (24 * 60)} d ago"
+            // The app's one age format ("9h ago"), the same as the web.
+            mins < 60 -> "${mins}m ago"
+            mins < 24 * 60 -> "${mins / 60}h ago"
+            else -> "${mins / (24 * 60)}d ago"
         }
     }
 

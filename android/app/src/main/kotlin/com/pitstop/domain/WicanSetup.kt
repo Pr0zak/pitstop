@@ -81,10 +81,15 @@ object WicanSetup {
 
     enum class Tone { Neutral, Working, Warn, Bad }
 
-    /** The top-bar pill; null = let the bridge-phase pill speak. */
+    /**
+     * The top-bar pill; null = let the bridge-phase pill speak. A STATE, not
+     * a verb: the verb lives only on the one real button ([action]). When
+     * the pill also said "Connect WiCAN", Home showed it three times.
+     */
     fun pill(s: State): Pair<String, Tone>? = when (s) {
-        State.NoDevice, State.BluetoothNeeded -> "Connect WiCAN" to Tone.Warn
-        State.BluetoothRejected -> "Connect WiCAN" to Tone.Bad
+        State.NoDevice -> "WiCAN not picked" to Tone.Warn
+        State.BluetoothNeeded -> "WiCAN not linked" to Tone.Warn
+        State.BluetoothRejected -> "WiCAN rejected" to Tone.Bad
         State.BluetoothInProgress -> "Connecting WiCAN…" to Tone.Working
         State.AutoStartOff -> "Auto-start off" to Tone.Neutral
         State.Ready -> null

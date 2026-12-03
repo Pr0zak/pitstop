@@ -1035,7 +1035,7 @@ private fun AutoStartStrip(
                             if (status.inCarNow) "In the car now — ready to log."
                             else "Auto-start armed."
                         AutoStartVerdict.NeedsPairing ->
-                            "Not linked to the WiCAN yet — use Turn on auto-start on the WiCAN card."
+                            "Not linked to the WiCAN yet: finish the steps on the WiCAN card above."
                         AutoStartVerdict.Off ->
                             "Off — start drives manually from Home."
                     },

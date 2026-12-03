@@ -49,7 +49,7 @@ class FuelPricesTest {
     }
 
     @Test fun `origin line only for vehicle and home`() {
-        assertEquals("Near where the car was parked · 3 h ago", FuelPrices.originLine("vehicle", "3 h ago"))
+        assertEquals("Near where the car was parked · 3h ago", FuelPrices.originLine("vehicle", "3h ago"))
         assertEquals("Near where the car was parked", FuelPrices.originLine("vehicle", null))
         assertEquals("Near home", FuelPrices.originLine("home", null))
         assertNull(FuelPrices.originLine("device", null))
@@ -62,8 +62,8 @@ class FuelPricesTest {
             FuelPrices.footer(1, 900, cached = false, fetchedAgo = "just now", fetchedAgeMs = 5_000),
         )
         assertEquals(
-            "Prices from Google · 12/900 lookups this month · updated 14 min ago",
-            FuelPrices.footer(12, 900, cached = true, fetchedAgo = "14 min ago", fetchedAgeMs = 14 * 60_000L),
+            "Prices from Google · 12/900 lookups this month · updated 14m ago",
+            FuelPrices.footer(12, 900, cached = true, fetchedAgo = "14m ago", fetchedAgeMs = 14 * 60_000L),
         )
         // cached=false replayed off the offline HTTP cache two days later.
         assertEquals(

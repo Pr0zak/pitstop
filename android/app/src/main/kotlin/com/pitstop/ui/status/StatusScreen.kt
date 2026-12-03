@@ -486,18 +486,20 @@ private fun RangeHeroCard(range: RangeEstimate, nowMs: Long, stale: Boolean) {
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            // Where the fuel figure came from + its age (server-picked).
+            // Where the fuel figure came from + its age (server-picked),
+            // stated once: amber when over an hour old, instead of a second
+            // "Fuel reading 9 h old" line repeating the same age.
+            val old = RangeFormat.isOld(range.fuel.readingAtMs, nowMs)
             range.fuel.caption(nowMs)?.let {
                 Text(
                     it,
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (old) MaterialTheme.ext.warn else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            val age = RangeFormat.readingAge(range.fuel.readingAtMs, nowMs)
-            if (age != null || stale) {
+            if (stale) {
                 Text(
-                    listOfNotNull(age, if (stale) "estimate may be stale" else null).joinToString(" · "),
+                    "estimate may be stale",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.ext.warn,
                 )
@@ -762,20 +764,14 @@ private fun ParkedCard(spot: ParkedSpot, nowMs: Long, onNavigate: () -> Unit) {
     }
 }
 
-/** "since 6:13 PM · 2 h ago" / "since Tue 6:13 PM · 3 d ago". */
+/** "since 6:13 PM · 2h ago" / "since Tue 6:13 PM · 3d ago". */
 internal fun parkedSince(sinceMs: Long?, nowMs: Long, is24h: Boolean): String {
     if (sinceMs == null) return "Last trip's end point"
     val zone = java.time.ZoneId.systemDefault()
     val at = java.time.Instant.ofEpochMilli(sinceMs).atZone(zone)
     val when_ = DateLabel.list(at.toOffsetDateTime().toString(), withTime = true, grouped = false, is24h = is24h)
         .removePrefix("Today ")
-    val mins = ((nowMs - sinceMs) / 60_000L).coerceAtLeast(0)
-    val ago = when {
-        mins < 1 -> "just now"
-        mins < 60 -> "$mins min ago"
-        mins < 48 * 60 -> "${mins / 60} h ago"
-        else -> "${mins / (24 * 60)} d ago"
-    }
+    val ago = DateLabel.agoMs(nowMs - sinceMs)
     return "since $when_ · $ago"
 }
 
@@ -919,7 +915,7 @@ private fun SetupPromptCard(
                     SetupChecklistRow(
                         done = com.pitstop.domain.WicanSetup.action(wican) == null,
                         label = "WiCAN",
-                        missing = com.pitstop.domain.WicanSetup.pill(wican)?.first?.lowercase() ?: "ready",
+                        missing = com.pitstop.domain.WicanSetup.pill(wican)?.first?.removePrefix("WiCAN ")?.lowercase() ?: "ready",
                     )
                 }
             }

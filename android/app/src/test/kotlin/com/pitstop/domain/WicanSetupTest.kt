@@ -34,7 +34,7 @@ class WicanSetupTest {
         val s = WicanSetup.evaluate(ready.copy(bond = Bond.None, cdmAssociated = false))
         assertEquals(State.BluetoothNeeded, s)
         assertTrue(WicanSetup.blocksLink(s))
-        assertEquals("Connect WiCAN", WicanSetup.pill(s)!!.first)
+        assertEquals("WiCAN not linked", WicanSetup.pill(s)!!.first)
         assertEquals("Connect WiCAN", WicanSetup.action(s))
     }
 
