@@ -51,7 +51,20 @@ export const useVehiclesStore = defineStore("vehicles", () => {
     persistSelection();
   }
 
-  async function fetchVehicles(): Promise<Vehicle[]> {
+  // The request in flight, so a second caller waits for it instead of
+  // seeing an empty list (Fleet rendered "No vehicles yet" on a fresh load
+  // because the app shell's fetch was still running when it asked).
+  let inflight: Promise<Vehicle[]> | null = null;
+
+  function fetchVehicles(): Promise<Vehicle[]> {
+    if (inflight) return inflight;
+    inflight = doFetchVehicles().finally(() => {
+      inflight = null;
+    });
+    return inflight;
+  }
+
+  async function doFetchVehicles(): Promise<Vehicle[]> {
     loading.value = true;
     error.value = null;
     try {
@@ -80,7 +93,7 @@ export const useVehiclesStore = defineStore("vehicles", () => {
   }
 
   async function ensureLoaded(): Promise<void> {
-    if (!loaded.value && !loading.value) await fetchVehicles();
+    if (!loaded.value) await fetchVehicles();
   }
 
   return {
