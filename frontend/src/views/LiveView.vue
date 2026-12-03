@@ -234,14 +234,26 @@ const atfTemp = computed(() => num("atf_temp")); // °C
 const activeCyl = computed(() => num("active_cylinders"));
 
 // TPMS (Mode 22): pressures in kPa, temps in °C, mapped per wheel as the dash.
+// While live, the sensors stay asleep until the car rolls, so the stream has
+// no tire values for the first minutes. Each corner falls back to the seeded
+// last reading, which TpmsCar greys ("last, 9h ago") until the sensor
+// reports again, instead of a blank corner. The phone does the same.
+function tireSample(key: string) {
+  return shown.value[key] ?? seed.value[key] ?? null;
+}
+function tireNum(key: string): number | null {
+  const v = tireSample(key)?.value;
+  const n = typeof v === "number" ? v : typeof v === "string" ? Number(v) : NaN;
+  return Number.isFinite(n) ? n : null;
+}
 const tirePressure = computed(() =>
-  Object.fromEntries(TIRE_CORNERS.map((c) => [c, num(`tire_pressure_${c}`)])),
+  Object.fromEntries(TIRE_CORNERS.map((c) => [c, tireNum(`tire_pressure_${c}`)])),
 );
 const tireTemp = computed(() =>
-  Object.fromEntries(TIRE_CORNERS.map((c) => [c, num(`tire_temp_${c}`)])),
+  Object.fromEntries(TIRE_CORNERS.map((c) => [c, tireNum(`tire_temp_${c}`)])),
 );
 const tireTs = computed(() =>
-  Object.fromEntries(TIRE_CORNERS.map((c) => [c, shown.value[`tire_pressure_${c}`]?.time ?? null])),
+  Object.fromEntries(TIRE_CORNERS.map((c) => [c, tireSample(`tire_pressure_${c}`)?.time ?? null])),
 );
 const tireKeys = TIRE_CORNERS.map((c) => `tire_pressure_${c}`);
 

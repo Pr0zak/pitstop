@@ -492,12 +492,18 @@ internal fun LiveContent(
             // ── Tires (TPMS, Mode 22 on module 26) ───────────────────
             // Whole psi in both unit systems, as on the dash. Rendered even
             // with no readings: corners say "—" (Live tiles are never hidden).
+            // While live, the TPMS sensors stay asleep until the car rolls,
+            // so the stream has no tire values for the first minutes. Each
+            // corner falls back to the server's last reading for it
+            // (/readings/latest), which TpmsGrid greys as "last, 9h ago"
+            // until the sensor reports again, instead of a blank corner.
+            val tireSample = { m: String -> shown[m] ?: parkedMetrics[m] }
             val tires = VehicleSignals.tpms(
-                VehicleSignals.Corner.entries.associateWith { shown[it.pressureMetric]?.value },
-                VehicleSignals.Corner.entries.associateWith { shown[it.tempMetric]?.value },
+                VehicleSignals.Corner.entries.associateWith { tireSample(it.pressureMetric)?.value },
+                VehicleSignals.Corner.entries.associateWith { tireSample(it.tempMetric)?.value },
                 placardFrontKpa,
                 placardRearKpa,
-                VehicleSignals.Corner.entries.associateWith { shown[it.pressureMetric]?.tsMs },
+                VehicleSignals.Corner.entries.associateWith { tireSample(it.pressureMetric)?.tsMs },
             )
             LiveSection(
                 title = "Tires",
@@ -511,7 +517,9 @@ internal fun LiveContent(
                         placardRearKpa = placardRearKpa,
                         nowMs = nowMs,
                     )
-                    val newest = VehicleSignals.newestPressureMs(shown.mapValues { it.value.tsMs })
+                    val newest = VehicleSignals.newestPressureMs(
+                        (parkedMetrics + shown).mapValues { it.value.tsMs },
+                    )
                     ageLine(newest)?.let { age ->
                         Text(
                             age,
