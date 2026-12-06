@@ -198,5 +198,5 @@ object InsightsFixtures {
         ),
     )
     val uiLoading = InsightsUi(loading = true)
-    val uiError = InsightsUi(error = "This server doesn't have Insights yet. Update the server to see them.")
+    val uiError = InsightsUi(error = "This server doesn't support insights.")
 }

@@ -249,8 +249,7 @@ object VehicleSignals {
         else cs.dropLast(1).joinToString(", ") { it.label } + " and " + cs.last().label
 
     /**
-     * The whole set in one sentence, worst status first: "FR is under-inflated:
-     * add air now", "FR is 3 psi lower than the others", "2 tires under the
+     * The whole set in one sentence, worst status first: "FR is under-inflated", "FR is 3 psi lower than the others", "2 tires under the
      * 35 psi placard", "All four tires at pressure now". Null when no tire reports.
      */
     fun tireHeadline(tires: List<Tire>, placardFrontKpa: Double?, placardRearKpa: Double?): Pair<TireStatus, String>? {
@@ -261,7 +260,7 @@ object VehicleSignals {
         val hit = Corner.entries.filter { st[it] == worst }
         val text = when (worst) {
             TireStatus.UNDER_INFLATED ->
-                "${cornerList(hit)} ${if (hit.size == 1) "is" else "are"} under-inflated: add air now"
+                "${cornerList(hit)} ${if (hit.size == 1) "is" else "are"} under-inflated"
             TireStatus.LOW -> if (hit.size == 1) {
                 val highest = tires.mapNotNull { it.pressureKpa }.max()
                 // Difference of the whole-psi numbers on screen, so "3 psi lower"

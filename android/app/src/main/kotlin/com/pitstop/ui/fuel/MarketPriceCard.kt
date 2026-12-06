@@ -78,7 +78,7 @@ fun MarketPriceCard(
     val (x0, x1) = data.xRange
     val cents = cents(pv(data.meanDiff))
     val headline = "$cents¢ ${if (data.below) "below" else "above"} average"
-    val sub = "per $unitWord over ${data.fills.size} fillup${if (data.fills.size == 1) "" else "s"}  ·  " +
+    val sub = "per $unitWord over ${data.fills.size} fill-up${if (data.fills.size == 1) "" else "s"}  ·  " +
         "${if (data.below) "saved" else "cost"} about ${UnitFormat.money(data.dollars, 0)}"
 
     Card(
@@ -127,7 +127,7 @@ fun MarketPriceCard(
                 yTicks = ticks,
                 yLabel = { UnitFormat.money(it, decimals) },
                 xTicks = FuelCharts.monthTicks(x0, x1, 2),
-                description = "Price you paid per $unitWord at each fillup against the US weekly average: " +
+                description = "Price you paid per $unitWord at each fill-up against the US weekly average: " +
                     "$headline, $sub",
                 lines = listOf(PlotLine(market, compare)),
                 dots = listOf(PlotDots(fills, accent, radius = 4.5.dp)),
@@ -142,7 +142,7 @@ fun MarketPriceCard(
             if (!compact) {
             Text(
                 text = if (f == null) {
-                    "Tap a dot to read a fillup"
+                    "Tap a dot to read a fill-up"
                 } else {
                     val d = pv(f.diff)
                     "${f.date.format(DAY)} · ${UnitFormat.pricePerVolume(f.pricePerGal, system)} · " +
@@ -160,7 +160,7 @@ fun MarketPriceCard(
             Spacer(Modifier.height(6.dp))
             ChartLegend(
                 listOf(
-                    LegendEntry("Your fillups ($perUnit)", accent, LegendGlyph.Dot),
+                    LegendEntry("Your fill-ups ($perUnit)", accent, LegendGlyph.Dot),
                     LegendEntry("US weekly average", compare, LegendGlyph.Line),
                 ),
             )

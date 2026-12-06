@@ -65,7 +65,7 @@ internal fun BridgeSheetContent(
                     Icon(Icons.Outlined.Bluetooth, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.size(12.dp))
                     Text(
-                        if (!state.configured) "Finish setup to start logging drives." else wicanMsg!!,
+                        if (!state.configured) "Setup not finished." else wicanMsg!!,
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f),
                     )

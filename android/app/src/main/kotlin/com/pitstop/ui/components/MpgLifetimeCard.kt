@@ -146,7 +146,7 @@ fun MpgLifetimeCard(
                 }
             }
             if (totalFills > 0) Text(
-                "${UnitFormat.count(totalFills)} fillup${if (totalFills == 1L) "" else "s"}",
+                "${UnitFormat.count(totalFills)} fill-up${if (totalFills == 1L) "" else "s"}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

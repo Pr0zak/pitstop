@@ -86,9 +86,9 @@ object FuelPrices {
         NearbyStatus.NoKey -> "Add a Google Places API key in Settings to see live prices"
         NearbyStatus.NoLocation ->
             if (hasLocationPermission) {
-                "No location to search from yet — the phone has no fix, the car hasn't reported GPS, and no home is set"
+                "No location: no phone fix, no car GPS, no home set."
             } else {
-                "No location to search from — allow location for pitstop, or set a home location in the web Settings"
+                "No location: location permission is off and no home is set."
             }
         NearbyStatus.QuotaReached -> "Monthly lookup limit reached — resets on the 1st"
         NearbyStatus.UpstreamError -> detail?.takeIf { it.isNotBlank() } ?: "Google couldn't answer the price lookup"

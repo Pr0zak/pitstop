@@ -309,8 +309,7 @@ private fun ConnectStep(
     onTest: () -> Unit,
 ) {
     Text(
-        "pitstop logs drives, fuel and economy to your own Pitstop server. " +
-            "It takes about a minute.",
+        "pitstop logs drives, fuel and economy to your Pitstop server.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -354,8 +353,7 @@ private fun ConnectStep(
     )
     if (connTest == ConnTest.Idle) {
         Text(
-            "Test reads your vehicle list. It proves the URL (and the tokens, if " +
-                "your server uses them) work before you move on. Nothing is written.",
+            "Test reads the vehicle list to check the URL and tokens. Nothing is written.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -390,7 +388,7 @@ private fun VehicleStep(
     onTest: () -> Unit,
 ) {
     Text(
-        "Drives and fillups from this phone are filed under this vehicle.",
+        "Drives and fill-ups from this phone are filed under this vehicle.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -438,11 +436,11 @@ private fun PermissionsStep(
     onPair: () -> Unit,
 ) {
     Text(
-        "Android asks for each of these separately. Here is why pitstop needs them:",
+        "Android asks for each of these separately. Why pitstop needs them:",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    ReasonRow(Icons.Outlined.LocationOn, "Location", "Maps your drives and tags fillups with the station.")
+    ReasonRow(Icons.Outlined.LocationOn, "Location", "Maps your drives and tags fill-ups with the station.")
     ReasonRow(Icons.Outlined.Bluetooth, "Nearby devices", "Talks to the WiCAN dongle over Bluetooth.")
     ReasonRow(Icons.Outlined.Notifications, "Notifications", "Shows the ongoing \"recording\" notification Android requires.")
     FilledTonalButton(onClick = onRequestPermissions, modifier = Modifier.fillMaxWidth()) {
@@ -463,13 +461,12 @@ private fun PermissionsStep(
     )
     com.pitstop.ui.components.WicanSetupCard(ui = w, onAction = onPair)
     Text(
-        "Plug the WiCAN in and turn the ignition on first. Setting it up is optional — drives " +
-            "can always be started from Home.",
+        "WiCAN setup is optional. Drives can be started from Home.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Text(
-        "You can change any of this later in Settings.",
+        "All of this can be changed later in Settings.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

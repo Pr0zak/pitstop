@@ -69,7 +69,6 @@ class DriveSummaryNotifier @Inject constructor(
                     NotificationCompat.Builder(context, AppNotifications.DRIVE_SUMMARY_CHANNEL_ID)
                         .setSmallIcon(R.drawable.ic_stat_car)
                         .setContentTitle(DriveSummary.batchTitle(plan, system))
-                        .setContentText("Tap to see them in Trips")
                         .setAutoCancel(true)
                         .setContentIntent(AppNotifications.openTrips(context, AppNotifications.DRIVE_BATCH_ID))
                         .build(),

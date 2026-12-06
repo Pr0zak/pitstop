@@ -44,7 +44,7 @@ class FuelPricesTest {
         assertEquals("Monthly lookup limit reached — resets on the 1st", msg("quota_reached"))
         assertEquals("API key not valid", msg("upstream_error", detail = "API key not valid"))
         assertEquals("Google couldn't answer the price lookup", msg("upstream_error", detail = ""))
-        assert(msg("no_location", perm = false)!!.contains("allow location"))
+        assert(msg("no_location", perm = false)!!.contains("permission is off"))
         assert(msg("brand_new_status")!!.contains("update pitstop"))
     }
 

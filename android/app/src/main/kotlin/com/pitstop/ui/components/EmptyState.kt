@@ -92,9 +92,9 @@ fun LoadErrorState(
         icon = Icons.Outlined.CloudOff,
         title = "Couldn't load $what",
         body = if (offline) {
-            "You look to be offline. Check the connection and try again."
+            "No network connection."
         } else {
-            "The server didn't answer. Check Settings → Connection, then retry."
+            "The server didn't answer."
         },
         actionLabel = "Retry",
         onAction = onRetry,

@@ -490,7 +490,7 @@ internal fun safeRange(min: Double, max: Double): Pair<Double, Double> =
 @Suppress("unused")
 private fun unusedKeepImport(): Pair<Double, Double> = max(0.0, 0.0) to 0.0
 
-/** One "vs your usual" line: "34 vs 31 mph (+10%)". */
+/** One "vs usual" line: "34 vs 31 mph (+10%)". */
 internal data class Comparison(
     val label: String,
     val text: String,

@@ -182,7 +182,7 @@ private fun RunningBody(
     )
     if (running.uploadedThisPass > 0) {
         Text(
-            text = "${running.uploadedThisPass} done so far this sync",
+            text = "${running.uploadedThisPass} uploaded this sync",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -219,7 +219,7 @@ private fun FinishedBody(
                             } else {
                                 ""
                             }
-                    UploadOutcome.Stalled -> "Sync stopped — a drive keeps failing"
+                    UploadOutcome.Stalled -> "Sync stopped: a drive failed repeatedly"
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Medium,
