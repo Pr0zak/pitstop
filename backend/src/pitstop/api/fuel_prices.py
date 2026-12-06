@@ -211,7 +211,7 @@ async def nearby(
     pool: asyncpg.Pool = Depends(get_pool),
 ) -> dict[str, Any]:
     if (lat is None) != (lon is None):
-        raise HTTPException(status_code=422, detail="lat and lon go together")
+        raise HTTPException(status_code=422, detail="lat and lon must both be given")
 
     async with pool.acquire() as conn:
         key = await conn.fetchval("SELECT places_api_key FROM settings WHERE id = 1")

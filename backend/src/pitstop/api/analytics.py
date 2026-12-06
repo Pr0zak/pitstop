@@ -1061,12 +1061,12 @@ async def anomalies(
             "type": "mpg_below_baseline",
             "severity": "warn" if pct > -12 else "danger",
             "headline": (
-                f"MPG is {abs(pct):.1f}% below your baseline at "
+                f"MPG is {abs(pct):.1f}% below baseline at "
                 f"{bucket_lo}–{bucket_hi}°F"
             ),
             "detail": (
-                f"Last {len(deviations)} fillups: {avg_actual:.1f} mpg "
-                f"vs {avg_expected:.1f} expected for this temperature."
+                f"Last {len(deviations)} fill-ups: {avg_actual:.1f} mpg, "
+                f"expected {avg_expected:.1f} mpg at this temperature."
             ),
             "deep_link": "/analytics",
             # Fingerprint lets the frontend store a dismiss cooldown

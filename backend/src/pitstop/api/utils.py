@@ -47,13 +47,13 @@ async def resolve_url(
     url: Annotated[str, Query(min_length=10, max_length=500)],
 ) -> dict[str, str | int]:
     if not _HTTP_URL.match(url):
-        raise HTTPException(status_code=400, detail="url must be https://...")
+        raise HTTPException(status_code=400, detail="URL must start with https://")
     if not _host_allowed(url):
         raise HTTPException(
             status_code=400,
             detail=(
-                "host not in resolver allowlist "
-                f"({', '.join(_ALLOWED_HOSTS)})"
+                "host not allowed "
+                f"(allowed: {', '.join(_ALLOWED_HOSTS)})"
             ),
         )
 
@@ -67,7 +67,7 @@ async def resolve_url(
                 resp = await client.head(current)
             except httpx.HTTPError as e:
                 raise HTTPException(
-                    status_code=502, detail=f"upstream error: {e}"
+                    status_code=502, detail=f"upstream request failed: {e}"
                 ) from e
             if resp.status_code in (301, 302, 303, 307, 308):
                 loc = resp.headers.get("location")
