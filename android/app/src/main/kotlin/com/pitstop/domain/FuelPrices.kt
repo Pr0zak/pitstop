@@ -86,13 +86,13 @@ object FuelPrices {
         NearbyStatus.NoKey -> "Add a Google Places API key in Settings to see live prices"
         NearbyStatus.NoLocation ->
             if (hasLocationPermission) {
-                "No location: no phone fix, no car GPS, no home set."
+                "No location: no phone fix, no car GPS and no home set."
             } else {
                 "No location: location permission is off and no home is set."
             }
         NearbyStatus.QuotaReached -> "Monthly lookup limit reached — resets on the 1st"
         NearbyStatus.UpstreamError -> detail?.takeIf { it.isNotBlank() } ?: "Google couldn't answer the price lookup"
-        null -> "This server returned a status the app doesn't know — update pitstop"
+        null -> "Unknown status from the server"
     }
 
     /**
@@ -135,7 +135,7 @@ object FuelPrices {
     /** "You paid $3.29 · Sep 12"; null when the user has no fillup there. */
     fun youPaid(price: Double?, dateLabel: String?, locale: Locale = Locale.getDefault()): String? {
         if (price == null) return null
-        return listOfNotNull("You paid ${price(price, null, locale)}", dateLabel?.takeIf { it.isNotBlank() })
+        return listOfNotNull("Paid ${price(price, null, locale)}", dateLabel?.takeIf { it.isNotBlank() })
             .joinToString(" · ")
     }
 

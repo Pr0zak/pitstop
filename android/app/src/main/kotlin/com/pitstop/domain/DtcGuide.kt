@@ -197,7 +197,7 @@ object DtcGuide {
             "Yes. You may smell fuel; start with the gas cap.",
             "Loose or worn gas cap", "Cracked EVAP hose", "Faulty purge or vent valve"))
         add(e("P0441", "EVAP incorrect purge flow", DtcSeverity.MONITOR,
-            "Yes. You may notice rough idle or hard starting after refuelling.",
+            "Yes. You may notice rough idle or hard starting after refueling.",
             "Faulty purge valve", "Cracked or blocked EVAP hose", "Faulty vent valve"))
         add(e("P0442", "EVAP small leak detected", DtcSeverity.MONITOR,
             "Yes. Check the gas cap clicks shut; the light can take a few drives to clear.",
@@ -215,7 +215,7 @@ object DtcGuide {
             "Yes. Tighten or replace the gas cap; the light clears after a few drives.",
             "Gas cap loose, missing or damaged"))
         add(e("P0496", "EVAP high purge flow", DtcSeverity.CHECK_SOON,
-            "Usually drivable, but it may stall or start hard right after refuelling.",
+            "Usually drivable, but it may stall or start hard right after refueling.",
             "Purge valve stuck open", "Faulty purge valve wiring"))
         // ── Speed, idle, electrical ────────────────────────────────
         add(e("P0500", "Vehicle speed sensor", DtcSeverity.CHECK_SOON,

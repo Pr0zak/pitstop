@@ -200,7 +200,7 @@ class PitstopApp : Application(), Configuration.Provider {
             "Drive sync reminders",
             NotificationManager.IMPORTANCE_LOW,
         ).apply {
-            description = "Reminds you when local drive recordings are waiting to upload"
+            description = "Drives waiting to upload"
             setShowBadge(true)
             enableVibration(false)
             setSound(null, null)
@@ -217,8 +217,7 @@ class PitstopApp : Application(), Configuration.Provider {
             "Device alerts",
             NotificationManager.IMPORTANCE_DEFAULT,
         ).apply {
-            description = "OBD dongle faults that need attention, such as a " +
-                "hang that stops logging until it is unplugged."
+            description = "OBD data stopped while the car is moving"
         }
         nm.createNotificationChannel(deviceAlertChannel)
 
@@ -243,7 +242,7 @@ class PitstopApp : Application(), Configuration.Provider {
                 com.pitstop.notif.AppNotifications.VEHICLE_ALERT_CHANNEL_ID,
                 "Vehicle alerts",
                 NotificationManager.IMPORTANCE_DEFAULT,
-            ).apply { description = "A new check-engine (trouble) code appeared" },
+            ).apply { description = "A new trouble code appeared" },
         )
     }
 

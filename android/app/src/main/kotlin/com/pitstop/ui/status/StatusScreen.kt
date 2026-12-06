@@ -887,9 +887,9 @@ private fun SetupPromptCard(
             )
             Text(
                 when {
-                    serverIncomplete -> "Finish setup to see your data"
-                    wican == com.pitstop.domain.WicanSetup.State.AutoStartOff -> "One step from auto-logging"
-                    else -> "Connect your WiCAN"
+                    serverIncomplete -> "Setup not finished"
+                    wican == com.pitstop.domain.WicanSetup.State.AutoStartOff -> "Auto-start is off"
+                    else -> "WiCAN not connected"
                 },
                 style = MaterialTheme.typography.titleMedium,
                 textAlign = TextAlign.Center,
@@ -925,7 +925,7 @@ private fun SetupPromptCard(
                 modifier = Modifier.fillMaxWidth().padding(top = 6.dp),
             ) {
                 Text(
-                    if (serverIncomplete) "Set up now"
+                    if (serverIncomplete) "Set up"
                     else com.pitstop.domain.WicanSetup.action(wican) ?: "Open settings",
                 )
             }
@@ -952,9 +952,9 @@ private fun WicanLine(state: com.pitstop.domain.WicanSetup.State, onAction: () -
             )
             Text(
                 if (state == com.pitstop.domain.WicanSetup.State.AutoStartOff) {
-                    "Drives won't start logging on their own"
+                    "Auto-start is off"
                 } else {
-                    "The WiCAN can't connect yet"
+                    "WiCAN not connected"
                 },
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f),

@@ -31,7 +31,7 @@ fun ImportConfirmDialog(
                 val server = payload.apiBaseUrl
                 if (!server.isNullOrBlank()) {
                     Text(
-                        "This will point pitstop — including your drive, GPS and " +
+                        "This will point Pitstop — including drive, GPS and " +
                             "vehicle data — at:",
                         style = MaterialTheme.typography.bodyMedium,
                     )

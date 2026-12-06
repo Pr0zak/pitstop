@@ -389,12 +389,12 @@ private fun PitstopRootBody(
     if (permRationale) {
         AlertDialog(
             onDismissRequest = { permRationale = false },
-            title = { Text("Permissions pitstop uses") },
+            title = { Text("Permissions Pitstop uses") },
             text = {
                 Text(
                     "Nearby devices finds the WiCAN over Bluetooth. Location tags " +
                         "drives and fill-ups with where they happened. Notifications " +
-                        "tell you when a drive is saved or the car needs attention.",
+                        "report saved drives and vehicle alerts.",
                 )
             },
             confirmButton = {

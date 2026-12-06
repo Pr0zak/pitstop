@@ -51,7 +51,7 @@ class VehicleAlerts @Inject constructor(
                 id,
                 NotificationCompat.Builder(context, AppNotifications.VEHICLE_ALERT_CHANNEL_ID)
                     .setSmallIcon(R.drawable.ic_stat_warning)
-                    .setContentTitle("New check-engine code $code · ${g.title} · ${g.severity.label}")
+                    .setContentTitle("New trouble code $code · ${g.title} · ${g.severity.label}")
                     .setContentText(g.safeToDrive)
                     .setStyle(
                         NotificationCompat.BigTextStyle().bigText(

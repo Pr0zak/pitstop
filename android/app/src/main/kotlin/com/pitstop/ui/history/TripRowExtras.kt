@@ -109,8 +109,8 @@ internal fun TripMpgBar(mpg: Double?, avgMpg: Double?, modifier: Modifier = Modi
                 contentDescription = when {
                     mpg == null -> "No economy for this trip"
                     avgMpg == null -> "Economy bar"
-                    mpg >= avgMpg -> "At or above your 30-day average"
-                    else -> "Below your 30-day average"
+                    mpg >= avgMpg -> "At or above the 30-day average"
+                    else -> "Below the 30-day average"
                 }
             },
     ) {
@@ -144,9 +144,9 @@ internal fun TripMpgBar(mpg: Double?, avgMpg: Double?, modifier: Modifier = Modi
 
 internal const val MPG_BAR_MAX = 30.0
 
-/** "Tick = your 30-day average, 23.6 mpg". */
+/** "Tick = 30-day average, 23.6 mpg". */
 internal fun mpgBarCaption(avgMpg: Double, system: String): String =
-    "Tick = your 30-day average, ${UnitFormat.economy(avgMpg, system)}"
+    "Tick = 30-day average, ${UnitFormat.economy(avgMpg, system)}"
 
 /** Idle share of the drive; null without both numbers. */
 internal fun idleShare(trip: TripDto): Double? {

@@ -416,7 +416,7 @@ internal fun TripDetailContent(
         }
 
         if (trip.dtcs.isNotEmpty()) {
-            SectionCard(title = "DTCs during trip") {
+            SectionCard(title = "Trouble codes during trip") {
                 for ((index, dtc) in trip.dtcs.withIndex()) {
                     if (index > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
                     DtcRow(dtc = dtc, onClick = { onOpenDtc(dtc.code, trip.vehicleId) })
@@ -757,7 +757,7 @@ private fun SecondaryStatsCard(trip: TripDetailDto, unitSystem: String) {
             val s = it % 60
             add("Idle time" to if (m > 0) "${m}m ${s}s" else "${s}s")
         }
-        if (trip.dtcCount > 0) add("DTCs fired" to trip.dtcCount.toString())
+        if (trip.dtcCount > 0) add("Trouble codes" to trip.dtcCount.toString())
         // Odometer start → end on ONE row. Server-side these are already
         // offset-corrected against the vehicle's odometer_offset_km, so
         // they read the same as the dash.

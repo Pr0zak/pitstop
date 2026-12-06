@@ -72,7 +72,7 @@ import kotlinx.coroutines.launch
 
 /** The wizard's three steps, in order. */
 internal enum class WizardStep(val title: String) {
-    Connect("Connect to your server"),
+    Connect("Connect to the server"),
     Vehicle("Pick this phone's vehicle"),
     Permissions("Permissions & WiCAN"),
 }
@@ -309,7 +309,7 @@ private fun ConnectStep(
     onTest: () -> Unit,
 ) {
     Text(
-        "pitstop logs drives, fuel and economy to your Pitstop server.",
+        "Pitstop logs drives, fuel and economy to the Pitstop server.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -353,7 +353,7 @@ private fun ConnectStep(
     )
     if (connTest == ConnTest.Idle) {
         Text(
-            "Test reads the vehicle list to check the URL and tokens. Nothing is written.",
+            "Test reads the vehicle list. Nothing is written.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -436,12 +436,12 @@ private fun PermissionsStep(
     onPair: () -> Unit,
 ) {
     Text(
-        "Android asks for each of these separately. Why pitstop needs them:",
+        "Android asks for each permission separately:",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    ReasonRow(Icons.Outlined.LocationOn, "Location", "Maps your drives and tags fill-ups with the station.")
-    ReasonRow(Icons.Outlined.Bluetooth, "Nearby devices", "Talks to the WiCAN dongle over Bluetooth.")
+    ReasonRow(Icons.Outlined.LocationOn, "Location", "Maps drives and tags fill-ups with the station.")
+    ReasonRow(Icons.Outlined.Bluetooth, "Nearby devices", "Connects to the WiCAN over Bluetooth.")
     ReasonRow(Icons.Outlined.Notifications, "Notifications", "Shows the ongoing \"recording\" notification Android requires.")
     FilledTonalButton(onClick = onRequestPermissions, modifier = Modifier.fillMaxWidth()) {
         Text(if (permissionsAsked) "Review permissions again" else "Allow permissions")
@@ -466,7 +466,7 @@ private fun PermissionsStep(
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     Text(
-        "All of this can be changed later in Settings.",
+        "These settings can be changed later.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -490,8 +490,8 @@ private fun connTestPill(connTest: ConnTest): Pair<PillTone, String> = when (val
     is ConnTest.Ok -> PillTone.Healthy to
         if (!c.tokensRequired) "Connected · no token needed"
         else "Connected · ${c.vehicles.size} vehicle" + if (c.vehicles.size == 1) "" else "s"
-    ConnTest.BadUrl -> PillTone.Offline to "Check the URL"
-    ConnTest.BadToken -> PillTone.Offline to "Check the Query token"
+    ConnTest.BadUrl -> PillTone.Offline to "URL not reachable"
+    ConnTest.BadToken -> PillTone.Offline to "QUERY token rejected"
     is ConnTest.Unreachable -> PillTone.Offline to "Can't reach the server"
     is ConnTest.ServerError -> PillTone.Degraded to "Server error ${c.code}"
 }

@@ -382,7 +382,7 @@ internal fun ServiceContent(
             }
 
             if (ui.reminders.isNotEmpty()) {
-                SectionTitle("Reminders")
+                SectionTitle("Service reminders")
                 for (r in ui.reminders) {
                     ReminderCard(
                         item = r,
@@ -433,7 +433,7 @@ internal fun ServiceContent(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Outlined.Build, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.size(8.dp))
-                            Text("No active reminders", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+                            Text("No active service reminders", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                         }
                         Text(
                             "Start one from today's odometer" + (ui.currentOdo?.let { " (${dist(it)})" } ?: "") + ":",
@@ -481,7 +481,7 @@ internal fun ServiceContent(
                 EmptyState(
                     icon = Icons.Outlined.Build,
                     title = "No services logged yet",
-                    body = "Services logged on the web or imported from Fuelio show up here.",
+                    body = "Services logged on the web or imported from Fuelio appear here.",
                 )
             } else {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {

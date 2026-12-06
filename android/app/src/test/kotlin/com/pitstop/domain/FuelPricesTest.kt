@@ -45,7 +45,7 @@ class FuelPricesTest {
         assertEquals("API key not valid", msg("upstream_error", detail = "API key not valid"))
         assertEquals("Google couldn't answer the price lookup", msg("upstream_error", detail = ""))
         assert(msg("no_location", perm = false)!!.contains("permission is off"))
-        assert(msg("brand_new_status")!!.contains("update pitstop"))
+        assertEquals("Unknown status from the server", msg("brand_new_status"))
     }
 
     @Test fun `origin line only for vehicle and home`() {
@@ -74,8 +74,8 @@ class FuelPricesTest {
     }
 
     @Test fun `you paid line`() {
-        assertEquals("You paid $3.29 · Sep 12", FuelPrices.youPaid(3.29, "Sep 12", us))
-        assertEquals("You paid $3.299", FuelPrices.youPaid(3.299, null, us))
+        assertEquals("Paid $3.29 · Sep 12", FuelPrices.youPaid(3.29, "Sep 12", us))
+        assertEquals("Paid $3.299", FuelPrices.youPaid(3.299, null, us))
         assertNull(FuelPrices.youPaid(null, "Sep 12", us))
     }
 
