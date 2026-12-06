@@ -135,7 +135,7 @@ object FuelPrices {
     /** "You paid $3.29 · Sep 12"; null when the user has no fillup there. */
     fun youPaid(price: Double?, dateLabel: String?, locale: Locale = Locale.getDefault()): String? {
         if (price == null) return null
-        return listOfNotNull("Paid ${price(price, null, locale)}", dateLabel?.takeIf { it.isNotBlank() })
+        return listOfNotNull("Price paid ${price(price, null, locale)}", dateLabel?.takeIf { it.isNotBlank() })
             .joinToString(" · ")
     }
 
