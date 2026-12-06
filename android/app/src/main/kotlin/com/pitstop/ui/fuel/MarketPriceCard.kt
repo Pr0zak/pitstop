@@ -44,7 +44,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * "What you paid vs the market": every fillup's price per gallon (dots)
+ * "Price paid vs the market": every fillup's price per gallon (dots)
  * against the EIA US weekly retail average (line) over the last 52 weeks.
  * The headline is the mean gap per gallon; the dollar figure is that gap
  * times the gallons bought in the window. Metric users read it per litre
@@ -56,7 +56,7 @@ fun MarketPriceCard(
     modifier: Modifier = Modifier,
     initialSelected: Int = -1,
     /**
-     * Home's "Price you paid": shorter chart, no per-dot readout, and the
+     * Home's "Price paid": shorter chart, no per-dot readout, and the
      * whole card is one button ([onClick] → the Fuel tab).
      */
     compact: Boolean = false,
@@ -96,7 +96,7 @@ fun MarketPriceCard(
     ) {
         Column(Modifier.padding(14.dp)) {
             Text(
-                if (compact) "Price you paid" else "What you paid vs the market",
+                if (compact) "Price paid" else "Price paid vs the market",
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.semantics { heading() },
             )
@@ -127,7 +127,7 @@ fun MarketPriceCard(
                 yTicks = ticks,
                 yLabel = { UnitFormat.money(it, decimals) },
                 xTicks = FuelCharts.monthTicks(x0, x1, 2),
-                description = "Price you paid per $unitWord at each fill-up against the US weekly average: " +
+                description = "Price paid per $unitWord at each fill-up against the US weekly average: " +
                     "$headline, $sub",
                 lines = listOf(PlotLine(market, compare)),
                 dots = listOf(PlotDots(fills, accent, radius = 4.5.dp)),
@@ -142,7 +142,7 @@ fun MarketPriceCard(
             if (!compact) {
             Text(
                 text = if (f == null) {
-                    "Tap a dot to read a fill-up"
+                    "Tap a point for details"
                 } else {
                     val d = pv(f.diff)
                     "${f.date.format(DAY)} · ${UnitFormat.pricePerVolume(f.pricePerGal, system)} · " +
@@ -160,7 +160,7 @@ fun MarketPriceCard(
             Spacer(Modifier.height(6.dp))
             ChartLegend(
                 listOf(
-                    LegendEntry("Your fill-ups ($perUnit)", accent, LegendGlyph.Dot),
+                    LegendEntry("Price paid ($perUnit)", accent, LegendGlyph.Dot),
                     LegendEntry("US weekly average", compare, LegendGlyph.Line),
                 ),
             )

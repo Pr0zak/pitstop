@@ -238,7 +238,7 @@ internal fun InsightsContent(
                     ) {
                         CircularProgressIndicator()
                         Text(
-                            "Looking for patterns in your driving…",
+                            "Loading insights…",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -385,7 +385,7 @@ private fun AttentionPanel(cards: List<InsightCardDto>, onJump: (String) -> Unit
                 Column {
                     Text("Nothing needs attention", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                     Text(
-                        "Every check is normal for this period.",
+                        "All checks normal for this period.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -563,7 +563,7 @@ internal fun InsightCard(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                "How we worked this out",
+                                "How this is calculated",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.weight(1f),
@@ -602,9 +602,9 @@ internal fun InsightsEntryCard(ui: InsightsUi, onOpen: () -> Unit, modifier: Mod
     val attention = data?.attention?.mapNotNull { byId[it] }.orEmpty()
     val ext = MaterialTheme.ext
     val (line, color) = when {
-        data == null && ui.loading -> "Looking for patterns…" to MaterialTheme.colorScheme.onSurfaceVariant
-        data == null -> "What your driving data says" to MaterialTheme.colorScheme.onSurfaceVariant
-        attention.isEmpty() -> "All clear" to ext.good
+        data == null && ui.loading -> "Loading insights…" to MaterialTheme.colorScheme.onSurfaceVariant
+        data == null -> "Insights" to MaterialTheme.colorScheme.onSurfaceVariant
+        attention.isEmpty() -> "Nothing needs attention" to ext.good
         else -> InsightFormat.attentionLine(attention.count { it.status == "bad" }, attention.count { it.status == "watch" }) to
             (if (attention.any { it.status == "bad" }) ext.bad else ext.warn)
     }

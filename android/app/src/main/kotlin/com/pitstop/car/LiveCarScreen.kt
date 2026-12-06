@@ -607,7 +607,7 @@ class LiveCarScreen(
             BridgePhase.Connecting -> "Connecting…"
             BridgePhase.Disconnected -> "Reconnecting" + (obdAge?.let { " · last data ${agoText(it)}" } ?: "")
             BridgePhase.Idle -> "Bridge off"
-            BridgePhase.Error -> "Error — tap Reconnect"
+            BridgePhase.Error -> "Bridge error"
         }
         val engine = when (status.engineState) {
             EngineState.On -> "Running"
@@ -641,7 +641,7 @@ class LiveCarScreen(
             else -> "offline"
         }
         return when (status.phase) {
-            BridgePhase.Connected -> "OK · $upload"
+            BridgePhase.Connected -> "Connected · $upload"
             BridgePhase.Scanning -> "Searching"
             BridgePhase.Connecting -> "Connecting…"
             BridgePhase.Disconnected -> "Reconnecting"

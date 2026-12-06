@@ -9,7 +9,7 @@ import kotlin.math.roundToInt
 /** What the drive-summary notifier should post for one upload pass. */
 sealed interface DriveSummaryPlan {
     data class Single(val trip: TripDto) : DriveSummaryPlan
-    data class Batch(val count: Int, val totalKm: Double) : DriveSummaryPlan
+    data class Batch(val count: Int, val totalKm: Double?) : DriveSummaryPlan
 }
 
 object DriveSummary {
@@ -28,7 +28,7 @@ object DriveSummary {
     fun plan(uploadedCount: Int, trips: List<TripDto>): List<DriveSummaryPlan> {
         if (uploadedCount <= 0 || trips.isEmpty()) return emptyList()
         if (uploadedCount > BULK_THRESHOLD) {
-            return listOf(DriveSummaryPlan.Batch(uploadedCount, trips.sumOf { it.distanceKm ?: 0.0 }))
+            return listOf(DriveSummaryPlan.Batch(uploadedCount, trips.mapNotNull { it.distanceKm }.takeIf { it.isNotEmpty() }?.sum()))
         }
         return trips
             .filter { (it.distanceKm ?: 0.0) * KM_TO_MI >= MIN_MILES }
@@ -55,7 +55,7 @@ object DriveSummary {
     }
 
     fun batchTitle(p: DriveSummaryPlan.Batch, system: String): String =
-        "${p.count} drives synced · ${UnitFormat.distanceKm(p.totalKm, system, 0)}"
+        "${p.count} drives synced" + (p.totalKm?.let { " · ${UnitFormat.distanceKm(it, system, 0)}" } ?: "")
 
     /** Duration vs the same-distance-bucket average, in percent. */
     fun durationDeltaPct(trip: TripDto, baseline: TripBaselineDto?): Double? {

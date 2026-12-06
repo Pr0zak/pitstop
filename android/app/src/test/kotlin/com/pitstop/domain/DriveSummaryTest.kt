@@ -27,8 +27,21 @@ class DriveSummaryTest {
         assertEquals(1, plans.size)
         val batch = plans[0] as DriveSummaryPlan.Batch
         assertEquals(4, batch.count)
-        assertEquals(42.2, batch.totalKm, 1e-9)
+        assertEquals(42.2, batch.totalKm!!, 1e-9)
         assertTrue(DriveSummary.batchTitle(batch, "imperial").startsWith("4 drives synced · "))
+    }
+
+    @Test fun `batch total sums only the known distances`() {
+        val plans = DriveSummary.plan(4, listOf(t("a", 10.0), t("b", null), t("c", 20.0), t("d", null)))
+        val batch = plans[0] as DriveSummaryPlan.Batch
+        assertEquals(30.0, batch.totalKm!!, 1e-9)
+    }
+
+    @Test fun `batch title leaves the distance out when none is known`() {
+        val plans = DriveSummary.plan(4, listOf(t("a", null), t("b", null), t("c", null), t("d", null)))
+        val batch = plans[0] as DriveSummaryPlan.Batch
+        assertNull(batch.totalKm)
+        assertEquals("4 drives synced", DriveSummary.batchTitle(batch, "imperial"))
     }
 
     @Test fun `nothing uploaded or nothing resolved means nothing to say`() {
