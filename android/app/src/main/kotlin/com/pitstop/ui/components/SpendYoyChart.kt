@@ -96,7 +96,7 @@ fun SpendYoyChart(
             val p = yoy.thisYear.drop(1).getOrNull(selected)
             Text(
                 text = if (p?.date == null) {
-                    "Tap the line to read a fill-up"
+                    "Tap a point for details"
                 } else {
                     "${p.date.format(DAY)} · $year: ${UnitFormat.money(p.total, 0)}\n" +
                         "$prev by then: ${UnitFormat.money(yoy.lastYearAt(p.x), 0)}"

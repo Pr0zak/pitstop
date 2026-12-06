@@ -571,17 +571,19 @@ internal fun SyncConfirmDialog(
                 } else {
                     "On cellular. $drives queued" +
                         (prompt.payloadBytes?.let { ", ${payloadSizeLabel(it)}" } ?: "") +
-                        "; they will be sent over mobile data. Sync over cellular?"
+                        ". Sync over cellular?"
                 },
             )
         },
         confirmButton = {
-            TextButton(onClick = onConfirm, enabled = !isOffline) {
-                Text(if (isOffline) "OK" else "Sync over cellular")
+            if (isOffline) {
+                TextButton(onClick = onDismiss) { Text("Close") }
+            } else {
+                TextButton(onClick = onConfirm) { Text("Sync over cellular") }
             }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(if (isOffline) "Close" else "Wait for WiFi") }
+        dismissButton = if (isOffline) null else {
+            { TextButton(onClick = onDismiss) { Text("Not now") } }
         },
     )
 }
@@ -644,7 +646,7 @@ internal fun ListHeaderLine(
         )
         if (pendingDrives > 0 && !syncing) {
             TextButton(onClick = onSync, contentPadding = PaddingValues(horizontal = 8.dp)) {
-                Text("Sync $pendingDrives queued", style = MaterialTheme.typography.labelMedium)
+                Text("Sync now ($pendingDrives)", style = MaterialTheme.typography.labelMedium)
             }
         }
     }
@@ -846,8 +848,8 @@ internal fun LazyListScope.listStates(
         filteredEmpty -> item(key = "filtered") {
             EmptyState(
                 icon = Icons.Outlined.FilterAltOff,
-                title = "Nothing matches",
-                body = "No $what match these filters.",
+                title = "No matches",
+                body = "No $what match the filters.",
             )
         }
     }
@@ -1061,7 +1063,7 @@ private fun TripCard(
                         if (idle != null) {
                             val high = idle > 0.2
                             TagChip(
-                                "idle ${fmtTripDuration(trip.idleS ?: 0)} · ${(idle * 100).roundToInt()} %",
+                                "idle ${trip.idleS?.let { fmtTripDuration(it) } ?: "—"} · ${(idle * 100).roundToInt()} %",
                                 if (high) MaterialTheme.ext.warn else MaterialTheme.colorScheme.onSurfaceVariant,
                                 if (high) MaterialTheme.ext.warnContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
                             )
@@ -1092,7 +1094,7 @@ private fun TripCard(
                         }
                         if (trip.dtcCount > 0) {
                             TagChip(
-                                "${trip.dtcCount} DTC",
+                                "${trip.dtcCount} trouble code${if (trip.dtcCount == 1) "" else "s"}",
                                 MaterialTheme.colorScheme.onErrorContainer,
                                 MaterialTheme.colorScheme.errorContainer,
                             )
@@ -1375,7 +1377,7 @@ internal fun FillupMonthHeader(month: com.pitstop.domain.FuelCharts.FillupMonth,
                     .semantics { heading() },
             )
             Text(
-                text = "$n fill${if (n == 1) "" else "s"} · ${UnitFormat.volumeGal(month.gallons, system, 1)} · " +
+                text = "$n fill-up${if (n == 1) "" else "s"} · ${UnitFormat.volumeGal(month.gallons, system, 1)} · " +
                     UnitFormat.money(month.total, 0),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -123,8 +123,7 @@ internal fun MpgHistoryContent(
             }
             Text(
                 "Each dot is one month's economy, from that month's full-tank fill-ups. " +
-                    "The line is the median of each month and the two before it, so one odd tank " +
-                    "doesn't bend the trend.",
+                    "The line is the median of each month and the two before it.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -192,10 +191,10 @@ private fun MpgOverTimeBody(
     val m = series.months.getOrNull(selected)
     Text(
         text = if (m == null) {
-            "Tap or drag the chart to read a month"
+            "Tap a point for details"
         } else {
             "${m.period.format(MONTH_YEAR)} · ${"%.1f".format(disp(m.mpg))} $unit · " +
-                "${m.fills} fill${if (m.fills == 1) "" else "s"}\n3-mo median ${"%.1f".format(disp(m.median3))}"
+                "${m.fills} fill-up${if (m.fills == 1) "" else "s"}\n3-mo median ${"%.1f".format(disp(m.median3))}"
         },
         style = MaterialTheme.typography.bodySmall,
         color = if (m == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,

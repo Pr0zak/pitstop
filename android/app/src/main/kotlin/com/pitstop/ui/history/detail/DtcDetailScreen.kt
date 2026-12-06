@@ -142,7 +142,7 @@ internal fun DtcDetailContent(
             com.pitstop.domain.DtcGuide.lookup(entry.code, entry.description)
         }
         // The description is already the line above; the card leads with what to do.
-        com.pitstop.ui.components.DtcGuidanceCard(guide, heading = "What this means for you")
+        com.pitstop.ui.components.DtcGuidanceCard(guide, heading = "What this means")
 
         // Stats card.
         Card(

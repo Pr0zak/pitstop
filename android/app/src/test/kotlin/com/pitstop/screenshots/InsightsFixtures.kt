@@ -152,12 +152,12 @@ object InsightsFixtures {
     val priceVsMarket = InsightCardDto(
         window = "Last 12 months",
         id = "price_vs_market", group = "cost", title = "Price vs the market", status = "good",
-        headline = "You paid 20¢/gal less than the US average, about $90 saved.",
+        headline = "Price paid 20¢/gal below the US average, about $90 saved.",
         value = -20.0, valueUnit = "¢/gal vs average",
         chart = InsightChartDto(
             kind = "lines", xType = "time", yUnit = "$/gal",
             series = listOf(
-                InsightSeriesDto("You paid", List(20) { i -> listOf<Double?>(T0 + i * 14 * DAY, 2.9 + 0.2 * sin(i / 3.0)) }),
+                InsightSeriesDto("Price paid", List(20) { i -> listOf<Double?>(T0 + i * 14 * DAY, 2.9 + 0.2 * sin(i / 3.0)) }),
                 InsightSeriesDto("US average", List(20) { i -> listOf<Double?>(T0 + i * 14 * DAY, 3.1 + 0.15 * sin(i / 3.0 + 0.4)) }),
             ),
         ),

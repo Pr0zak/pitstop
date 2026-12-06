@@ -238,13 +238,8 @@ class SyncReminderManager @Inject constructor(
 
         return NotificationCompat.Builder(context, PitstopApp.SYNC_REMINDER_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_upload)
-            .setContentTitle("Drives waiting to sync")
-            .setContentText("$count drives not uploaded")
-            .setStyle(
-                NotificationCompat.BigTextStyle().bigText(
-                    "$count drives are queued on this phone.",
-                ),
-            )
+            .setContentTitle("Drives waiting to upload")
+            .setContentText("$count drives queued")
             .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)

@@ -59,12 +59,6 @@ class UpdateCheckWorker @AssistedInject constructor(
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle("Pitstop ${info.latestVersion} available")
             .setContentText("Installed: ${info.currentVersion}")
-            .setStyle(
-                NotificationCompat.BigTextStyle().bigText(
-                    "v${info.latestVersion} is in Google Play; " +
-                        "v${info.currentVersion} is installed.",
-                ),
-            )
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setAutoCancel(true)
             .setContentIntent(pi)

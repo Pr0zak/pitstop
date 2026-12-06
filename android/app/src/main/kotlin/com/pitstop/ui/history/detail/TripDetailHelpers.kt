@@ -233,7 +233,7 @@ internal fun tripNarrative(trip: TripDetailDto, system: String = "imperial"): St
 
     // 6) DTCs.
     val dtcs = trip.dtcs.size
-    if (dtcs > 0) parts += "$dtcs DTC${if (dtcs == 1) "" else "s"} fired"
+    if (dtcs > 0) parts += "$dtcs trouble code${if (dtcs == 1) "" else "s"}"
 
     if (parts.isEmpty()) return ""
     // Join "in <weather>" clause without a separating comma so it
