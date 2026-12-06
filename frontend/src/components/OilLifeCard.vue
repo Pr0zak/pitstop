@@ -45,7 +45,7 @@ const oil = computed(() => {
     >
       <span :style="{ width: `${Math.max(0, Math.min(100, oil.pct))}%` }" />
     </div>
-    <p class="muted oil-note">From the car's Maintenance Minder. Due soon at 15 %, due now at 5 %.</p>
+    <p class="muted oil-note">From the car's Maintenance Minder. Due soon at 15%, due now at 5%.</p>
   </section>
 </template>
 

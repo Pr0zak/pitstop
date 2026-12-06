@@ -878,9 +878,9 @@ function onFillupSaved() {
     </div>
 
     <div v-if="!auth.queryOk" class="card need-token">
-      <h2>API tokens not set</h2>
+      <h2>QUERY token not set</h2>
       <p class="muted">
-        No QUERY token in this browser. Add it in Settings to load data.
+        No QUERY token in this browser.
       </p>
       <RouterLink to="/settings" class="link">Open Settings →</RouterLink>
     </div>
@@ -894,8 +894,7 @@ function onFillupSaved() {
     />
 
     <StateCard v-else-if="vehicles.vehicles.length === 0" state="empty" title="No vehicles yet">
-      Add a vehicle on the <RouterLink to="/vehicles">Vehicles</RouterLink> page, or import your
-      Fuelio history on the <RouterLink to="/fuel/import">Fuel import</RouterLink> page.
+      <RouterLink to="/vehicles">Vehicles</RouterLink> · <RouterLink to="/fuel/import">Fuel import</RouterLink>
     </StateCard>
 
     <template v-else-if="vehicles.selectedVehicle">
@@ -908,7 +907,7 @@ function onFillupSaved() {
               class="fuel-gauge-svg"
               viewBox="0 0 220 160"
               role="img"
-              :aria-label="heroData.fuelLevelPct != null ? `Fuel ${heroData.fuelLevelPct.toFixed(0)} percent` : 'No fuel reading'"
+              :aria-label="heroData.fuelLevelPct != null ? `Fuel ${heroData.fuelLevelPct.toFixed(0)} percent` : 'No reading yet'"
             >
               <path class="gauge-track" :d="gaugeArcPath(100)" fill="none" stroke-width="14" stroke-linecap="round" />
               <path
@@ -939,7 +938,7 @@ function onFillupSaved() {
             <template v-if="heroData.fuelGallons != null && heroData.fuelLevelAge">, </template>
             <template v-if="heroData.fuelSourceLabel">{{ heroData.fuelSourceLabel }}<template v-if="heroData.fuelLevelAge">{{ " " + heroData.fuelLevelAge }}</template></template>
             <template v-else-if="heroData.fuelLevelAge">{{ heroData.fuelLevelAge }}</template>
-            <template v-if="heroData.fuelGallons == null && !heroData.fuelLevelAge">no reading yet</template>
+            <template v-if="heroData.fuelGallons == null && !heroData.fuelLevelAge">No reading yet</template>
           </div>
         </div>
 
@@ -993,7 +992,7 @@ function onFillupSaved() {
               :min="priceScale.min"
               :max="priceScale.max"
               :normal="priceScale.normal"
-              :label="`Latest price against your last ${priceScale.n} fill-ups`"
+              :label="`Latest price against the last ${priceScale.n} fill-ups`"
               :value-text="ppv(heroData.latestPpg)"
             />
             <span class="trend-cap">range of the last {{ priceScale.n }} fill-ups; tick is their average</span>

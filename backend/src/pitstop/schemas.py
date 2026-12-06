@@ -93,7 +93,7 @@ class VehicleCreate(VehicleBase):
         derived = _slugify(self.name)
         if not derived:
             raise ValueError(
-                "could not derive slug from name; please supply slug explicitly"
+                "could not derive slug from name; slug required"
             )
         return derived
 

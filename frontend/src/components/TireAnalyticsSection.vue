@@ -269,7 +269,7 @@ const parkHours = computed(() => q.data.value?.cold_park_hours ?? 3);
             <i class="sw" :style="{ background: TIRE_CORNER_COLOR[c.corner] }" aria-hidden="true" />
             <span class="cc-name">{{ c.label }}</span>
             <span v-if="c.underInflated" class="flag danger">under-inflated</span>
-            <span v-else-if="c.belowSpec" class="flag warn">below spec</span>
+            <span v-else-if="c.belowSpec" class="flag warn">below placard</span>
             <span v-if="c.low" class="flag warn">low</span>
             <span v-if="c.leak" class="flag danger">possible slow leak</span>
           </div>

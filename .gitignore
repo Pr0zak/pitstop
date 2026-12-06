@@ -63,10 +63,10 @@ pid_profiles/*-real.json
 backups/
 
 # Build / runtime
-node_modules/
+node_modules
 __pycache__/
 *.pyc
-.venv/
+.venv
 .pytest_cache/
 .mypy_cache/
 .ruff_cache/

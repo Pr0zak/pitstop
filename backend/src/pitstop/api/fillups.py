@@ -206,7 +206,7 @@ async def get_fillup(
             f"SELECT {_FILLUP_COLS} FROM fillups WHERE id = $1", fillup_id
         )
     if row is None:
-        raise HTTPException(status_code=404, detail="fillup not found")
+        raise HTTPException(status_code=404, detail="fill-up not found")
     out = _row_to_fillup(row)
     await _attach_recomputed_mpg(pool, [out])
     return out
@@ -524,7 +524,7 @@ async def update_fillup(
     async with pool.acquire() as conn:
         row = await conn.fetchrow(sql, fillup_id, *values)
     if row is None:
-        raise HTTPException(status_code=404, detail="fillup not found")
+        raise HTTPException(status_code=404, detail="fill-up not found")
     out = _row_to_fillup(row)
     await _attach_recomputed_mpg(pool, [out])
     return out
@@ -542,7 +542,7 @@ async def delete_fillup(
     async with pool.acquire() as conn:
         result = await conn.execute("DELETE FROM fillups WHERE id = $1", fillup_id)
     if result.endswith(" 0"):
-        raise HTTPException(status_code=404, detail="fillup not found")
+        raise HTTPException(status_code=404, detail="fill-up not found")
 
 
 def _decimal(v: Decimal | int | float | None) -> Decimal | None:

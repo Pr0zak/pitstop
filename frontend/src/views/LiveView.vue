@@ -139,7 +139,7 @@ function asOf(...keys: string[]): string {
     const v = shown.value[k];
     if (v) return ageText(v.time, tick.value);
   }
-  return "no reading";
+  return "No reading yet";
 }
 
 function num(key: string): number | null {
@@ -436,7 +436,7 @@ function trimClass(v: number | null): string {
     </header>
 
     <div v-if="!auth.queryOk" class="card">
-      <p class="muted">Set up your QUERY token in Settings to start the live feed.</p>
+      <p class="muted">QUERY token not set.</p>
     </div>
     <div v-else-if="!vehicleIdRef" class="card">
       <p class="muted">Select a vehicle from the picker above.</p>
@@ -497,13 +497,13 @@ function trimClass(v: number | null): string {
             <h3>Fuel level</h3>
             <div class="big"><QtyValue :text="fmtNum(fuelView?.pct ?? null, 0)" unit="%" /></div>
             <ScaleBar :value="fuelView?.pct ?? null" :min="0" :max="100" :limit="10" limit-side="low"
-                      label="Fuel level" :value-text="`${fmtNum(fuelView?.pct ?? null, 0)} %`" />
-            <div class="tile-age">{{ fuelView?.caption ?? "no reading" }}</div>
+                      label="Fuel level" :value-text="`${fmtNum(fuelView?.pct ?? null, 0)}%`" />
+            <div class="tile-age">{{ fuelView?.caption ?? "No reading yet" }}</div>
           </div>
           <div class="card tile">
             <h3>Fuel in tank</h3>
             <div class="big"><QtyValue :text="fmtVolume(fuelView?.liters ?? null, 'L', 1)" /></div>
-            <div class="tile-age">{{ fuelView?.caption ?? "no reading" }}</div>
+            <div class="tile-age">{{ fuelView?.caption ?? "No reading yet" }}</div>
           </div>
           <div class="card tile wide">
             <h3>Misfires</h3>
@@ -740,7 +740,7 @@ function trimClass(v: number | null): string {
             <div v-if="parked" class="tile-age">{{ asOf('time_since_engine_start') }}</div>
           </div>
           <div class="card tile">
-            <h3>Distance since DTC clear</h3>
+            <h3>Distance since trouble codes cleared</h3>
             <div class="big"><QtyValue :text="fmtInt(distSinceClear)" :unit="distUnit" /></div>
             <div v-if="parked" class="tile-age">{{ asOf('distance_since_code_clear') }}</div>
           </div>

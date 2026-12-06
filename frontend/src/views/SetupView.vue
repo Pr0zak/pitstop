@@ -81,7 +81,7 @@ async function load() {
     if (!setupVehicleId.value && vehicles.value[0]) setupVehicleId.value = vehicles.value[0].id;
     await Promise.all([loadFillupCount(), settings.fetchSettings()]);
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : "fetch failed";
+    error.value = e instanceof Error ? e.message : "Couldn't load setup";
   } finally {
     loading.value = false;
   }
@@ -167,7 +167,7 @@ async function downloadProfile() {
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
   } catch (e) {
-    error.value = e instanceof Error ? e.message : "download failed";
+    error.value = e instanceof Error ? e.message : "Couldn't download profile";
   }
 }
 </script>
@@ -197,7 +197,7 @@ async function downloadProfile() {
       </select>
     </label>
     <div v-else-if="vehicles.length === 0 && !loading" class="banner">
-      No vehicles yet. <RouterLink to="/vehicles">Add one</RouterLink> first; its slug becomes the MQTT topic.
+      No vehicles yet. <RouterLink to="/vehicles">Vehicles</RouterLink>
     </div>
 
     <div v-if="error" class="banner danger" role="alert">{{ error }}</div>
@@ -362,7 +362,7 @@ async function downloadProfile() {
             :checked="dhcpDone"
             @change="(e) => { dhcpDone = (e.target as HTMLInputElement).checked; saveFlag('setup_pihole_done', dhcpDone); }"
           />
-          Reserved <code>{{ brokerHost }}</code> for the pitstop server
+          Reserved <code>{{ brokerHost }}</code> for the Pitstop server
         </label>
       </div>
     </section>
@@ -383,7 +383,7 @@ async function downloadProfile() {
         <p class="muted">
           Disabled by default
           (<RouterLink to="/settings#integrations">Settings → Integrations</RouterLink>). When
-          enabled with a long-lived token, pitstop republishes readings as MQTT discovery sensors.
+          enabled with a long-lived token, Pitstop republishes readings as MQTT discovery sensors.
         </p>
         <div class="actions">
           <RouterLink class="link" to="/settings#integrations">Open Settings <ExternalLink :size="12" /></RouterLink>

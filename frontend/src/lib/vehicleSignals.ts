@@ -351,7 +351,7 @@ export function tireHeadline(
   const labels = hit.map((x) => x.t.label);
   let text: string;
   if (worst === "under") {
-    text = `${cornerList(labels)} ${hit.length === 1 ? "is" : "are"} under-inflated: add air now`;
+    text = `${cornerList(labels)} ${hit.length === 1 ? "is" : "are"} under-inflated`;
   } else if (worst === "low") {
     if (hit.length === 1) {
       const highest = Math.max(...reporting.map((x) => x.t.pressureKpa as number));

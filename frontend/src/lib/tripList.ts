@@ -160,13 +160,13 @@ export interface IdleInfo {
   high: boolean;
 }
 
-/** "idle 2m · 21 %", or "idle —" when the trip has no idle figure. */
+/** "idle 2m · 21%", or "idle —" when the trip has no idle figure. */
 export function idleInfo(t: Pick<Trip, "idle_s" | "duration_s">): IdleInfo {
   const idle = t.idle_s;
   const dur = t.duration_s;
   if (idle == null || dur == null || !(dur > 0)) return { text: "idle —", high: false };
   const share = idle / dur;
-  return { text: `idle ${shortDuration(idle)} · ${Math.round(share * 100)} %`, high: share > 0.2 };
+  return { text: `idle ${shortDuration(idle)} · ${Math.round(share * 100)}%`, high: share > 0.2 };
 }
 
 /** One-word WMO weather label: 0 clear, 1–3 cloudy, 45–48 fog, 51–67 rain,

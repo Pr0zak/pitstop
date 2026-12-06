@@ -135,7 +135,7 @@ async function loadFleet() {
       }),
     );
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : "load failed";
+    error.value = e instanceof Error ? e.message : "Couldn't load fleet";
   } finally {
     loading.value = false;
   }
@@ -286,13 +286,13 @@ const overall = computed(() => {
       </p>
     </header>
 
-    <StateCard v-if="!auth.queryOk" state="empty" title="No query token">
-      Set up your QUERY token in <RouterLink to="/settings">Settings</RouterLink> to load fleet data.
+    <StateCard v-if="!auth.queryOk" state="empty" title="QUERY token not set">
+      <RouterLink to="/settings">Settings</RouterLink>
     </StateCard>
     <StateCard v-else-if="loading && rows.length === 0" state="loading" title="Loading fleet…" />
     <StateCard v-else-if="error" state="error" :message="error" @retry="loadFleet" />
     <StateCard v-else-if="rows.length === 0" state="empty" title="No vehicles yet">
-      Add one on the <RouterLink to="/vehicles">Vehicles</RouterLink> page.
+      <RouterLink to="/vehicles">Vehicles</RouterLink>
     </StateCard>
 
     <div v-else class="grid">

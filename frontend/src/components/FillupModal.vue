@@ -259,7 +259,7 @@ async function save() {
   saveError.value = null;
   // Client-side guards. The backend requires non-null odo + fuel_volume;
   // surfacing this here is friendlier than letting it 422 with a generic
-  // "save failed" toast.
+  // "Couldn't save fill-up" toast.
   if (form.value.odo == null || Number.isNaN(form.value.odo)) {
     saveError.value = "Odometer is required";
     saving.value = false;
@@ -302,7 +302,7 @@ async function save() {
     // Pull a useful detail off Axios errors. FastAPI returns 422 with
     // a `detail: [{loc, msg, ...}]` shape — surface the first message
     // so the user sees "Input should be a valid number on body.odo"
-    // instead of a generic "save failed".
+    // instead of a generic "Couldn't save fill-up".
     const axiosErr = e as {
       response?: { data?: { detail?: unknown } };
       message?: string;
@@ -315,7 +315,7 @@ async function save() {
     } else if (typeof detail === "string") {
       saveError.value = detail;
     } else {
-      saveError.value = e instanceof Error ? e.message : "save failed";
+      saveError.value = e instanceof Error ? e.message : "Couldn't save fill-up";
     }
   } finally {
     saving.value = false;

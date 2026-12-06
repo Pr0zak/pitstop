@@ -33,7 +33,7 @@ export const useToastStore = defineStore("toast", () => {
 });
 
 /** Pull a human message out of an axios / fetch error. */
-export function errMessage(e: unknown, fallback = "Request failed"): string {
+export function errMessage(e: unknown, fallback = "Couldn't complete the request"): string {
   const ax = e as { response?: { data?: { detail?: unknown } } };
   const detail = ax?.response?.data?.detail;
   if (typeof detail === "string" && detail) return detail;

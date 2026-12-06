@@ -84,7 +84,7 @@ export const useVehiclesStore = defineStore("vehicles", () => {
       }
       return list;
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "failed to load vehicles";
+      const msg = e instanceof Error ? e.message : "Couldn't load vehicles";
       error.value = msg;
       throw e;
     } finally {

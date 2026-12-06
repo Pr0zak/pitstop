@@ -158,7 +158,7 @@ const widthVar = computed(() =>
         v-if="updateAvailable"
         type="button"
         class="update-badge"
-        :title="`v${latestVersion} available — click to upgrade in place`"
+        :title="`v${latestVersion} available`"
         @click="updateModalOpen = true"
       >
         ↑ v{{ latestVersion }}
@@ -170,7 +170,7 @@ const widthVar = computed(() =>
         title="Check for updates"
         @click="updateModalOpen = true"
       >
-        check for updates
+        Check for updates
       </button>
       <a
         href="https://github.com/Pr0zak/pitstop"
@@ -178,7 +178,7 @@ const widthVar = computed(() =>
         rel="noopener noreferrer"
         class="github-link"
         title="View on GitHub"
-        aria-label="View pitstop on GitHub"
+        aria-label="View Pitstop on GitHub"
       >
         <Github :size="14" />
       </a>

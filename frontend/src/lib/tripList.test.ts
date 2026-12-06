@@ -96,8 +96,8 @@ describe("row extras", () => {
     expect(mpgBar(15, null)).toBeNull();
   });
   it("idle share and weather labels", () => {
-    expect(idleInfo({ idle_s: 95, duration_s: 444 })).toEqual({ text: "idle 2m · 21 %", high: true });
-    expect(idleInfo({ idle_s: 30, duration_s: 600 })).toEqual({ text: "idle 30s · 5 %", high: false });
+    expect(idleInfo({ idle_s: 95, duration_s: 444 })).toEqual({ text: "idle 2m · 21%", high: true });
+    expect(idleInfo({ idle_s: 30, duration_s: 600 })).toEqual({ text: "idle 30s · 5%", high: false });
     expect(idleInfo({ idle_s: null, duration_s: 600 }).text).toBe("idle —");
     expect(shortDuration(3900)).toBe("1h 5m");
     expect(shortDuration(20)).toBe("20s");

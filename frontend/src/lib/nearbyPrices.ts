@@ -7,7 +7,7 @@ import { fmtWhen } from "@/composables/useFormat";
 
 export const GRADE_OPTIONS: readonly { value: FuelGrade; label: string }[] = [
   { value: "REGULAR_UNLEADED", label: "Regular" },
-  { value: "MIDGRADE", label: "Mid" },
+  { value: "MIDGRADE", label: "Mid-grade" },
   { value: "PREMIUM", label: "Premium" },
   { value: "DIESEL", label: "Diesel" },
 ];
@@ -76,14 +76,14 @@ export function otherPricesLine(prices: NearbyOtherPrice[] | null | undefined): 
     .join(" · ");
 }
 
-/** "You paid $3.29 · Sep 12", or null when there is no own history. */
+/** "Price paid $3.29 · Sep 12", or null when there is no own history. */
 export function myLastLine(
   price: number | null | undefined,
   date: string | null | undefined,
   opts: { now?: Date; locale?: string } = {},
 ): string | null {
   if (price == null) return null;
-  const paid = `You paid ${fmtFuelPrice(price)}`;
+  const paid = `Price paid ${fmtFuelPrice(price)}`;
   return date ? `${paid} · ${fmtWhen(date, opts)}` : paid;
 }
 

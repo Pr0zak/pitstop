@@ -1207,7 +1207,7 @@ const summarySentence = computed<string>(() => {
 
   // 7) DTCs.
   if ((t.dtcs?.length ?? 0) > 0) {
-    parts.push(`${t.dtcs!.length} DTC${t.dtcs!.length === 1 ? "" : "s"} fired`);
+    parts.push(`${t.dtcs!.length} trouble code${t.dtcs!.length === 1 ? "" : "s"} fired`);
   }
 
   if (parts.length === 0) return "";
@@ -1302,7 +1302,7 @@ async function toggleTowing(next: boolean) {
     if (trip.value) trip.value.is_towing = next;
   } catch (e: unknown) {
     towingDraft.value = previous;
-    metaError.value = e instanceof Error ? e.message : "couldn't update towing";
+    metaError.value = e instanceof Error ? e.message : "Couldn't update towing";
   } finally {
     towingSaving.value = false;
   }
@@ -1331,7 +1331,7 @@ async function saveMeta() {
     editingNotes.value = false;
     await reload();
   } catch (e: unknown) {
-    metaError.value = e instanceof Error ? e.message : "save failed";
+    metaError.value = e instanceof Error ? e.message : "Couldn't save trip";
   } finally {
     savingMeta.value = false;
   }
@@ -1739,7 +1739,7 @@ async function saveMeta() {
               </template>
               <template v-if="tripPlacard && trip.tires?.below_spec_psi != null && trip.tires?.under_inflated_fraction != null">
                 Placard delta at trip start; amber at {{ trip.tires.below_spec_psi }}+ psi under,
-                “under” at {{ Math.round(trip.tires.under_inflated_fraction * 100) }} % under (the car's TPMS threshold).
+                “under” at {{ Math.round(trip.tires.under_inflated_fraction * 100) }}% under (the car's TPMS threshold).
               </template>
             </p>
           </div>
@@ -1781,9 +1781,7 @@ async function saveMeta() {
           <div class="card">
             <h3>Notes &amp; tags</h3>
             <p v-if="trip?.gps_only" class="muted small gps-note">
-              No engine data was recorded for this trip — the phone logged it
-              alone. It may not have been this vehicle at all; tag it below so
-              it is obvious later.
+              No engine data was recorded for this trip. The phone logged it alone.
             </p>
             <label class="towing-toggle">
               <input
@@ -1795,8 +1793,7 @@ async function saveMeta() {
               <span>
                 <strong>Towing</strong>
                 <small class="muted">
-                  Fuel economy under tow is not comparable to an ordinary
-                  trip. Flagging it keeps that obvious when you look back.
+                  Fuel economy while towing is not comparable to other trips.
                 </small>
               </span>
             </label>

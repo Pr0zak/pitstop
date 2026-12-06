@@ -33,7 +33,7 @@ export function useAsync<T>(
       if (myToken === token) data.value = result;
     } catch (e: unknown) {
       if (myToken === token) {
-        error.value = e instanceof Error ? e.message : "request failed";
+        error.value = e instanceof Error ? e.message : "Couldn't load";
       }
     } finally {
       if (myToken === token) loading.value = false;

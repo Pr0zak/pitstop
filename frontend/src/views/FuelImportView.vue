@@ -88,7 +88,7 @@ async function runDryRun() {
       attachSlug.value || null,
     );
   } catch (e: unknown) {
-    error.value = errMessage(e, "import failed");
+    error.value = errMessage(e, "Couldn't import fill-ups");
   } finally {
     isLoading.value = false;
   }
@@ -123,7 +123,7 @@ async function commit() {
     toast.success("Fuelio import applied");
     void vehiclesStore.fetchVehicles().catch(() => {});
   } catch (e: unknown) {
-    error.value = errMessage(e, "commit failed");
+    error.value = errMessage(e, "Couldn't import fill-ups");
     confirmOpen.value = false;
   } finally {
     isCommitting.value = false;
