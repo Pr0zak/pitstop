@@ -406,11 +406,11 @@ async def create_vehicle(
             )
         except asyncpg.UniqueViolationError as exc:
             raise HTTPException(
-                status_code=409, detail=f"unique constraint: {exc!s}"
+                status_code=409, detail="duplicate value"
             ) from exc
         except asyncpg.CheckViolationError as exc:
             raise HTTPException(
-                status_code=400, detail=f"check violation: {exc!s}"
+                status_code=400, detail="value not allowed"
             ) from exc
         await conn.execute(
             "INSERT INTO vehicle_state (vehicle_id) VALUES ($1) "
@@ -457,11 +457,11 @@ async def update_vehicle(
             updated = await conn.fetchval(sql, vehicle_id, *values)
         except asyncpg.UniqueViolationError as exc:
             raise HTTPException(
-                status_code=409, detail=f"unique constraint: {exc!s}"
+                status_code=409, detail="duplicate value"
             ) from exc
         except asyncpg.CheckViolationError as exc:
             raise HTTPException(
-                status_code=400, detail=f"check violation: {exc!s}"
+                status_code=400, detail="value not allowed"
             ) from exc
         if updated is None:
             raise HTTPException(status_code=404, detail="vehicle not found")

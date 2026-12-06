@@ -117,7 +117,7 @@ async def create_expense(
             )
         except asyncpg.ForeignKeyViolationError as exc:
             raise HTTPException(
-                status_code=400, detail=str(exc)
+                status_code=400, detail="unknown vehicle_id or cost_type_id"
             ) from exc
     assert row is not None
     return _row_to_expense(row)

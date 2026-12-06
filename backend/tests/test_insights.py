@@ -45,7 +45,7 @@ def test_short_trips_compares_under_10_with_over_20() -> None:
     trips += [_trip(50 + i, minutes=30, miles=20, mpg=24) for i in range(10)]
     card = ins.short_trips(trips)
     assert card["value"] == 50
-    assert "50% of all your trips" in card["detail"]
+    assert "50% of all trips" in card["detail"]
 
 
 def test_fuel_rate_is_grams_per_second() -> None:
@@ -144,7 +144,7 @@ def test_fuel_trim_split_combines_days() -> None:
     day = {"trim": {"1idle": [9.0, 40], "1cruise": [1.0, 40], "2idle": [8.0, 40], "2cruise": [0.5, 40]}}
     card = ins.fuel_trim_split([day, day])
     assert card["status"] == "watch"
-    assert "air (vacuum) leak" in card["headline"]
+    assert "Fuel trim is highest at idle" in card["headline"]
     assert ins.fuel_trim_split([day])["status"] == "learning"
 
 

@@ -305,7 +305,7 @@ def _parse_hex(text: str) -> bytes:
     try:
         return bytes.fromhex(cleaned)
     except ValueError as e:
-        raise HTTPException(status_code=400, detail=f"not hex: {text!r}") from e
+        raise HTTPException(status_code=400, detail=f"not valid hex: {text!r}") from e
 
 
 def _resolve_base_url(override: str | None) -> str:
@@ -316,7 +316,7 @@ def _resolve_base_url(override: str | None) -> str:
     """
     url = (override or settings.wican_url).strip().rstrip("/")
     if not url:
-        raise HTTPException(status_code=400, detail="no WiCAN address: set WICAN_URL or enter one")
+        raise HTTPException(status_code=400, detail="no WiCAN address set")
     if "://" not in url:
         url = f"http://{url}"
     host = urlparse(url).hostname or ""
@@ -390,7 +390,7 @@ async def run(req: RunRequest) -> dict[str, Any]:
         module_id, request = probe.module_id, bytes.fromhex("22" + probe.did)
     else:
         if not req.module_id or not req.data:
-            raise HTTPException(status_code=400, detail="pick a probe or give module_id + data")
+            raise HTTPException(status_code=400, detail="probe or module_id and data required")
         module_id, request = req.module_id.upper(), _parse_hex(req.data)
     if not request or request[0] != 0x22 or len(request) < 3:
         raise HTTPException(

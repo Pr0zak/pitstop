@@ -436,7 +436,7 @@ async def purge_logs(
     args: list[Any] = [cutoff]
     if level:
         if level not in ("debug", "info", "warn", "error"):
-            raise HTTPException(status_code=400, detail="bad level")
+            raise HTTPException(status_code=400, detail="level invalid")
         args.append(level)
         where.append(f"level = ${len(args)}")
     clause = " AND ".join(where)
@@ -761,8 +761,7 @@ async def trigger_upgrade(
         raise HTTPException(
             status_code=503,
             detail=(
-                "/var/run/docker.sock not mounted in the backend container. "
-                "Run the CT migration first (deploy/migrate-image-pinned.sh)."
+                "/var/run/docker.sock is not mounted in the backend container."
             ),
         )
     # Self-heal the single-slot job state — the sidecar runs detached so
@@ -800,7 +799,7 @@ async def trigger_upgrade(
             raise HTTPException(status_code=502, detail="no latest release tag found")
 
     if not re.fullmatch(r"v?\d+\.\d+\.\d+", target):
-        raise HTTPException(status_code=400, detail="bad target tag format")
+        raise HTTPException(status_code=400, detail="target tag format invalid")
 
     # Schema-compatibility preflight. Must happen here — synchronously,
     # before the sidecar is spawned — because the sidecar is detached and
