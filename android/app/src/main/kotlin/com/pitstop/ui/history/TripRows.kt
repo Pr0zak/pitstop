@@ -72,7 +72,8 @@ fun tripEconomyLabel(trip: TripDto, system: String): String {
     val mpg = tripMpg(trip)
     return when {
         mpg != null -> "${UnitFormat.economyNumber(mpg, system)} ${UnitFormat.economyUnit(system)}"
-        (trip.distanceKm ?: 0.0) < MIN_MPG_DISTANCE_KM -> "too short for ${UnitFormat.economyUnit(system)}"
+        trip.distanceKm == null -> "no distance data"
+        trip.distanceKm < MIN_MPG_DISTANCE_KM -> "too short for ${UnitFormat.economyUnit(system)}"
         else -> "no fuel data"
     }
 }

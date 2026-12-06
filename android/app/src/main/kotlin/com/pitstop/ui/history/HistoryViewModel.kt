@@ -21,6 +21,7 @@ import com.pitstop.log.LogBuffer
 import com.pitstop.net.NetworkMonitor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -33,6 +34,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /**
@@ -182,6 +184,8 @@ enum class TripGroupKey(val label: String) {
 data class SyncConfirmPrompt(
     val pendingCount: Int,
     val reason: String,
+    /** Total size of the queued payload files; null until measured. */
+    val payloadBytes: Long? = null,
 )
 
 /** Multi-select state for the Trips list — drives the merge-N-trips
@@ -482,10 +486,18 @@ class HistoryViewModel @Inject constructor(
         when (networkMonitor.classify()) {
             NetworkMonitor.NetworkClass.Unmetered -> doDrain()
             NetworkMonitor.NetworkClass.Metered -> {
-                _syncConfirm.value = SyncConfirmPrompt(
-                    pendingCount = pending,
-                    reason = "cellular",
-                )
+                val prompt = SyncConfirmPrompt(pendingCount = pending, reason = "cellular")
+                _syncConfirm.value = prompt
+                viewModelScope.launch {
+                    val bytes = withContext(Dispatchers.IO) {
+                        runCatching {
+                            pendingDao.unackedPayloadFilePaths().sumOf { java.io.File(it).length() }
+                        }.getOrNull()
+                    }
+                    if (bytes != null && _syncConfirm.value == prompt) {
+                        _syncConfirm.value = prompt.copy(payloadBytes = bytes)
+                    }
+                }
                 logBuffer.info(
                     "history: sync-now blocked, awaiting cellular confirm",
                     mapOf("pending" to pending),

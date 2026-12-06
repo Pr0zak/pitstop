@@ -1734,10 +1734,12 @@ async function saveMeta() {
               </div>
             </div>
             <p class="muted small ts-note">
-              Low: {{ trip.tires?.low_delta_psi ?? 2 }} psi or more below the highest tire at trip end.
-              <template v-if="tripPlacard">
-                Placard delta at trip start; amber at {{ trip.tires?.below_spec_psi ?? 3 }}+ psi under,
-                “under” at {{ Math.round((trip.tires?.under_inflated_fraction ?? 0.25) * 100) }} % under (the car's TPMS threshold).
+              <template v-if="trip.tires?.low_delta_psi != null">
+                Low: {{ trip.tires.low_delta_psi }} psi or more below the highest tire at trip end.
+              </template>
+              <template v-if="tripPlacard && trip.tires?.below_spec_psi != null && trip.tires?.under_inflated_fraction != null">
+                Placard delta at trip start; amber at {{ trip.tires.below_spec_psi }}+ psi under,
+                “under” at {{ Math.round(trip.tires.under_inflated_fraction * 100) }} % under (the car's TPMS threshold).
               </template>
             </p>
           </div>

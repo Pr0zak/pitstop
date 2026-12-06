@@ -81,4 +81,8 @@ interface PendingDriveDao {
      *  which on-disk payloads have no owning row. */
     @Query("SELECT payloadFilePath FROM pending_drive WHERE payloadFilePath IS NOT NULL")
     suspend fun allPayloadFilePaths(): List<String>
+
+    /** Payload files of drives the server has not acknowledged yet. */
+    @Query("SELECT payloadFilePath FROM pending_drive WHERE payloadFilePath IS NOT NULL AND serverAckAt IS NULL")
+    suspend fun unackedPayloadFilePaths(): List<String>
 }

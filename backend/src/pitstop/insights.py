@@ -728,7 +728,7 @@ def cylinder_mode(trips: Sequence[Trip], feats: Sequence[dict[str, Any] | None])
         )
     share = sum(v[1] for v in bands.values()) / moving * 100
     bars = [_bar(b, v[1] / v[0] * 100, v[0]) for b, v in bands.items() if v[0] >= 30]
-    detail = "Honda's Variable Cylinder Management shuts off one bank at light, steady load to save fuel."
+    detail = "Cylinder deactivation shuts off half the cylinders at light, steady load."
     if len(pairs) >= 8:
         pairs.sort(key=lambda p: p[0])
         half = len(pairs) // 2
@@ -830,7 +830,7 @@ def fuel_trim_split(days: Sequence[dict[str, Any]]) -> dict[str, Any]:
     """days: stored day features for the window (last 30 days)."""
     how = (
         "Fuel trim is how much fuel the computer adds (+) or removes (−) to hit the "
-        "right mixture. We add the short- and long-term trims for each side of the V6 "
+        "right mixture. We add the short- and long-term trims for each bank of the engine "
         "and compare idle (stopped, warm) with steady cruising. Within ±5% is healthy."
     )
     title = "Fuel mixture"
@@ -893,7 +893,7 @@ def bank_balance(daily: dict[str, dict[str, float]]) -> dict[str, Any]:
     """daily: metric -> {YYYY-MM-DD: avg}. Uses ltft_b1/ltft_b2 and
     catalyst_temp_b1/catalyst_temp_b2."""
     how = (
-        "We compare the two sides (banks) of the V6: their long-term fuel trims and "
+        "We compare the two banks of the engine: their long-term fuel trims and "
         "their catalytic-converter temperatures, averaged per day. On a healthy engine "
         "both sides track each other."
     )
@@ -986,7 +986,7 @@ def airflow(daily: dict[str, float]) -> dict[str, Any]:
     """daily: day -> median breathing efficiency (%), all days with enough
     moderate-load samples."""
     how = (
-        "At moderate load (2,000–3,500 rpm, firm throttle, all 6 cylinders) we compare "
+        "At moderate load (2,000–3,500 rpm, firm throttle, all cylinders firing) we compare "
         "the air the engine actually drew in with what it should draw at that speed and "
         "pressure. That ratio should stay constant; a slow fall means a clogging air "
         "filter, a dirty airflow sensor or carbon build-up. We compare your first month "
