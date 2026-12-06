@@ -550,7 +550,8 @@ def wind_rain(trips: Sequence[Trip]) -> dict[str, Any]:
             need=5,
             unit="trips",
         )
-    headline = " and ".join(parts) + "."
+    joined = " and ".join(parts)
+    headline = joined[:1].upper() + joined[1:] + "."
     return _card(
         "wind_rain",
         "fuel",
@@ -857,7 +858,7 @@ def fuel_trim_split(days: Sequence[dict[str, Any]]) -> dict[str, Any]:
     elif cruise > 5 and cruise > idle + 4:
         headline = "Fuel trim is highest under load."
     elif min(v.values()) < -5:
-        headline = "Fuel is being removed (negative trim)."
+        headline = "Fuel trim is negative (running rich)."
     elif worst > 5:
         headline = "Fuel correction is a little high."
     else:
