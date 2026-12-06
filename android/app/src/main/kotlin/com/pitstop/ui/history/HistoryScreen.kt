@@ -569,8 +569,9 @@ internal fun SyncConfirmDialog(
                 if (isOffline) {
                     "No network connection. $drives queued until it returns."
                 } else {
-                    "On cellular. $drives queued; they will be sent over mobile data. " +
-                        "Sync over cellular?"
+                    "On cellular. $drives queued" +
+                        (prompt.payloadBytes?.let { ", ${payloadSizeLabel(it)}" } ?: "") +
+                        "; they will be sent over mobile data. Sync over cellular?"
                 },
             )
         },
@@ -1395,4 +1396,10 @@ internal fun FillupMonthHeader(month: com.pitstop.domain.FuelCharts.FillupMonth,
             )
         }
     }
+}
+
+/** "3.2 MB" for the cellular sync prompt; "under 0.1 MB" for tiny queues. */
+internal fun payloadSizeLabel(bytes: Long): String {
+    val mb = bytes / 1_000_000.0
+    return if (mb < 0.1) "under 0.1 MB" else "%.1f MB".format(mb)
 }

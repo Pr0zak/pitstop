@@ -63,4 +63,14 @@ class TripRowsTest {
         assertNull(com.pitstop.ui.history.detail.economyVerdict(24.8, null))
         assertNull(com.pitstop.ui.history.detail.economyVerdict(null, 21.2))
     }
+
+    @Test fun `unknown distance is not called too short`() {
+        assertEquals("no distance data", tripEconomyLabel(t("a", null), "imperial"))
+        assertTrue(tripEconomyLabel(t("b", 0.1), "imperial").startsWith("too short for"))
+    }
+
+    @Test fun `payload size label`() {
+        assertEquals("under 0.1 MB", payloadSizeLabel(50_000))
+        assertEquals("3.2 MB", payloadSizeLabel(3_210_000))
+    }
 }
