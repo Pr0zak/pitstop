@@ -160,7 +160,7 @@ fun MarketPriceCard(
             Spacer(Modifier.height(6.dp))
             ChartLegend(
                 listOf(
-                    LegendEntry("Fill-ups ($perUnit)", accent, LegendGlyph.Dot),
+                    LegendEntry("Price paid ($perUnit)", accent, LegendGlyph.Dot),
                     LegendEntry("US weekly average", compare, LegendGlyph.Line),
                 ),
             )

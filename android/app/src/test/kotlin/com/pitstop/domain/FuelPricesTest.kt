@@ -74,8 +74,8 @@ class FuelPricesTest {
     }
 
     @Test fun `you paid line`() {
-        assertEquals("Paid $3.29 · Sep 12", FuelPrices.youPaid(3.29, "Sep 12", us))
-        assertEquals("Paid $3.299", FuelPrices.youPaid(3.299, null, us))
+        assertEquals("Price paid $3.29 · Sep 12", FuelPrices.youPaid(3.29, "Sep 12", us))
+        assertEquals("Price paid $3.299", FuelPrices.youPaid(3.299, null, us))
         assertNull(FuelPrices.youPaid(null, "Sep 12", us))
     }
 
