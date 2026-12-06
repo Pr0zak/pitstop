@@ -111,12 +111,10 @@ async function jumpTo(id: string) {
       <div class="titles">
         <h1>Insights</h1>
         <p class="explainer">
-          What your trips, fillups and sensors say, in plain words. Anything that needs a
-          look is listed first.
+          Insights from trips, fill-ups and sensors. Items that need attention are listed first.
         </p>
         <p class="explainer sub-ex">
-          Each card looks at the period that fits its question: relationships use all your
-          data, health checks use recent days.
+          Relationships use all data; health checks use recent days.
         </p>
       </div>
       <div class="controls">
@@ -136,12 +134,11 @@ async function jumpTo(id: string) {
 
     <p v-if="pending > 0" class="pending" role="status">
       <Loader2 :size="14" class="spin" aria-hidden="true" />
-      Still analysing {{ pending.toLocaleString() }} {{ pending === 1 ? "trip" : "trips" }} —
-      some cards will fill in over the next few minutes.
+      Still analysing {{ pending.toLocaleString() }} {{ pending === 1 ? "trip" : "trips" }}.
     </p>
 
     <StateCard v-if="!vehicleId" state="empty" title="Select a vehicle." />
-    <StateCard v-else-if="q.loading.value && !data" state="loading" title="Working out your insights…" />
+    <StateCard v-else-if="q.loading.value && !data" state="loading" title="Calculating insights…" />
     <StateCard
       v-else-if="q.error.value && !data"
       state="error"
@@ -152,14 +149,13 @@ async function jumpTo(id: string) {
       v-else-if="data && data.insights.length === 0"
       state="empty"
       title="No insights yet."
-      message="Drive a few trips and log a fillup or two, then check back."
     />
 
     <template v-else-if="data">
       <StateCard
         v-if="q.error.value"
         state="error"
-        title="Couldn't refresh — showing the last result."
+        title="Refresh failed. Showing the last result."
         :message="q.error.value"
         @retry="q.reload()"
       />

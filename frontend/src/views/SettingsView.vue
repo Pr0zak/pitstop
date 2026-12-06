@@ -103,8 +103,8 @@ const saveError = ref<string | null>(null);
 
 const reasonHint = computed(() => {
   const r = route.query.reason;
-  if (r === "auth_query") return "Your QUERY token was rejected (401). Please re-enter.";
-  if (r === "auth_ingest") return "Your INGEST token was rejected (401). Please re-enter.";
+  if (r === "auth_query") return "QUERY token rejected (401).";
+  if (r === "auth_ingest") return "INGEST token rejected (401).";
   return null;
 });
 
@@ -501,8 +501,8 @@ function geolocate() {
           </button>
         </div>
         <p class="muted small">
-          Compares the deployed backend to the latest GitHub release. The Upgrade button (in the
-          modal) pulls the new images and recreates backend + frontend containers — no SSH needed.
+          Compares the deployed backend with the latest GitHub release. Upgrade pulls the new images
+          and recreates the backend and frontend containers.
         </p>
       </section>
 
@@ -512,8 +512,7 @@ function geolocate() {
         <h2>Access tokens <span class="saves">this browser · Save tokens</span></h2>
         <p v-if="!auth.queryRequired && !auth.ingestRequired" class="muted">
           Token auth is off on this server (<code>QUERY_TOKEN</code> and
-          <code>INGEST_TOKEN</code> are blank in <code>.env</code>), so this browser needs no
-          tokens. Anyone who can reach pitstop on the network can read and change its data.
+          <code>INGEST_TOKEN</code> are blank in <code>.env</code>). Anyone who can reach pitstop on the network can read and change its data.
         </p>
         <template v-else>
         <p class="muted">
@@ -542,8 +541,8 @@ function geolocate() {
       <section id="units" class="card">
         <h2>Display units <span class="saves">this browser · applies instantly</span></h2>
         <p class="muted">
-          How values are rendered. <strong>Auto</strong> follows the selected vehicle's Fuelio unit
-          codes. Storage is unchanged — this is render-only.
+          How values are displayed. <strong>Auto</strong> follows the selected vehicle's Fuelio unit
+          codes. Stored values are unchanged.
         </p>
         <div class="seg" role="radiogroup" aria-label="Display units">
           <button type="button" role="radio" :aria-checked="units.preference === 'auto'" :class="{ active: units.preference === 'auto' }" @click="setUnits('auto')">
@@ -615,8 +614,8 @@ function geolocate() {
         <div class="sub">
           <h3>Home Assistant mirror <span class="saves">server · save bar</span></h3>
           <p class="muted">
-            Built but disabled by default. When enabled, the backend re-publishes readings as MQTT
-            discovery sensors so HA picks them up automatically.
+            Disabled by default. When enabled, the backend republishes readings as MQTT
+            discovery sensors for Home Assistant.
           </p>
           <label class="cb">
             <input type="checkbox" v-model="haEnabled" />
@@ -704,9 +703,8 @@ function geolocate() {
           </button>
         </h2>
         <p class="muted">
-          Tie a WiCAN OBD device (or a phone bridge) to a vehicle so its published metrics route
-          correctly. Devices <strong>without</strong> a vehicle have been dropping messages — pick
-          one to start ingesting.
+          Map a WiCAN OBD device or phone bridge to a vehicle. Messages from devices
+          <strong>without</strong> a vehicle are dropped.
         </p>
 
       <div v-if="devicesError" class="banner warn">{{ devicesError }}</div>
@@ -774,8 +772,7 @@ function geolocate() {
       </table>
       </div>
       <p v-else class="muted small">
-        No devices seen yet. Once your WiCAN starts publishing it'll
-        appear here.
+        No devices seen yet.
       </p>
       </section>
 
@@ -840,8 +837,8 @@ function geolocate() {
       <div class="purge">
         <h3>Auto-purge schedule</h3>
         <p class="muted small">
-          Backend cron runs hourly. Leave a field blank (or zero) to disable
-          auto-purge for that stream — the manual buttons below still work.
+          Auto-purge runs hourly. A blank or zero field turns it off for that stream.
+          The manual buttons below still work.
         </p>
         <div class="purge-row">
           <label>
@@ -868,7 +865,7 @@ function geolocate() {
             />
             days
           </label>
-          <span class="muted small">Debug dominates volume — keep this short.</span>
+          <span class="muted small">Debug logs are the largest share of volume.</span>
         </div>
         <div class="purge-row" style="margin-top: 0.4rem">
           <label>
@@ -922,15 +919,15 @@ function geolocate() {
         <ul class="dev-links">
           <li>
             <RouterLink to="/debug"><Bug :size="14" aria-hidden="true" /> Debug &amp; logs</RouterLink>
-            <span class="muted small">Live log tail across phone, web, backend and WiCAN.</span>
+            <span class="muted small">Log tail across phone, web, backend and WiCAN.</span>
           </li>
           <li>
             <RouterLink to="/logos"><Palette :size="14" aria-hidden="true" /> Logo concepts</RouterLink>
-            <span class="muted small">Pick the sidebar mark (saved in this browser).</span>
+            <span class="muted small">Sidebar mark, saved in this browser.</span>
           </li>
           <li>
             <RouterLink to="/pid-lab"><FlaskConical :size="14" aria-hidden="true" /> PID Lab</RouterLink>
-            <span class="muted small">One-shot Mode 22 reads through the WiCAN (firmware 6) to verify new signals.</span>
+            <span class="muted small">One-shot Mode 22 reads through the WiCAN (firmware 6).</span>
           </li>
           <li>
             <RouterLink to="/hondalink-test"><Plug :size="14" aria-hidden="true" /> HondaLink test (standalone page)</RouterLink>
@@ -941,7 +938,7 @@ function geolocate() {
     <ConfirmDialog
       :open="unmapTarget != null"
       :title="unmapTarget ? `Unmap ${unmapTarget}?` : 'Unmap device?'"
-      message="Future readings from this device will be dropped until you remap it."
+      message="Readings from this device are dropped until it is mapped again."
       confirm-label="Unmap"
       tone="danger"
       @confirm="confirmUnassign"
@@ -950,7 +947,7 @@ function geolocate() {
     <ConfirmDialog
       :open="confirmClearPlacesOpen"
       title="Remove the Places API key?"
-      message="Nearby prices stop working until a key is added again."
+      message="Nearby prices are unavailable until a key is added."
       confirm-label="Remove key"
       tone="danger"
       :busy="placesClearBusy"

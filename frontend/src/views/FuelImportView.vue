@@ -99,7 +99,7 @@ const confirmMessage = computed(() => {
   const p = preview.value;
   if (!p) return "";
   const parts: string[] = [];
-  if (p.fillups) parts.push(`${p.fillups.new} new / ${p.fillups.updated} updated fillups`);
+  if (p.fillups) parts.push(`${p.fillups.new} new / ${p.fillups.updated} updated fill-ups`);
   if (p.expenses) parts.push(`${p.expenses.new} new / ${p.expenses.updated} updated expenses`);
   const nv = (p.vehicles ?? []).filter((v) => !v.existing).length;
   if (nv) parts.push(`${nv} new vehicle${nv === 1 ? "" : "s"}`);
@@ -156,8 +156,8 @@ const previewJson = computed(() =>
     <section class="card">
       <h3>Upload export</h3>
       <p class="muted">
-        Upload one or more <code>vehicle-N-sync.csv.zip</code> exports from Fuelio. The dry
-        run shows you exactly what would change without committing anything.
+        Upload one or more <code>vehicle-N-sync.csv.zip</code> exports from Fuelio. A dry run
+        shows what would change without committing.
       </p>
       <div
         class="dropzone"
@@ -168,7 +168,7 @@ const previewJson = computed(() =>
         @drop="onDrop"
       >
         <FilePlus :size="22" aria-hidden="true" />
-        <p>Drag &amp; drop zip(s) or CSV files here</p>
+        <p>Drop zip or CSV files here</p>
         <button type="button" class="picker primary" @click="fileInput?.click()">
           <Upload :size="14" aria-hidden="true" /> Browse
         </button>
@@ -221,7 +221,7 @@ const previewJson = computed(() =>
           type="button"
           @click="requestCommit"
           :disabled="!preview || isCommitting || !!committed"
-          :title="committed ? 'Already imported — change the files to import again' : !preview ? 'Run a dry-run preview first' : undefined"
+          :title="committed ? 'Already imported — change the files to import again' : !preview ? 'Run a dry run first' : undefined"
         >
           {{ isCommitting ? "Committing…" : committed ? "Imported" : "Commit import" }}
         </button>
@@ -233,10 +233,9 @@ const previewJson = computed(() =>
     <section v-if="committed" class="card success-card" role="status">
       <h3>Import complete</h3>
       <p class="muted">
-        The selected exports were applied to the database. Re-importing the same files is
-        a no-op.
+        The selected exports were applied. Re-importing the same files changes nothing.
       </p>
-      <RouterLink to="/fuel" class="link">View fillups →</RouterLink>
+      <RouterLink to="/fuel" class="link">View fill-ups →</RouterLink>
     </section>
 
     <ConfirmDialog
@@ -250,7 +249,7 @@ const previewJson = computed(() =>
     />
 
     <section v-if="previewSummary" class="card">
-      <h3>{{ committed ? "Result" : "Dry-run summary" }}</h3>
+      <h3>{{ committed ? "Result" : "Dry run summary" }}</h3>
       <div class="summary-grid">
         <div v-if="previewSummary.vehicles" class="block">
           <h4>Vehicles</h4>
@@ -262,7 +261,7 @@ const previewJson = computed(() =>
           </ul>
         </div>
         <div v-if="previewSummary.fillups" class="block">
-          <h4>Fillups</h4>
+          <h4>Fill-ups</h4>
           <dl>
             <dt>Total in file</dt>
             <dd>{{ previewSummary.fillups.total }}</dd>

@@ -178,7 +178,7 @@ const spendHeadline = computed(() => {
     total: fmtMoney(c.total, 0),
     sub:
       c.previous.length < 2
-        ? `no fillups recorded in ${prevYear}`
+        ? `no fill-ups recorded in ${prevYear}`
         : `${fmtMoney(Math.abs(c.delta), 0)} ${c.delta >= 0 ? "more" : "less"} than ${prevYear} by the same date (${fmtMoney(c.previousAtSameDate, 0)})`,
   };
 });
@@ -323,7 +323,7 @@ const battery = computed(() => {
     hover: rows.map((r, i) => ({ x: t[i], y: r.v })),
     tips: rows.map((r) => ({ title: label(r.day), main: `${r.v.toFixed(2)} V` })),
     pill: BAND_LABEL[sum.band],
-    sentence: `Mostly in the ${sum.mostly} band. A healthy resting battery sits at 12.4 V or more; a steady slide under 12.0 V usually means it's near the end.`,
+    sentence: `Mostly in the ${sum.mostly} band.`,
   };
 });
 
@@ -878,10 +878,9 @@ function onFillupSaved() {
     </div>
 
     <div v-if="!auth.queryOk" class="card need-token">
-      <h2>Set up your API tokens</h2>
+      <h2>API tokens not set</h2>
       <p class="muted">
-        pitstop hasn't been authenticated with this browser yet. Add your QUERY token in
-        Settings to start loading data.
+        No QUERY token in this browser. Add it in Settings to load data.
       </p>
       <RouterLink to="/settings" class="link">Open Settings →</RouterLink>
     </div>
@@ -896,7 +895,7 @@ function onFillupSaved() {
 
     <StateCard v-else-if="vehicles.vehicles.length === 0" state="empty" title="No vehicles yet">
       Add a vehicle on the <RouterLink to="/vehicles">Vehicles</RouterLink> page, or import your
-      Fuelio history on the <RouterLink to="/fuel/import">Fuel Import</RouterLink> page.
+      Fuelio history on the <RouterLink to="/fuel/import">Fuel import</RouterLink> page.
     </StateCard>
 
     <template v-else-if="vehicles.selectedVehicle">
@@ -930,7 +929,7 @@ function onFillupSaved() {
             <span
               v-if="heroData.estimateStale"
               class="stale-badge"
-              :title="`Estimate hasn't been updated by a fillup, trip, or sensor snap in ${heroData.estimateStaleDays} day${heroData.estimateStaleDays === 1 ? '' : 's'}`"
+              :title="`Estimate hasn't been updated by a fill-up, trip, or sensor snap in ${heroData.estimateStaleDays} day${heroData.estimateStaleDays === 1 ? '' : 's'}`"
             >stale</span>
           </div>
           <div class="hero-sub muted">
@@ -957,10 +956,10 @@ function onFillupSaved() {
               :min="econScale.min"
               :max="econScale.max"
               :normal="econScale.normal"
-              label="Average economy against your 12-month range"
+              label="Average economy against the 12-month range"
               :value-text="`${nf(1).format(econScale.value ?? 0)} ${economyUnitLabel()}`"
             />
-            <span class="trend-cap">12-month range <span class="num">{{ nf(1).format(econScale.lo) }}–{{ nf(1).format(econScale.hi) }}</span>; tick is your average</span>
+            <span class="trend-cap">12-month range <span class="num">{{ nf(1).format(econScale.lo) }}–{{ nf(1).format(econScale.hi) }}</span>; tick is the average</span>
           </div>
         </div>
 
@@ -977,7 +976,7 @@ function onFillupSaved() {
             :class="{ up: heroData.ppgDelta > 0, down: heroData.ppgDelta < 0 }"
           >
             <span aria-hidden="true">{{ heroData.ppgDelta > 0 ? '▲' : heroData.ppgDelta < 0 ? '▼' : '·' }}</span>
-            <span class="num">{{ Math.abs(heroData.ppgDelta).toFixed(1) }}%</span>{{ heroData.ppgDelta > 0 ? " above" : " below" }} your last-30 average
+            <span class="num">{{ Math.abs(heroData.ppgDelta).toFixed(1) }}%</span>{{ heroData.ppgDelta > 0 ? " above" : " below" }} the last-30 average
           </div>
           <div
             v-if="heroData.ppgVsRegion != null"
@@ -997,7 +996,7 @@ function onFillupSaved() {
               :label="`Latest price against your last ${priceScale.n} fill-ups`"
               :value-text="ppv(heroData.latestPpg)"
             />
-            <span class="trend-cap">range of your last {{ priceScale.n }} fill-ups; tick is their average</span>
+            <span class="trend-cap">range of the last {{ priceScale.n }} fill-ups; tick is their average</span>
           </div>
         </div>
 
@@ -1073,7 +1072,7 @@ function onFillupSaved() {
               <span class="unit">/{{ distUnitLabel() }}</span>
             </div>
             <div class="hero-sub muted">
-              fuel only · last {{ heroFillupsQ.data.value?.items?.length ?? 0 }} fillups
+              fuel only · last {{ heroFillupsQ.data.value?.items?.length ?? 0 }} fill-ups
               <template v-if="heroData.totalMiles != null">
                 · {{ fmtDistance(heroData.totalMiles, distSrc, 0) }}
               </template>
@@ -1222,15 +1221,15 @@ function onFillupSaved() {
 
         <section class="card">
           <h2>
-            <Fuel :size="14" aria-hidden="true" /> Recent fillups
+            <Fuel :size="14" aria-hidden="true" /> Recent fill-ups
             <RouterLink to="/fuel" class="more">all →</RouterLink>
           </h2>
           <StateCard v-if="heroFillupsQ.loading.value && !heroFillupsQ.data.value" state="loading" bare />
           <StateCard v-else-if="heroFillupsQ.error.value" state="error" bare :message="heroFillupsQ.error.value" @retry="heroFillupsQ.reload()" />
-          <StateCard v-else-if="recentFillups.length === 0" state="empty" bare title="No fillups recorded." />
+          <StateCard v-else-if="recentFillups.length === 0" state="empty" bare title="No fill-ups recorded." />
           <ul v-else class="recent">
             <li v-for="f in recentFillups" :key="f.id">
-              <button type="button" class="row-btn" :aria-label="`Edit fillup from ${fmtDate(f.fillup_date)}`" @click="editing = f">
+              <button type="button" class="row-btn" :aria-label="`Edit fill-up from ${fmtDate(f.fillup_date)}`" @click="editing = f">
                 <span>{{ fmtWhen(f.fillup_date) }}</span>
                 <span class="muted">
                   {{ fmtVolume(f.fuel_volume, volSrc, 1) }} · {{ fmtMpg(f.mpg) }} · {{ fmtMoney(f.price_total) }}
@@ -1242,12 +1241,12 @@ function onFillupSaved() {
 
         <section class="card">
           <h2>
-            <AlertTriangle :size="14" aria-hidden="true" /> Active DTCs
+            <AlertTriangle :size="14" aria-hidden="true" /> Active trouble codes
             <RouterLink to="/dtcs" class="more">all →</RouterLink>
           </h2>
           <StateCard v-if="dtcsQ.loading.value && !dtcsQ.data.value" state="loading" bare />
           <StateCard v-else-if="dtcsQ.error.value" state="error" bare :message="dtcsQ.error.value" @retry="dtcsQ.reload()" />
-          <StateCard v-else-if="!dtcsQ.data.value || dtcsQ.data.value.length === 0" state="empty" bare title="No active codes." />
+          <StateCard v-else-if="!dtcsQ.data.value || dtcsQ.data.value.length === 0" state="empty" bare title="No active trouble codes." />
           <ul v-else class="recent">
             <li v-for="d in dtcsQ.data.value" :key="d.id">
               <span><code>{{ d.code }}</code> {{ d.description ?? "" }}</span>

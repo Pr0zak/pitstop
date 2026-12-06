@@ -65,7 +65,7 @@ const routes: RouteRecordRaw[] = [
     path: "/fuel/import",
     name: "fuel-import",
     component: () => import("./views/FuelImportView.vue"),
-    meta: { title: "Fuelio Import" },
+    meta: { title: "Fuel import" },
   },
   {
     path: "/maintenance",
@@ -77,7 +77,7 @@ const routes: RouteRecordRaw[] = [
     path: "/dtcs",
     name: "dtcs",
     component: () => import("./views/DtcsView.vue"),
-    meta: { title: "DTCs" },
+    meta: { title: "Trouble codes" },
   },
   {
     path: "/debug",

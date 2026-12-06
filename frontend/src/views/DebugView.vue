@@ -275,11 +275,7 @@ const empty = computed(() => !loading.value && entries.value.length === 0);
     </div>
     <div v-else-if="empty" class="card empty">
       <Bug :size="20" />
-      <h3>No logs match your filters</h3>
-      <p class="muted">
-        Either the backend's <code>/api/logs/recent</code> endpoint isn't deployed
-        yet, or your filters are too narrow.
-      </p>
+      <h3>No logs match the filters.</h3>
       <button type="button" @click="resetFilters">
         <RotateCcw :size="14" /> Reset filters
       </button>

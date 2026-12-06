@@ -68,7 +68,7 @@ const TICKS = [0, 0.25, 0.5, 0.75, 1];
         v-if="normalFrac != null"
         class="normal"
         :style="{ left: normalFrac * 100 + '%' }"
-        title="your normal"
+        title="normal"
       />
     </div>
     <div class="ticks" aria-hidden="true">

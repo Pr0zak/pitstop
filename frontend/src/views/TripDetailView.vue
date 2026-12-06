@@ -1744,7 +1744,7 @@ async function saveMeta() {
 
           <div v-if="baselineRows.length" class="card">
             <header class="chart-head">
-              <h3>vs. your average</h3>
+              <h3>vs average</h3>
               <span class="muted small">
                 {{ baseline?.bucket_label }} · n={{ baseline?.sample_size }}
               </span>
