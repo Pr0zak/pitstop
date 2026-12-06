@@ -27,8 +27,10 @@ from pitstop.services.fuel_state import (  # noqa: E402
     CLUSTER_FRESH_S,
     CLUSTER_METRIC,
     CLUSTER_MIN_READINGS,
+    cluster_pinned,
     fillup_check,
     fuel_display,
+    learn_cluster_max,
     snap_to_cluster,
     summarize_cluster_window,
 )
@@ -108,8 +110,110 @@ def test_snap_to_cluster_moves_the_estimate_in_litres():
 
 def test_snap_to_cluster_dead_band():
     assert snap_to_cluster(
-        cluster_l=44.5, tank_capacity_l=TANK_L, current_estimate_l=45.0, when=NOW
+        cluster_l=44.5, tank_capacity_l=TANK_L, current_estimate_l=45.0, when=NOW,
+        current_source="cluster",
     ) is None
+
+
+def test_snap_to_cluster_inside_dead_band_confirms_after_a_trip():
+    """A trip set the estimate last: the gauge reading lands even inside
+    the dead-band, so the display can say "gauge" after the park."""
+    u = snap_to_cluster(
+        cluster_l=44.5, tank_capacity_l=TANK_L, current_estimate_l=45.0, when=NOW,
+        current_source="trip",
+    )
+    assert u is not None
+    assert (u.liters, u.source) == (44.5, "cluster")
+    assert u.reason.startswith("snap_confirm_")
+
+
+def test_snap_to_cluster_with_later_burn_is_not_the_gauge():
+    u = snap_to_cluster(
+        cluster_l=44.5, tank_capacity_l=TANK_L, current_estimate_l=60.0,
+        when=NOW, later_burn_l=2.0,
+    )
+    assert u is not None and u.source == "trip"
+    # ...and inside the dead-band it does not "confirm" either.
+    assert snap_to_cluster(
+        cluster_l=44.5, tank_capacity_l=TANK_L, current_estimate_l=42.0,
+        when=NOW, later_burn_l=2.0, current_source="trip",
+    ) is None
+
+
+# ── Gauge ceiling (2026-12-05: full fill shown as 94 %) ──────────────
+CEILING_L = 69.5
+
+
+def test_pinned_gauge_does_not_pull_a_fresh_fill_down():
+    """Full fill 73.80 L, a 0.37 L drive, then the gauge's post-fill
+    median 69.34 L. The estimate keeps 73.43 L."""
+    assert snap_to_cluster(
+        cluster_l=69.34, tank_capacity_l=TANK_L, current_estimate_l=73.43,
+        when=NOW, cluster_max_l=CEILING_L, current_source="trip",
+    ) is None
+
+
+def test_pinned_gauge_still_lifts_an_unlogged_fill():
+    u = snap_to_cluster(
+        cluster_l=69.5, tank_capacity_l=TANK_L, current_estimate_l=12.0,
+        when=NOW, cluster_max_l=CEILING_L,
+    )
+    assert u is not None and u.liters == 69.5
+
+
+def test_gauge_below_its_ceiling_snaps_normally():
+    u = snap_to_cluster(
+        cluster_l=60.0, tank_capacity_l=TANK_L, current_estimate_l=73.43,
+        when=NOW, cluster_max_l=CEILING_L,
+    )
+    assert u is not None and u.liters == 60.0
+
+
+def test_low_tank_reading_is_never_scaled():
+    u = snap_to_cluster(
+        cluster_l=10.6, tank_capacity_l=TANK_L, current_estimate_l=14.0,
+        when=NOW, cluster_max_l=CEILING_L,
+    )
+    assert u is not None and u.liters == 10.6
+
+
+def test_without_a_known_ceiling_the_old_behaviour_stands():
+    u = snap_to_cluster(
+        cluster_l=69.34, tank_capacity_l=TANK_L, current_estimate_l=73.43, when=NOW,
+    )
+    assert u is not None and u.liters == 69.34
+
+
+def test_learn_cluster_max_only_after_a_full_fill_with_little_burned():
+    kw = dict(tank_capacity_l=TANK_L, last_fillup_full=True)
+    assert learn_cluster_max(current_max_l=None, cluster_l=69.34,
+                             estimate_l=73.43, **kw) == 69.34
+    # Only upward.
+    assert learn_cluster_max(current_max_l=69.5, cluster_l=69.34,
+                             estimate_l=73.43, **kw) is None
+    assert learn_cluster_max(current_max_l=69.0, cluster_l=69.5,
+                             estimate_l=73.43, **kw) == 69.5
+    # Too much burned since the fill: a reading here says nothing about the top.
+    assert learn_cluster_max(current_max_l=None, cluster_l=62.0,
+                             estimate_l=66.0, **kw) is None
+    # Partial fill, or no estimate.
+    assert learn_cluster_max(current_max_l=None, cluster_l=69.34, estimate_l=73.43,
+                             tank_capacity_l=TANK_L, last_fillup_full=False) is None
+    assert learn_cluster_max(current_max_l=None, cluster_l=69.34, estimate_l=None,
+                             **kw) is None
+    # Implausible for a full tank.
+    assert learn_cluster_max(current_max_l=None, cluster_l=40.0,
+                             estimate_l=73.43, **kw) is None
+    # Never above the tank.
+    assert learn_cluster_max(current_max_l=None, cluster_l=75.0,
+                             estimate_l=73.8, **kw) == TANK_L
+
+
+def test_cluster_pinned_margin():
+    assert cluster_pinned(68.87, CEILING_L)
+    assert not cluster_pinned(68.0, CEILING_L)
+    assert not cluster_pinned(69.5, None)
+    assert not cluster_pinned(None, CEILING_L)
 
 
 def test_snap_to_cluster_subtracts_later_burn_and_clamps():
@@ -149,6 +253,58 @@ def test_display_stale_cluster_still_wins_when_nothing_moved_since():
     )
     assert d.source == "cluster"
     assert d.at == NOW - timedelta(hours=10)
+
+
+def test_display_gauge_snap_stays_labelled_gauge_after_ten_minutes():
+    """2026-12-05: snapped to the gauge at the trip's end (49 s after the
+    reading); 16 min later the label still says gauge."""
+    cluster_at = NOW - timedelta(minutes=16, seconds=49)
+    d = fuel_display(
+        cluster_l=69.2, cluster_at=cluster_at,
+        estimate_l=69.34, estimate_at=cluster_at + timedelta(seconds=49), now=NOW,
+        estimate_source="cluster",
+    )
+    assert (d.liters, d.source) == (69.34, "cluster")
+
+
+def test_display_after_a_trip_the_estimate_is_an_estimate():
+    d = fuel_display(
+        cluster_l=44.5, cluster_at=NOW - timedelta(hours=2),
+        estimate_l=43.9, estimate_at=NOW - timedelta(minutes=30), now=NOW,
+        estimate_source="trip",
+    )
+    assert (d.liters, d.source) == (43.9, "estimate")
+
+
+def test_display_ignores_a_gauge_reading_from_before_the_fill_up():
+    fill_at = NOW - timedelta(minutes=2)
+    d = fuel_display(
+        cluster_l=10.6, cluster_at=NOW - timedelta(minutes=3),
+        estimate_l=TANK_L, estimate_at=fill_at, now=NOW,
+        estimate_source="fillup_full", last_fillup_at=fill_at,
+    )
+    assert (d.liters, d.source) == (TANK_L, "estimate")
+
+
+def test_display_full_tank_over_a_pinned_gauge_shows_the_estimate():
+    """Driving away from the pump: the live gauge reads its 69.5 L
+    ceiling, the tank is 100 %."""
+    fill_at = NOW - timedelta(minutes=8)
+    d = fuel_display(
+        cluster_l=69.5, cluster_at=NOW - timedelta(seconds=20),
+        estimate_l=TANK_L, estimate_at=fill_at, now=NOW,
+        estimate_source="fillup_full", last_fillup_at=fill_at,
+        cluster_max_l=CEILING_L,
+    )
+    assert (d.liters, d.source) == (TANK_L, "estimate")
+    # Once the tank is below the ceiling the live gauge wins again.
+    d = fuel_display(
+        cluster_l=60.0, cluster_at=NOW - timedelta(seconds=20),
+        estimate_l=61.0, estimate_at=fill_at, now=NOW,
+        estimate_source="trip", last_fillup_at=fill_at,
+        cluster_max_l=CEILING_L,
+    )
+    assert (d.liters, d.source) == (60.0, "cluster")
 
 
 def test_display_estimate_only_and_nothing():
@@ -277,8 +433,9 @@ async def test_dongle_cluster_rows_never_feed_the_snap():
                         [anchor + timedelta(seconds=40 + i) for i in range(5)],
                         [60.0] * 5, source="wican")
         await snap_pass(fx.pool)
+        # The phone's gauge median (44.68 L) may land; the dongle's 60 L never.
         async with fx.pool.acquire() as conn:
-            assert await _estimate(conn, vid) == pytest.approx(44.6)
+            assert await _estimate(conn, vid) == pytest.approx(CLUSTER_MEDIAN_L)
 
 
 @pytestmark_pg
@@ -343,3 +500,79 @@ async def test_fillup_logs_the_source_comparison(caplog):
         assert "cluster_before_l=44.50 cluster_err_l=-0.30" in line
         async with fx.pool.acquire() as conn:
             assert await _estimate(conn, vid) == pytest.approx(TANK_L)
+        async with fx.pool.acquire() as conn:
+            src = await conn.fetchval(
+                "SELECT fuel_level_estimate_source FROM vehicles WHERE id = $1", vid)
+        assert src == "fillup_full"
+
+
+# 2026-12-05 replayed end to end: full fill, a short drive, park, snap.
+POST_FILL_CLUSTER_L = (69.5, 69.5, 69.5, 69.22, 69.42, 68.87, 69.32, 69.34, 69.2)
+
+
+async def _fill_drive_park(fx, conn, *, cluster_max_l):
+    now = datetime.now(UTC)
+    fill_at = now - timedelta(minutes=40)
+    vid = await fx.vehicle(conn, estimate_l=73.43, updated_at=fill_at + timedelta(minutes=10))
+    await conn.execute(
+        "UPDATE vehicles SET fuel_level_estimate_source = 'trip', "
+        "fuel_cluster_max_l = $2 WHERE id = $1", vid, cluster_max_l)
+    await conn.execute(
+        "INSERT INTO fillups (vehicle_id, fillup_date, odo, fuel_volume, is_full) "
+        "VALUES ($1, $2, 80000, $3, true)", vid, fill_at, 61.52 / 3.78541)
+    anchor = now - timedelta(minutes=20)
+    times = _times(anchor, len(POST_FILL_CLUSTER_L))
+    await conn.execute(
+        "INSERT INTO trips (vehicle_id, started_at, ended_at, distance_km, "
+        "fuel_used_l, fuel_applied_at, source) "
+        "VALUES ($1, $2, $3, 3.0, 0.37, now(), 'phone_batch')",
+        vid, times[0] - timedelta(minutes=1), anchor + timedelta(seconds=49))
+    await _seed(conn, vid, CLUSTER_METRIC, times, POST_FILL_CLUSTER_L)
+    return vid
+
+
+@pytestmark_pg
+async def test_full_fill_survives_a_pinned_gauge_and_learns_the_ceiling(caplog):
+    from pitstop.workers.fuel_state_worker import snap_pass
+
+    caplog.set_level(logging.INFO, logger="pitstop.workers.fuel_state_worker")
+    async with _Fx() as fx:
+        async with fx.pool.acquire() as conn:
+            vid = await _fill_drive_park(fx, conn, cluster_max_l=None)
+        assert await snap_pass(fx.pool) == 0
+        async with fx.pool.acquire() as conn:
+            assert await _estimate(conn, vid) == pytest.approx(73.43)
+            learned = await conn.fetchval(
+                "SELECT fuel_cluster_max_l FROM vehicles WHERE id = $1", vid)
+        assert learned == pytest.approx(69.34)
+        assert f"cluster ceiling vehicle={vid} none -> 69.34L" in caplog.text
+
+
+@pytestmark_pg
+async def test_gauge_snap_is_labelled_gauge_once_parked():
+    from pitstop.api.vehicles import _attach_fuel_display
+    from pitstop.workers.fuel_state_worker import snap_pass
+
+    async with _Fx() as fx:
+        anchor = datetime.now(UTC) - timedelta(minutes=20)
+        async with fx.pool.acquire() as conn:
+            vid = await fx.vehicle(conn, estimate_l=45.0)
+            await conn.execute(
+                "UPDATE vehicles SET fuel_level_estimate_source = 'trip' WHERE id = $1", vid)
+            await _seed(conn, vid, CLUSTER_METRIC, _times(anchor, 14), CLUSTER_DRIVE_L)
+        # Inside the dead-band (45.0 vs 44.68), still lands on the gauge.
+        assert await snap_pass(fx.pool) == 1
+        async with fx.pool.acquire() as conn:
+            row = await conn.fetchrow(
+                "SELECT fuel_level_estimate_l, fuel_level_estimate_updated_at, "
+                "fuel_level_estimate_source FROM vehicles WHERE id = $1", vid)
+            assert row["fuel_level_estimate_source"] == "cluster"
+            v = {"id": vid, "tank_capacity_l": TANK_L,
+                 "fuel_level_estimate_l": float(row["fuel_level_estimate_l"]),
+                 "fuel_level_estimate_updated_at": row["fuel_level_estimate_updated_at"],
+                 "fuel_level_estimate_source": "cluster"}
+            await _attach_fuel_display(conn, [v])
+        assert v["fuel_display_source"] == "cluster"
+        assert v["fuel_display_l"] == pytest.approx(CLUSTER_MEDIAN_L)
+        # A second pass changes nothing.
+        assert await snap_pass(fx.pool) == 0

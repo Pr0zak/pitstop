@@ -35,6 +35,8 @@ _VEHICLE_SELECT = """
         v.tank_capacity_l,
         v.fuel_level_estimate_l,
         v.fuel_level_estimate_updated_at,
+        v.fuel_level_estimate_source,
+        v.fuel_cluster_max_l,
         v.purchase_price, v.purchase_date,
         v.epa_mpg_combined,
         v.odometer_offset_km,
@@ -148,6 +150,12 @@ def _row_to_vehicle(row: asyncpg.Record) -> dict[str, Any]:
             else None
         ),
         "fuel_level_estimate_updated_at": row["fuel_level_estimate_updated_at"],
+        "fuel_level_estimate_source": row["fuel_level_estimate_source"],
+        "fuel_cluster_max_l": (
+            float(row["fuel_cluster_max_l"])
+            if row["fuel_cluster_max_l"] is not None
+            else None
+        ),
         "fuel_level_empty_pct": (
             float(row["fuel_level_empty_pct"])
             if row["fuel_level_empty_pct"] is not None
@@ -231,12 +239,19 @@ async def _attach_fuel_display(
             # Outside 0..tank+5 % is a bad decode, not a level.
             if val >= 0.0 and (tank_l is None or val <= float(tank_l) * 1.05):
                 cluster_l, cluster_at = val, row["time"]
+        last_fillup_at = await conn.fetchval(
+            "SELECT max(fillup_date) FROM fillups WHERE vehicle_id = $1",
+            v["id"],
+        )
         disp = fuel_display(
             cluster_l=cluster_l,
             cluster_at=cluster_at,
             estimate_l=v.get("fuel_level_estimate_l"),
             estimate_at=v.get("fuel_level_estimate_updated_at"),
             now=now,
+            estimate_source=v.get("fuel_level_estimate_source"),
+            last_fillup_at=last_fillup_at,
+            cluster_max_l=v.get("fuel_cluster_max_l"),
         )
         v["fuel_cluster_l"] = cluster_l
         v["fuel_cluster_at"] = cluster_at
