@@ -175,21 +175,19 @@ onBeforeUnmount(() => {
                 Elapsed {{ elapsedS }}s / {{ POLL_TIMEOUT_S }}s timeout
               </div>
               <div class="muted small">
-                The backend will restart mid-upgrade — the page may briefly
-                show errors, that's normal.
+                The backend restarts during the upgrade. The page may show
+                errors until it is back.
               </div>
             </div>
           </div>
 
           <div v-if="phase === 'done'" class="ok">
-            Upgrade complete — running {{ target }}. Reload the page to
-            pick up the new frontend.
+            Upgrade complete: running {{ target }}. Reload the page to
+            load the new frontend.
           </div>
 
           <div v-if="phase === 'timeout'" class="err">
-            Didn't see the new version after {{ POLL_TIMEOUT_S }}s. The
-            upgrader may still be running — check <code>docker logs
-            pitstop-upgrader-*</code> on the CT.
+            Version {{ target }} not seen after {{ POLL_TIMEOUT_S }}s.
           </div>
         </template>
       </div>
@@ -213,7 +211,7 @@ onBeforeUnmount(() => {
             v-if="!auth.ingestOk && info?.update_available"
             class="btn"
             disabled
-            title="Set the ingest token in Settings to enable in-app upgrades"
+            title="Ingest token required for upgrades"
           >
             Ingest token required
           </button>

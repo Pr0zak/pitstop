@@ -326,7 +326,7 @@ async function confirmRemove() {
             <th>Name</th>
             <th>Year / make / model</th>
             <th class="num">Odometer</th>
-            <th class="num">Fillups</th>
+            <th class="num">Fill-ups</th>
             <th>Last seen</th>
             <th>Status</th>
             <th><span class="sr-only">Actions</span></th>
@@ -341,7 +341,7 @@ async function confirmRemove() {
             </td>
             <td data-l="Vehicle">{{ [v.year, v.make, v.model].filter(Boolean).join(" ") || "—" }}</td>
             <td class="num" data-l="Odometer">{{ fmtOdoKm(dashOdoKm(v)) }}</td>
-            <td class="num" data-l="Fillups">{{ fillupCounts[v.id] != null ? fmtInt(fillupCounts[v.id]) : "—" }}</td>
+            <td class="num" data-l="Fill-ups">{{ fillupCounts[v.id] != null ? fmtInt(fillupCounts[v.id]) : "—" }}</td>
             <td data-l="Last seen">{{ v.last_seen_at ? agoLabel(Date.parse(v.last_seen_at)) : "never" }}</td>
             <td data-l="Status">
               <span class="badge" :class="v.active === false ? '' : 'success'">

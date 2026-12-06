@@ -449,7 +449,7 @@ function trimClass(v: number | null): string {
       </div>
       <div v-else-if="lastFrameMs == null && status !== 'connecting'" class="stale-banner idle" role="status">
         <span class="dot" aria-hidden="true" />
-        Waiting for the first frame — the vehicle is probably parked.
+        Waiting for the first frame.
       </div>
       <div class="live-body" :class="{ parked }">
       <!-- Hero: RPM + speed -->

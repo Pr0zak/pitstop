@@ -178,8 +178,7 @@ async function downloadProfile() {
       <div>
         <h1><HelpCircle :size="22" aria-hidden="true" /> Setup</h1>
         <p class="muted">
-          Six steps from a fresh deploy to the full picture. Status flips automatically as data
-          lands; completed steps fold away.
+          Six setup steps. Status updates as data arrives; completed steps collapse.
         </p>
       </div>
       <div class="head-side">
@@ -198,7 +197,7 @@ async function downloadProfile() {
       </select>
     </label>
     <div v-else-if="vehicles.length === 0 && !loading" class="banner">
-      No vehicles yet — <RouterLink to="/vehicles">add one</RouterLink> first; its slug becomes the MQTT topic.
+      No vehicles yet. <RouterLink to="/vehicles">Add one</RouterLink> first; its slug becomes the MQTT topic.
     </div>
 
     <div v-if="error" class="banner danger" role="alert">{{ error }}</div>
@@ -217,7 +216,7 @@ async function downloadProfile() {
       </button>
       <div v-if="isOpen(1)" class="step-body">
         <p class="muted">
-          Open the WiCAN web UI (typically <code>http://wican.local/</code> on your home Wi-Fi) →
+          Open the WiCAN web UI (<code>http://wican.local/</code>) →
           Settings → MQTT, and paste:
         </p>
         <div class="kv">
@@ -237,7 +236,7 @@ async function downloadProfile() {
           </div>
           <div class="row">
             <span class="lbl">Password</span>
-            <code class="muted">from your deploy secrets file</code>
+            <code class="muted">from the deploy secrets file</code>
           </div>
           <div class="row">
             <span class="lbl">Topic prefix</span>
@@ -248,8 +247,7 @@ async function downloadProfile() {
           </div>
         </div>
         <p class="muted small hint">
-          The prefix is <strong>{{ vehicle?.name ?? "the vehicle" }}</strong>'s slug. Change it under
-          <RouterLink to="/vehicles">Vehicles</RouterLink> if needed.
+          The prefix is <strong>{{ vehicle?.name ?? "the vehicle" }}</strong>'s slug.
         </p>
       </div>
     </section>
@@ -326,14 +324,14 @@ async function downloadProfile() {
         <h3>Import historical Fuelio data</h3>
         <span class="status">
           <Check v-if="step4Done" :size="14" /><Circle v-else :size="14" />
-          {{ step4Done ? `${fillupCount} fillups` : "No fillups yet" }}
+          {{ step4Done ? `${fillupCount} fill-ups` : "No fill-ups yet" }}
         </span>
         <ChevronDown :size="14" class="chev" :class="{ open: isOpen(4) }" aria-hidden="true" />
       </button>
       <div v-if="isOpen(4)" class="step-body">
         <p class="muted">
-          Drag your Fuelio export <code>.zip</code>(s) into the import page. Dry-run shows a
-          preview before commit; re-importing the same file is a no-op.
+          Drop Fuelio export <code>.zip</code> files on the import page. A dry run previews the
+          import before commit. Re-importing the same file changes nothing.
         </p>
         <div class="actions">
           <RouterLink class="primary link button" to="/fuel/import">Open Fuelio import →</RouterLink>
@@ -355,9 +353,8 @@ async function downloadProfile() {
       </button>
       <div v-if="isOpen(5)" class="step-body">
         <p class="muted">
-          DHCP usually re-assigns the same address, but a static lease keeps the WiCAN's broker
-          setting valid. Add a reservation for <code>{{ brokerHost }}</code> in your router or
-          DNS/DHCP server.
+          A static lease keeps the WiCAN's broker setting valid. Reserve
+          <code>{{ brokerHost }}</code> in the router or DNS/DHCP server.
         </p>
         <label class="cb">
           <input
@@ -365,7 +362,7 @@ async function downloadProfile() {
             :checked="dhcpDone"
             @change="(e) => { dhcpDone = (e.target as HTMLInputElement).checked; saveFlag('setup_pihole_done', dhcpDone); }"
           />
-          I've reserved <code>{{ brokerHost }}</code> for the pitstop server
+          Reserved <code>{{ brokerHost }}</code> for the pitstop server
         </label>
       </div>
     </section>
@@ -384,10 +381,9 @@ async function downloadProfile() {
       </button>
       <div v-if="isOpen(6)" class="step-body">
         <p class="muted">
-          Plumbing is built but disabled by default
-          (<RouterLink to="/settings#integrations">Settings → Integrations</RouterLink>). Flip the
-          toggle, paste the long-lived token, test the connection, and pitstop republishes readings
-          as MQTT discovery sensors.
+          Disabled by default
+          (<RouterLink to="/settings#integrations">Settings → Integrations</RouterLink>). When
+          enabled with a long-lived token, pitstop republishes readings as MQTT discovery sensors.
         </p>
         <div class="actions">
           <RouterLink class="link" to="/settings#integrations">Open Settings <ExternalLink :size="12" /></RouterLink>

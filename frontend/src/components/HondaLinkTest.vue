@@ -45,12 +45,10 @@ async function runTest() {
   <div class="hondalink">
     <div class="warn-note">
       <p class="muted">
-        <ShieldAlert :size="14" aria-hidden="true" /> This signs in to Honda's servers with your
-        HondaLink email and password to check whether your vehicle's data is
-        reachable. It is <strong>read-only</strong> — it never locks, unlocks,
-        or starts the car. Your credentials are used for this one request and
-        are <strong>not saved</strong> anywhere. This uses Honda's unofficial
-        app API; on a 2019 Pilot the dashboard call is likely to be refused.
+        <ShieldAlert :size="14" aria-hidden="true" /> Signs in to Honda's servers with a HondaLink email and password and checks
+        whether vehicle data is reachable. <strong>Read-only</strong>: it never
+        locks, unlocks or starts the car. Credentials are used for this one request
+        and are <strong>not saved</strong>. Uses Honda's unofficial app API.
       </p>
     </div>
 
@@ -70,7 +68,7 @@ async function runTest() {
           <input
             type="password"
             v-model="password"
-            placeholder="your HondaLink password"
+            placeholder="HondaLink password"
             autocomplete="off"
             @keyup.enter="canSubmit && runTest()"
           />
@@ -113,10 +111,7 @@ async function runTest() {
         <pre>{{ JSON.stringify(result.dashboard, null, 2) }}</pre>
       </details>
       <p v-else class="muted">
-        No dashboard data was returned. This is the expected result when the
-        vehicle's telematics generation isn't served by Honda's current API.
-        Smartcar is the sanctioned alternative for fuel, odometer, oil life,
-        and tire pressure.
+        No dashboard data was returned.
       </p>
     </div>
   </div>
