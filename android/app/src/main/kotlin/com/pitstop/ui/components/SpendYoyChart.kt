@@ -96,7 +96,7 @@ fun SpendYoyChart(
             val p = yoy.thisYear.drop(1).getOrNull(selected)
             Text(
                 text = if (p?.date == null) {
-                    "Tap the line to read a fillup"
+                    "Tap the line to read a fill-up"
                 } else {
                     "${p.date.format(DAY)} · $year: ${UnitFormat.money(p.total, 0)}\n" +
                         "$prev by then: ${UnitFormat.money(yoy.lastYearAt(p.x), 0)}"
@@ -119,7 +119,7 @@ fun SpendYoyChart(
 /** "$231 more than 2025 by the same date ($1,143)". */
 internal fun spendYoySubline(yoy: FuelCharts.SpendYoy): String {
     val prev = yoy.year - 1
-    if (!yoy.lastYearHasData) return "No fillups logged in $prev to compare"
+    if (!yoy.lastYearHasData) return "No fill-ups logged in $prev to compare"
     val d = yoy.delta
     val diff = UnitFormat.money(kotlin.math.abs(d), 0) + if (d >= 0) " more" else " less"
     return "$diff than $prev by the same date (${UnitFormat.money(yoy.lastYearSameDate, 0)})"

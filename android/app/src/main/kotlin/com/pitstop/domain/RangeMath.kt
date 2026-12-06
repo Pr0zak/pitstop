@@ -11,7 +11,7 @@ enum class RangeBasisSource(val label: String) {
     RecentTrips("last 30 days"),
 
     /** Mean of the last few full-tank fillup MPGs. */
-    RecentFillups("recent fillups"),
+    RecentFillups("recent fill-ups"),
 }
 
 data class RangeBasis(val mpg: Double, val source: RangeBasisSource)

@@ -61,7 +61,7 @@ class FillupDetailViewModel @Inject constructor(
                         "fillup-detail: delete failed",
                         mapOf("fillup_id" to fillupId, "err" to (e.message ?: e::class.java.simpleName)),
                     )
-                    _ui.update { it.copy(deleting = false, message = "Couldn't delete this fillup") }
+                    _ui.update { it.copy(deleting = false, message = "Couldn't delete this fill-up") }
                 }
         }
     }
@@ -87,7 +87,7 @@ class FillupDetailViewModel @Inject constructor(
                 _ui.update {
                     it.copy(
                         loading = false,
-                        error = err?.message ?: "Couldn't load fillup",
+                        error = err?.message ?: "Couldn't load fill-up",
                     )
                 }
                 return@launch

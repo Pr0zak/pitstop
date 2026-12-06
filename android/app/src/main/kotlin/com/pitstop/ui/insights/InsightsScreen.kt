@@ -266,7 +266,7 @@ internal fun InsightsContent(
                     if (data?.insights?.isEmpty() == true) {
                         item(key = "empty") {
                             Text(
-                                "No insights for this period yet. Drive a few trips and check back.",
+                                "No insights for this period yet.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(16.dp),
@@ -289,7 +289,7 @@ internal fun InsightsContent(
 private fun Intro(data: InsightsResponseDto?, refreshFailed: Boolean) {
     Column(Modifier.fillMaxWidth().padding(top = 4.dp, start = 4.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
-            "Each card looks at the period that fits its question: relationships use all your data, health checks use recent days.",
+            "Relationship cards use all data. Health checks use recent days.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -309,7 +309,7 @@ private fun Intro(data: InsightsResponseDto?, refreshFailed: Boolean) {
                 CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = MaterialTheme.ext.info)
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "Still analysing ${if (pending == 1) "1 trip" else "$pending trips"}. Some cards will fill in over the next few minutes.",
+                    "Still analysing ${if (pending == 1) "1 trip" else "$pending trips"}. Some cards are not complete yet.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -385,7 +385,7 @@ private fun AttentionPanel(cards: List<InsightCardDto>, onJump: (String) -> Unit
                 Column {
                     Text("Nothing needs attention", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                     Text(
-                        "Every check looks normal for this period.",
+                        "Every check is normal for this period.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -610,7 +610,7 @@ internal fun InsightsEntryCard(ui: InsightsUi, onOpen: () -> Unit, modifier: Mod
     }
     val detail = when {
         attention.isNotEmpty() -> attention.joinToString(", ") { it.title }
-        data != null -> "${data.insights.count { it.status != "learning" }} findings, nothing to worry about"
+        data != null -> "${data.insights.count { it.status != "learning" }} findings, none needing attention"
         else -> null
     }
     Card(

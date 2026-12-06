@@ -122,7 +122,7 @@ sealed interface PlacesKeyStatus {
     data class Failed(val message: String) : PlacesKeyStatus
 }
 
-internal const val PLACES_UNSUPPORTED = "This server doesn't have live prices yet — update pitstop"
+internal const val PLACES_UNSUPPORTED = "This server doesn't support live prices."
 
 data class PlacesKeyUi(
     val status: PlacesKeyStatus = PlacesKeyStatus.Loading,

@@ -393,7 +393,7 @@ private fun PitstopRootBody(
             text = {
                 Text(
                     "Nearby devices finds the WiCAN over Bluetooth. Location tags " +
-                        "drives and fillups with where they happened. Notifications " +
+                        "drives and fill-ups with where they happened. Notifications " +
                         "tell you when a drive is saved or the car needs attention.",
                 )
             },

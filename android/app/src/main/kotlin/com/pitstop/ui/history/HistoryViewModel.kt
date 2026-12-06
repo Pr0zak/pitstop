@@ -320,7 +320,7 @@ class HistoryViewModel @Inject constructor(
                 .onSuccess { logBuffer.info("trips: quick tag saved", mapOf("trip_id" to id)) }
                 .onFailure { e ->
                     replaceTrip(before)
-                    _messages.tryEmit("Couldn't tag that trip — check the connection")
+                    _messages.tryEmit("Couldn't tag the trip")
                     logBuffer.warn(
                         "trips: quick tag failed",
                         mapOf("trip_id" to id, "err" to (e.message ?: e::class.java.simpleName)),

@@ -482,7 +482,7 @@ private fun RangeHeroCard(range: RangeEstimate, nowMs: Long, stale: Boolean) {
             RangeGauge(range, barColor, Modifier.align(Alignment.CenterHorizontally))
             val basis = RangeFormat.basisLine(range.basis, system)
             Text(
-                basis ?: "Range appears after a few drives with fuel data or a couple of fillups",
+                basis ?: "Range appears after a few drives with fuel data or a couple of fill-ups",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -896,7 +896,7 @@ private fun SetupPromptCard(
             )
             Text(
                 if (serverIncomplete) {
-                    "Connect pitstop to your server to load fuel, MPG and trips."
+                    "Server or vehicle not set up. Fuel, MPG and trips are not loaded."
                 } else {
                     com.pitstop.domain.WicanSetup.message(wican).orEmpty()
                 },

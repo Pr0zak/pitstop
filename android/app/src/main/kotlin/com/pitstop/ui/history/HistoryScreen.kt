@@ -567,12 +567,10 @@ internal fun SyncConfirmDialog(
         text = {
             Text(
                 if (isOffline) {
-                    "There's no network connection right now. $drives will stay " +
-                        "queued until you're back online."
+                    "No network connection. $drives queued until it returns."
                 } else {
-                    "You're on cellular. $drives queued — large payloads (~MB each) " +
-                        "will be sent over your mobile data. Wait for WiFi, or sync " +
-                        "now over cellular?"
+                    "On cellular. $drives queued; they will be sent over mobile data. " +
+                        "Sync over cellular?"
                 },
             )
         },
@@ -620,7 +618,7 @@ internal fun ListHeaderLine(
         }
         val text = when {
             loading -> "Refreshing…"
-            failed -> "Couldn't refresh — pull down to retry"
+            failed -> "Couldn't refresh"
             info == null -> ""
             else -> buildString {
                 // "Checked" not "Updated" when the server never answered
