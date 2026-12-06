@@ -37,6 +37,11 @@ from typing import Literal
 from uuid import UUID
 
 Confidence = Literal["HIGH", "MEDIUM", "LOW"]
+# cluster = snapped to the dash gauge's litres with nothing charged since;
+# sensor = snapped to the raw % PID; fillup_full / fillup = a logged
+# fill-up (to full / partial); trip = a trip decrement, or a snap that had
+# to subtract burn the reading could not know about.
+EstimateSource = Literal["cluster", "sensor", "fillup_full", "fillup", "trip"]
 
 # Snap dead-band, as a fraction of tank_capacity_l. 2 % is ~1.5 L on the
 # Pilot's 73.8 L tank — tight enough that real drift gets corrected on the
@@ -230,6 +235,11 @@ class EstimateUpdate:
     confidence: Confidence
     reason: str
     when: datetime
+    # What produced this value, persisted as
+    # ``vehicles.fuel_level_estimate_source`` (migration 0028) so the
+    # display rule can tell "the estimate IS the gauge's figure" from "the
+    # estimate after a drive". One of ``EstimateSource``.
+    source: EstimateSource | None = None
 
 
 def sensor_pct_to_liters(
@@ -343,6 +353,7 @@ def reset_on_fillup(
             confidence="HIGH",
             reason="fillup_is_full",
             when=when,
+            source="fillup_full",
         )
     if pumped_liters is None or pumped_liters <= 0:
         # Defensive: a fillup with no pumped value is meaningless; keep state.
@@ -360,13 +371,15 @@ def reset_on_fillup(
             confidence="LOW",
             reason="fillup_partial_no_prior",
             when=when,
+            source="fillup",
         )
     new = min(current_estimate_l + pumped_liters, tank_capacity_l)
     return EstimateUpdate(
         liters=new,
-        confidence="HIGH" if new < tank_capacity_l else "HIGH",
+        confidence="HIGH",
         reason="fillup_partial",
         when=when,
+        source="fillup",
     )
 
 
@@ -391,6 +404,7 @@ def decrement_on_trip(
         confidence="MEDIUM",
         reason=f"trip_decrement_{fuel_used_l:.2f}L",
         when=when,
+        source="trip",
     )
 
 
@@ -487,6 +501,7 @@ def snap_to_sensor(
             confidence="HIGH",
             reason="snap_initial_from_sensor",
             when=when,
+            source="sensor",
         )
     threshold_l = snap_threshold_for_tank(
         tank_capacity_l, override_l=snap_threshold_l
@@ -500,7 +515,61 @@ def snap_to_sensor(
         confidence="HIGH",
         reason=f"snap_delta_{delta:.1f}L_sensor_{sensor_pct:.1f}pct{later}",
         when=when,
+        source="sensor",
     )
+
+
+# ── Cluster ceiling (ADR-025 amendment 2) ────────────────────────────
+#
+# The Pilot's cluster reports at most 69.5 L on a full 73.8 L tank: the
+# float tops out before the filler neck is full, so the first ~4 L burned
+# after a fill don't move the gauge. Snapping a fresh fill-up to that
+# reading took the tank from 100 % to 94 % on every fill (11-26, 11-27,
+# 12-05). A reading at the ceiling means "at least this much".
+
+# A reading within this much of ``fuel_cluster_max_l`` counts as pinned.
+# Post-fill readings on 2026-12-05 ranged 68.87-69.50 L.
+CLUSTER_PIN_MARGIN_L = 1.0
+# The ceiling is learned only while the estimate is within this fraction
+# of the tank of a full fill-up: there a gauge without a ceiling would
+# read at least this full, so the learned value can't land far below it.
+CLUSTER_MAX_LEARN_BURN_FRACTION = 0.05
+# A plausible full-tank reading is at least this fraction of capacity.
+CLUSTER_MAX_MIN_FRACTION = 0.80
+
+
+def cluster_pinned(cluster_l: float | None, cluster_max_l: float | None) -> bool:
+    """True when the gauge reads at its full-tank ceiling."""
+    if cluster_l is None or cluster_max_l is None:
+        return False
+    return cluster_l >= cluster_max_l - CLUSTER_PIN_MARGIN_L
+
+
+def learn_cluster_max(
+    *,
+    current_max_l: float | None,
+    cluster_l: float,
+    tank_capacity_l: float,
+    estimate_l: float | None,
+    last_fillup_full: bool,
+) -> float | None:
+    """A new (higher) ceiling, or None to keep ``current_max_l``.
+
+    Only ratchets upward, only after a full fill-up with little burned
+    since, and only from a reading that is a plausible full tank.
+    """
+    if not last_fillup_full or estimate_l is None:
+        return None
+    if estimate_l < tank_capacity_l * (1.0 - CLUSTER_MAX_LEARN_BURN_FRACTION):
+        return None
+    if not (
+        tank_capacity_l * CLUSTER_MAX_MIN_FRACTION <= cluster_l <= tank_capacity_l * 1.05
+    ):
+        return None
+    new = min(cluster_l, tank_capacity_l)
+    if current_max_l is not None and new <= current_max_l:
+        return None
+    return new
 
 
 def snap_to_cluster(
@@ -511,38 +580,65 @@ def snap_to_cluster(
     when: datetime,
     snap_threshold_l: float | None = None,
     later_burn_l: float = 0.0,
+    cluster_max_l: float | None = None,
+    current_source: str | None = None,
 ) -> EstimateUpdate | None:
     """Snap the estimate to the cluster's own fuel quantity, in litres.
 
     The litres-direct twin of ``snap_to_sensor``: no %->L calibration, no
-    empty point — the cluster has applied its own. Same dead-band, same
-    ``later_burn_l`` subtraction (so the snap stays idempotent against
-    trips charged after the window), same "apply in full, the caller logs
-    LARGE" rule. The target is clamped to ``[0, tank_capacity_l]``.
+    empty point — the cluster has applied its own. Same ``later_burn_l``
+    subtraction (so the snap stays idempotent against trips charged after
+    the window) and same "apply in full, the caller logs LARGE" rule. The
+    target is clamped to ``[0, tank_capacity_l]``.
+
+    Two differences from the % path:
+
+    * A gauge pinned at its ceiling (``cluster_pinned``) never pulls the
+      estimate DOWN: the tank holds at least that much, and the fill-up +
+      trip estimate is the better number inside the blind zone above it.
+      It may still pull it up (an unlogged fill-up).
+    * Inside the dead-band the estimate still moves onto the gauge when
+      something other than the gauge set it last, so the display can say
+      "gauge" after every park, not only after a big correction. Once the
+      estimate came from the gauge, the dead-band holds it still.
     """
     target_l = max(
         0.0,
         min(float(cluster_l), tank_capacity_l) - max(0.0, later_burn_l),
     )
+    # Only a snap with nothing subtracted is the gauge's own figure.
+    source: EstimateSource = "cluster" if later_burn_l <= 0 else "trip"
     if current_estimate_l is None:
         return EstimateUpdate(
             liters=target_l,
             confidence="HIGH",
             reason="snap_initial_from_cluster",
             when=when,
+            source=source,
         )
+    if cluster_pinned(cluster_l, cluster_max_l) and current_estimate_l > target_l:
+        return None
     threshold_l = snap_threshold_for_tank(
         tank_capacity_l, override_l=snap_threshold_l
     )
     delta = abs(current_estimate_l - target_l)
-    if delta < threshold_l:
-        return None
     later = f"_less_{later_burn_l:.2f}L_later" if later_burn_l > 0 else ""
+    if delta < threshold_l:
+        if source != "cluster" or current_source == "cluster":
+            return None
+        return EstimateUpdate(
+            liters=target_l,
+            confidence="HIGH",
+            reason=f"snap_confirm_{delta:.1f}L_cluster_{cluster_l:.2f}L",
+            when=when,
+            source=source,
+        )
     return EstimateUpdate(
         liters=target_l,
         confidence="HIGH",
         reason=f"snap_delta_{delta:.1f}L_cluster_{cluster_l:.2f}L{later}",
         when=when,
+        source=source,
     )
 
 
@@ -571,27 +667,44 @@ def fuel_display(
     estimate_l: float | None,
     estimate_at: datetime | None,
     now: datetime,
+    estimate_source: str | None = None,
+    last_fillup_at: datetime | None = None,
+    cluster_max_l: float | None = None,
 ) -> FuelDisplay:
     """The one rule every client uses to pick the fuel number it shows.
 
-    ``cluster`` when the cluster reading is younger than
-    ``CLUSTER_FRESH_S`` — or when it is the newest thing known about the
-    tank: nothing (snap, trip decrement, fill-up) has moved the estimate
-    since it was taken, so no fuel has been charged that it doesn't
-    already reflect, and it is the dash's own figure. Without that second
-    clause the display would fall back to an un-snapped estimate for the
-    minute or so between "10 min parked" and the worker's next snap, and
-    for good whenever the snap lands inside its dead-band.
+    The cluster reading itself is shown when it is younger than
+    ``CLUSTER_FRESH_S`` (the car is on, or was a moment ago) or is the
+    newest thing known about the tank — unless:
 
-    Otherwise ``estimate``. Both None when neither exists.
+    * it was taken before the last fill-up (the pump has made it wrong;
+      for ten minutes after logging a fill the old near-empty reading
+      used to win), or
+    * the gauge is pinned at its ceiling while the estimate is higher (a
+      fresh fill-up shows 100 %, not the gauge's 94 %).
+
+    Otherwise the estimate, labelled ``cluster`` when the gauge set it
+    last and nothing (trip, fill-up) has changed it since — after a park
+    the estimate IS the gauge's figure, it is just older than ten
+    minutes. Both None when neither exists.
     """
-    if cluster_l is not None and cluster_at is not None:
+    if (
+        cluster_l is not None
+        and cluster_at is not None
+        and (last_fillup_at is None or cluster_at > last_fillup_at)
+        and not (
+            estimate_l is not None
+            and estimate_l > cluster_l
+            and cluster_pinned(cluster_l, cluster_max_l)
+        )
+    ):
         fresh = (now - cluster_at).total_seconds() < CLUSTER_FRESH_S
         newest = estimate_at is None or cluster_at > estimate_at
         if fresh or newest or estimate_l is None:
             return FuelDisplay(liters=cluster_l, source="cluster", at=cluster_at)
     if estimate_l is not None:
-        return FuelDisplay(liters=estimate_l, source="estimate", at=estimate_at)
+        label: DisplaySource = "cluster" if estimate_source == "cluster" else "estimate"
+        return FuelDisplay(liters=estimate_l, source=label, at=estimate_at)
     return FuelDisplay(liters=None, source=None, at=None)
 
 
@@ -651,10 +764,12 @@ async def persist_estimate(
         """
         UPDATE vehicles
            SET fuel_level_estimate_l = $2,
-               fuel_level_estimate_updated_at = $3
+               fuel_level_estimate_updated_at = $3,
+               fuel_level_estimate_source = $4
          WHERE id = $1
         """,
         vehicle_id,
         update.liters,
         update.when,
+        update.source,
     )

@@ -50,6 +50,7 @@ from ..services.fuel_state import (
     SNAP_WINDOW_S,
     EstimateUpdate,
     decrement_on_trip,
+    learn_cluster_max,
     persist_estimate,
     snap_to_cluster,
     snap_to_sensor,
@@ -213,6 +214,7 @@ async def decrement_pass(pool: asyncpg.Pool) -> int:
                             confidence="LOW",
                             reason=f"trip_epa_decrement_{epa_l:.2f}L",
                             when=update.when,
+                            source="trip",
                         )
 
                 if update is None:
@@ -468,8 +470,13 @@ async def snap_pass(pool: asyncpg.Pool) -> int:
                 fresh = await conn.fetchrow(
                     """
                     SELECT fuel_level_estimate_l,
+                           fuel_level_estimate_source,
+                           fuel_cluster_max_l,
                            (SELECT max(fillup_date) FROM fillups
-                             WHERE vehicle_id = $1) AS latest_fillup
+                             WHERE vehicle_id = $1) AS latest_fillup,
+                           (SELECT is_full FROM fillups
+                             WHERE vehicle_id = $1
+                             ORDER BY fillup_date DESC LIMIT 1) AS latest_full
                       FROM vehicles WHERE id = $1
                       FOR UPDATE
                     """,
@@ -483,12 +490,40 @@ async def snap_pass(pool: asyncpg.Pool) -> int:
                     else None
                 )
                 if cluster is not None and source == "cluster":
+                    cluster_max_l = (
+                        float(fresh["fuel_cluster_max_l"])
+                        if fresh["fuel_cluster_max_l"] is not None
+                        else None
+                    )
+                    learned = learn_cluster_max(
+                        current_max_l=cluster_max_l,
+                        cluster_l=cluster.target_l,
+                        tank_capacity_l=tank_l,
+                        estimate_l=current_l,
+                        last_fillup_full=bool(fresh["latest_full"]),
+                    )
+                    if learned is not None:
+                        await conn.execute(
+                            "UPDATE vehicles SET fuel_cluster_max_l = $2 "
+                            "WHERE id = $1",
+                            v["id"], learned,
+                        )
+                        log.info(
+                            "fuel-estimate cluster ceiling vehicle=%s %s -> %.2fL",
+                            v["id"],
+                            f"{cluster_max_l:.2f}L" if cluster_max_l is not None
+                            else "none",
+                            learned,
+                        )
+                        cluster_max_l = learned
                     update = snap_to_cluster(
                         cluster_l=cluster.target_l,
                         tank_capacity_l=tank_l,
                         current_estimate_l=current_l,
                         when=when,
                         later_burn_l=later_burn_l,
+                        cluster_max_l=cluster_max_l,
+                        current_source=fresh["fuel_level_estimate_source"],
                     )
                 else:
                     assert window is not None

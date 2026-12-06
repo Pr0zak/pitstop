@@ -186,6 +186,12 @@ class VehicleOut(VehicleBase):
     tank_capacity_l: float | None = None
     fuel_level_estimate_l: float | None = None
     fuel_level_estimate_updated_at: datetime | None = None
+    # What last set the estimate (0028 migration): cluster | sensor |
+    # fillup_full | fillup | trip; NULL for estimates written before it.
+    fuel_level_estimate_source: str | None = None
+    # The gauge's full-tank ceiling in litres (0028): the cluster reads at
+    # most this on a full tank, so a reading near it means "at least this".
+    fuel_cluster_max_l: float | None = None
     # Instrument-cluster fuel quantity (ADR-025 amendment): newest
     # phone-captured ``fuel_level_l`` reading (Honda DID 7029, litres —
     # the dash gauge's own damped figure) within the last 7 days, and
@@ -193,9 +199,11 @@ class VehicleOut(VehicleBase):
     fuel_cluster_l: float | None = None
     fuel_cluster_at: datetime | None = None
     # What every client shows as "fuel in tank", picked server-side so
-    # web and phone agree: 'cluster' when the cluster reading is < 10 min
-    # old or is newer than the estimate's last update, else 'estimate'
-    # (fuel_level_estimate_l). NULL source + liters when neither exists.
+    # web and phone agree (services.fuel_state.fuel_display): the cluster
+    # reading when it is < 10 min old or newer than the estimate (but not
+    # from before the last fill-up, nor pinned at the ceiling under a
+    # higher estimate); else the estimate, labelled 'cluster' when a gauge
+    # snap set it and nothing changed it since. NULL when neither exists.
     # Percent = fuel_display_l / tank_capacity_l.
     fuel_display_l: float | None = None
     fuel_display_source: Literal["cluster", "estimate"] | None = None

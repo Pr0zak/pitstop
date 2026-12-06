@@ -58,6 +58,8 @@ def _row(**overrides: Any) -> dict[str, Any]:
         "tank_capacity_l": None,
         "fuel_level_estimate_l": None,
         "fuel_level_estimate_updated_at": None,
+        "fuel_level_estimate_source": None,
+        "fuel_cluster_max_l": None,
         "fuel_level_empty_pct": None,
         "latest": {},
         "profile_name": None,

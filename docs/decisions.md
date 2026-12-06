@@ -713,6 +713,29 @@ the cluster's 44.5 L — 8.6 L of drift the %-based snap had not removed.
 The rule that only phone rows feed the snap stands, as does the absence of a stability gate and
 of a refusal cap.
 
+**Amendment 2 (2026-12-05) — the gauge's ceiling, and labelling a gauge snap as the gauge.**
+
+Two complaints on the same fill-up. (a) The Pilot's cluster reads at most 69.5 L on a full
+73.8 L tank (every fill, 11-26, 11-27, 12-05): the float tops out before the filler neck. The
+snap pulled each fresh fill from 100 % to 94 %. (b) After a park the estimate *was* the gauge's
+figure, but the snap stamps it with the covering trip's end (`when = max(anchor, trip_end)`),
+which is later than the reading, so ten minutes on the display said "estimate".
+
+1. **Ceiling.** `vehicles.fuel_cluster_max_l` (migration 0028, seeded from the highest
+   phone-sourced reading at 80-105 % of the tank) is learned upward only, after a full fill-up
+   with ≤ 5 % of the tank burned. A reading within 1.0 L of it is *pinned*: it never pulls the
+   estimate down (it may still lift it — an unlogged fill), and the display shows the estimate,
+   not the pinned gauge, while the estimate is higher. Readings below the ceiling are used as
+   they are; no linear scaling, which would inflate the low end.
+2. **Source.** `vehicles.fuel_level_estimate_source` records what last set the estimate
+   (`cluster`, `sensor`, `fillup_full`, `fillup`, `trip`). A gauge snap with nothing subtracted is
+   `cluster`, and the display labels that estimate `cluster` until a trip or fill-up changes it.
+   Inside the dead-band a gauge reading still lands once when something else set the estimate
+   last (`snap_confirm_…`); after that the dead-band holds it still. A snap that subtracted
+   later burn is `trip`.
+3. **Pre-fill readings.** A cluster reading taken before the last fill-up is ignored by the
+   display (for ten minutes after logging a fill it used to show the near-empty reading).
+
 ## ADR-026 — Live nearby fuel prices come from Google Places, behind a server-side key and a hard monthly cap
 
 **Context.** pitstop only knew what the user had paid, at stations they had already used
