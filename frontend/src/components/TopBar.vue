@@ -55,7 +55,7 @@ const liveLabel = computed(() =>
         v-if="!auth.queryOk"
         to="/settings"
         class="token-pill"
-        title="Query token missing or rejected — open Settings"
+        title="Query token missing or rejected"
       >
         <ShieldAlert :size="14" aria-hidden="true" />
         <span class="lbl">Auth needed</span>

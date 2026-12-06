@@ -670,7 +670,7 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
           </header>
           <StateCard v-if="mpgQ.loading.value && !mpgQ.data.value" state="loading" bare />
           <StateCard v-else-if="mpgQ.error.value" state="error" bare :message="mpgQ.error.value" @retry="mpgQ.reload()" />
-          <StateCard v-else-if="!mpgChart" state="empty" bare title="No fillups with economy yet." />
+          <StateCard v-else-if="!mpgChart" state="empty" bare title="No fill-ups with economy yet." />
           <template v-else>
             <div v-if="mpgHeadline" class="insight-head">
               <span class="insight-big">{{ mpgHeadline.value }}<small>{{ economyUnitLabel() }}</small></span>
@@ -843,7 +843,7 @@ const odoData = computed<uPlot.AlignedData | null>(() => {
             <thead>
               <tr>
                 <th>Grade</th>
-                <th class="num">Fillups</th>
+                <th class="num">Fill-ups</th>
                 <th class="num">Avg {{ economyUnitLabel() }}</th>
                 <th class="num">Avg price</th>
                 <th class="num">Total cost</th>
