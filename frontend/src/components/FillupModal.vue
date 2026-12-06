@@ -127,7 +127,7 @@ const odoWarning = computed<string | null>(() => {
   const odo = form.value.odo;
   if (last == null || odo == null || !Number.isFinite(odo)) return null;
   if (odo <= last) {
-    return `At or below the last fillup (${fmtInt(last)} ${distUnit.value}) — check the reading, or this is a backfill.`;
+    return `At or below the last fill-up (${fmtInt(last)} ${distUnit.value}) — check the reading, or this is a backfill.`;
   }
   return null;
 });
@@ -328,7 +328,7 @@ async function save() {
     <div class="modal-mask" @click.self="emit('close')">
       <div ref="panel" class="modal" role="dialog" aria-modal="true" :aria-labelledby="titleId">
         <header class="m-head">
-          <h3 :id="titleId">{{ isEdit ? "Edit fillup" : "New fillup" }}</h3>
+          <h3 :id="titleId">{{ isEdit ? "Edit fill-up" : "New fill-up" }}</h3>
           <button class="ghost" type="button" aria-label="Close" @click="emit('close')">
             <X :size="14" />
           </button>

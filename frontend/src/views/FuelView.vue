@@ -218,7 +218,7 @@ const chartChoices = [
   { key: "kpis", label: "KPIs" },
   { key: "monthly", label: "Monthly spend" },
   { key: "cpm", label: "Cost / distance" },
-  { key: "overlay", label: "OBD vs fillup" },
+  { key: "overlay", label: "OBD vs fill-up" },
   { key: "range", label: "Range" },
   { key: "market", label: "vs market" },
   { key: "ppg", label: "Price trend" },
@@ -415,7 +415,7 @@ const marketHeadline = computed(() => {
   return {
     cents: `${centsPerUnit(m.meanDiff)}¢`,
     dir: below ? "below average" : "above average",
-    sub: `per ${volUnitLabel() === "gal" ? "gallon" : "litre"} over ${m.fills.length} fillup${m.fills.length === 1 ? "" : "s"} · ${below ? "saved" : "cost"} about ${fmtMoney(m.dollars, 0)}`,
+    sub: `per ${volUnitLabel() === "gal" ? "gallon" : "litre"} over ${m.fills.length} fill-up${m.fills.length === 1 ? "" : "s"} · ${below ? "saved" : "cost"} about ${fmtMoney(m.dollars, 0)}`,
   };
 });
 const marketChart = computed(() => {
@@ -443,7 +443,7 @@ const marketChart = computed(() => {
     series: [
       {},
       lineSeries("US weekly average (EIA)", c.compare),
-      dotSeries("Your fillups", c.accent, 4.5),
+      dotSeries("Your fill-ups", c.accent, 4.5),
     ],
   };
   const data = [
@@ -779,7 +779,7 @@ const overlayOpts = computed<uPlot.Options>(() => ({
   series: [
     {},
     { label: "OBD (per trip)", stroke: PAL[1], width: 1.5 },
-    { label: "Fillup", stroke: PAL[0], width: 1.5, dash: [4, 3] },
+    { label: "Fill-up", stroke: PAL[0], width: 1.5, dash: [4, 3] },
   ],
 }));
 const overlayData = computed<uPlot.AlignedData | null>(() => {
@@ -923,12 +923,12 @@ const frequencyChart = computed(() => {
     scales: { x: { time: false } },
     axes: [
       { values: (_u, vals) => vals.map((v) => labels[v as number] ?? "") },
-      { label: "fillups" },
+      { label: "fill-ups" },
     ],
     series: [
       {},
       {
-        label: "Fillups",
+        label: "Fill-ups",
         stroke: HIST_COLOR,
         width: 0,
         fill: withAlpha(HIST_COLOR, 0.55),
@@ -979,12 +979,12 @@ const volumeDistChart = computed(() => {
     scales: { x: { time: false } },
     axes: [
       { label: `Volume (${volUnitLabel()})` },
-      { label: "fillups" },
+      { label: "fill-ups" },
     ],
     series: [
       {},
       {
-        label: "Fillups",
+        label: "Fill-ups",
         stroke: HIST_COLOR,
         width: 0,
         fill: withAlpha(HIST_COLOR, 0.55),
@@ -1105,7 +1105,7 @@ const mpgVsTempChart = computed(() => {
           <Upload :size="14" aria-hidden="true" /> Import
         </RouterLink>
         <button class="primary" type="button" @click="openCreate" :disabled="!vehicleId">
-          <Plus :size="14" aria-hidden="true" /> New fillup
+          <Plus :size="14" aria-hidden="true" /> New fill-up
         </button>
       </div>
     </header>
@@ -1114,7 +1114,7 @@ const mpgVsTempChart = computed(() => {
     <template v-else>
       <nav class="tabs" role="tablist" aria-label="Fuel sections">
         <button
-          v-for="t in ([['fillups', 'Fillups'], ['map', 'Stations map'], ['stats', 'Stats']] as const)"
+          v-for="t in ([['fillups', 'Fill-ups'], ['map', 'Stations map'], ['stats', 'Stats']] as const)"
           :key="t[0]"
           type="button"
           role="tab"
@@ -1126,7 +1126,7 @@ const mpgVsTempChart = computed(() => {
 
       <!-- Fillups -->
       <template v-if="tab === 'fillups'">
-        <StateCard v-if="fillupsQ.loading.value && !fillupsQ.data.value" state="loading" title="Loading fillups…" />
+        <StateCard v-if="fillupsQ.loading.value && !fillupsQ.data.value" state="loading" title="Loading fill-ups…" />
         <StateCard
           v-else-if="fillupsQ.error.value && !fillupsQ.data.value"
           state="error"
@@ -1136,12 +1136,11 @@ const mpgVsTempChart = computed(() => {
         <StateCard
           v-else-if="!fillupsQ.data.value || fillupsQ.data.value.items.length === 0"
           state="empty"
-          title="No fillups yet."
-          message="Import your Fuelio history or add one manually."
+          title="No fill-ups yet."
         />
         <template v-else>
         <div class="filter-bar">
-          <div class="chip-row" role="group" aria-label="Fillup filter">
+          <div class="chip-row" role="group" aria-label="Fill-up filter">
             <button
               v-for="opt in (['all','full','partial'] as const)"
               :key="opt"
@@ -1154,7 +1153,7 @@ const mpgVsTempChart = computed(() => {
             </button>
           </div>
         </div>
-        <StateCard v-if="groupedFillups.length === 0" state="empty" title="No fillups match the current filter." />
+        <StateCard v-if="groupedFillups.length === 0" state="empty" title="No fill-ups match the current filter." />
         <div v-for="group in groupedFillups" :key="group.key" class="card no-pad">
           <header class="group-head" :class="{ 'month-head': group.month }">
             <span class="group-label">{{ group.label }}</span>
@@ -1191,7 +1190,7 @@ const mpgVsTempChart = computed(() => {
                   </button>
                 </th>
                 <th>Station</th>
-                <th class="num" title="Air temperature at fillup time">Wx</th>
+                <th class="num" title="Air temperature at fill-up time">Wx</th>
                 <th class="num" :aria-sort="ariaSort('mpg_recomputed')">
                   <button
                     type="button"
@@ -1209,7 +1208,7 @@ const mpgVsTempChart = computed(() => {
               <tr v-for="f in group.items" :key="f.id">
                 <td class="date-cell">
                   <span :title="fmtDate(f.fillup_date)">{{ rowDate(f) }}</span>
-                  <span v-if="f.is_missed" class="badge warn" title="A fillup before this one wasn't logged; MPG skipped">Missed</span>
+                  <span v-if="f.is_missed" class="badge warn" title="A fill-up before this one wasn't logged; MPG skipped">Missed</span>
                   <span v-if="f.is_full === false" class="badge" title="Partial fill — MPG rolls into the next full tank">Partial</span>
                 </td>
                 <td class="num">{{ fmtOdo(f.odo, distSrc) }}</td>
@@ -1249,10 +1248,10 @@ const mpgVsTempChart = computed(() => {
                   >({{ reportedMismatch(f) }})</span>
                 </td>
                 <td class="row-actions">
-                  <button class="ghost" type="button" @click="openEdit(f)" :aria-label="`Edit fillup from ${fmtDate(f.fillup_date)}`" title="Edit">
+                  <button class="ghost" type="button" @click="openEdit(f)" :aria-label="`Edit fill-up from ${fmtDate(f.fillup_date)}`" title="Edit">
                     <Pencil :size="14" />
                   </button>
-                  <button class="ghost" type="button" @click="requestRemove(f)" :aria-label="`Delete fillup from ${fmtDate(f.fillup_date)}`" title="Delete">
+                  <button class="ghost" type="button" @click="requestRemove(f)" :aria-label="`Delete fill-up from ${fmtDate(f.fillup_date)}`" title="Delete">
                     <X :size="14" />
                   </button>
                 </td>
@@ -1268,7 +1267,7 @@ const mpgVsTempChart = computed(() => {
               <button
                 type="button"
                 class="fc"
-                :aria-label="`Edit fillup from ${fmtDate(f.fillup_date)}`"
+                :aria-label="`Edit fill-up from ${fmtDate(f.fillup_date)}`"
                 @click="openEdit(f)"
               >
                 <span class="fc-top">
@@ -1292,7 +1291,7 @@ const mpgVsTempChart = computed(() => {
               <button
                 class="ghost fc-del"
                 type="button"
-                :aria-label="`Delete fillup from ${fmtDate(f.fillup_date)}`"
+                :aria-label="`Delete fill-up from ${fmtDate(f.fillup_date)}`"
                 title="Delete"
                 @click="requestRemove(f)"
               >
@@ -1334,7 +1333,7 @@ const mpgVsTempChart = computed(() => {
           v-else-if="stationMarkers.length === 0"
           state="empty"
           title="No stations with GPS coordinates yet."
-          message="Add fillups with a location set, or import from Fuelio."
+          message="Add fill-ups with a location set, or import from Fuelio."
         />
         <template v-else>
           <div class="map-actions">
@@ -1360,7 +1359,7 @@ const mpgVsTempChart = computed(() => {
           <div v-if="selectedStation" class="card">
             <h3>{{ String(selectedStation.properties.label ?? "Station") }}</h3>
             <dl class="kv">
-              <dt>Fillup count</dt>
+              <dt>Fill-up count</dt>
               <dd>{{ selectedStation.properties.fillup_count }}</dd>
               <dt>Total volume</dt>
               <dd>{{ fmtVolume(Number(selectedStation.properties.total_volume) || null, volSrc) }}</dd>
@@ -1454,7 +1453,7 @@ const mpgVsTempChart = computed(() => {
         <div class="grid stats">
           <template v-if="chartVisible.kpis">
           <div class="card kpi">
-            <h3>Avg economy <span class="tag-fixed">last 6 fillups</span></h3>
+            <h3>Avg economy <span class="tag-fixed">last 6 fill-ups</span></h3>
             <div class="big">{{ fmtMpg(summary.avgMpg) }}</div>
           </div>
           <div class="card kpi">
@@ -1481,7 +1480,7 @@ const mpgVsTempChart = computed(() => {
             <UPlotChart v-else :data="cpmData" :options="cpmOpts" />
           </div>
           <div v-if="chartVisible.overlay" class="card chart-card wide">
-            <h3>OBD vs fillup economy <span class="tag-fixed">{{ statsWindowLabel }}</span></h3>
+            <h3>OBD vs fill-up economy <span class="tag-fixed">{{ statsWindowLabel }}</span></h3>
             <StateCard v-if="overlayQ.loading.value" state="loading" bare />
             <StateCard v-else-if="overlayQ.error.value" state="error" bare :message="overlayQ.error.value" @retry="overlayQ.reload()" />
             <StateCard v-else-if="!overlayData" state="empty" bare title="No OBD data yet" message="Drive with the WiCAN connected to populate this chart." />
@@ -1508,19 +1507,19 @@ const mpgVsTempChart = computed(() => {
               <div class="muted small">
                 {{ rangeEstimate.fuelLevel == null
                   ? 'No live fuel reading yet'
-                  : 'Need more fillups for MPG estimate' }}
+                  : 'Need more fill-ups for MPG estimate' }}
               </div>
             </template>
           </div>
 
           <section v-if="chartVisible.market && marketChart && marketHeadline" class="card chart-card wide">
-            <h3>What you paid vs the market <span class="tag-fixed">{{ statsWindowLabel }}</span></h3>
+            <h3>Paid vs market <span class="tag-fixed">{{ statsWindowLabel }}</span></h3>
             <div class="insight-head">
               <span class="insight-big">{{ marketHeadline.cents }}<small>{{ marketHeadline.dir }}</small></span>
               <span class="insight-sub">{{ marketHeadline.sub }}</span>
             </div>
             <div class="insight-legend">
-              <span><i class="sw dot" style="background: var(--c-accent)"></i>Your fillups, $/{{ volUnitLabel() }}</span>
+              <span><i class="sw dot" style="background: var(--c-accent)"></i>Your fill-ups, $/{{ volUnitLabel() }}</span>
               <span><i class="sw" style="background: var(--c-compare)"></i>US weekly average (EIA)</span>
             </div>
             <InsightChart
@@ -1528,7 +1527,7 @@ const mpgVsTempChart = computed(() => {
               :options="marketChart.opts"
               :hover="marketChart.hover"
               mode="xy"
-              :label="`Your price per ${volUnitLabel()} at each fillup against the US weekly average`"
+              :label="`Your price per ${volUnitLabel()} at each fill-up against the US weekly average`"
             >
               <template #tip="{ index }">
                 <span class="k">{{ marketChart.tips[index].title }}</span><br />
@@ -1547,10 +1546,10 @@ const mpgVsTempChart = computed(() => {
           </div>
 
           <div v-if="chartVisible.freq" class="card chart-card">
-            <h3>Fillup frequency</h3>
+            <h3>Fill-up frequency</h3>
             <StateCard v-if="statsFillupsQ.loading.value" state="loading" bare />
             <StateCard v-else-if="statsFillupsQ.error.value" state="error" bare :message="statsFillupsQ.error.value" @retry="statsFillupsQ.reload()" />
-            <StateCard v-else-if="!frequencyChart" state="empty" bare title="Need at least 2 fillups for a frequency histogram." />
+            <StateCard v-else-if="!frequencyChart" state="empty" bare title="Need at least 2 fill-ups for a frequency histogram." />
             <UPlotChart v-else :data="frequencyChart.aligned" :options="frequencyChart.opts" />
           </div>
 
@@ -1558,7 +1557,7 @@ const mpgVsTempChart = computed(() => {
             <h3>Volume per fill</h3>
             <StateCard v-if="statsFillupsQ.loading.value" state="loading" bare />
             <StateCard v-else-if="statsFillupsQ.error.value" state="error" bare :message="statsFillupsQ.error.value" @retry="statsFillupsQ.reload()" />
-            <StateCard v-else-if="!volumeDistChart" state="empty" bare title="Need at least 4 fillups for a distribution." />
+            <StateCard v-else-if="!volumeDistChart" state="empty" bare title="Need at least 4 fill-ups for a distribution." />
             <UPlotChart v-else :data="volumeDistChart.aligned" :options="volumeDistChart.opts" />
           </div>
 
@@ -1566,7 +1565,7 @@ const mpgVsTempChart = computed(() => {
             <h3>Economy by temperature</h3>
             <StateCard v-if="statsFillupsQ.loading.value" state="loading" bare />
             <StateCard v-else-if="statsFillupsQ.error.value" state="error" bare :message="statsFillupsQ.error.value" @retry="statsFillupsQ.reload()" />
-            <StateCard v-else-if="!mpgVsTempChart" state="empty" bare title="Need at least 4 fillups with weather data." />
+            <StateCard v-else-if="!mpgVsTempChart" state="empty" bare title="Need at least 4 fill-ups with weather data." />
             <template v-else>
               <UPlotChart :data="mpgVsTempChart.aligned" :options="mpgVsTempChart.opts" />
               <p class="muted small">
@@ -1593,7 +1592,7 @@ const mpgVsTempChart = computed(() => {
 
     <ConfirmDialog
       :open="deleteTarget != null"
-      title="Delete this fillup?"
+      title="Delete this fill-up?"
       :message="
         deleteError
           ? deleteError

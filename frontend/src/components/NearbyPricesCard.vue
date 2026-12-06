@@ -182,7 +182,7 @@ const rows = computed(() =>
               <div
                 v-if="s.mine"
                 class="np-sub np-mine"
-                :title="`${s.my_fillup_count} fillup${s.my_fillup_count === 1 ? '' : 's'} logged here`"
+                :title="`${s.my_fillup_count} fill-up${s.my_fillup_count === 1 ? '' : 's'} logged here`"
               >
                 {{ s.mine }}
               </div>

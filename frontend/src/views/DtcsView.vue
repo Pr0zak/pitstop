@@ -177,14 +177,14 @@ watch([vehicleId, window], unpin);
 <template>
   <div class="dtcs">
     <header class="head">
-      <h1>Diagnostic codes</h1>
+      <h1>Trouble codes</h1>
       <WindowChips v-model="window" :options="WINDOW_OPTIONS" />
     </header>
 
-    <StateCard v-if="!vehicleId" state="empty" title="Select a vehicle to view its DTC history." />
+    <StateCard v-if="!vehicleId" state="empty" title="Select a vehicle to view its trouble code history." />
     <StateCard v-else-if="loading && !data" state="loading" title="Loading codes…" />
     <StateCard v-else-if="error" state="error" :message="error" @retry="reload()" />
-    <StateCard v-else-if="!data || data.codes.length === 0" state="empty" title="No diagnostic codes recorded in this window." />
+    <StateCard v-else-if="!data || data.codes.length === 0" state="empty" title="No trouble codes recorded in this window." />
     <template v-else>
       <div class="legend-line muted small">
         <span><span class="dot active" aria-hidden="true"></span> active</span>
