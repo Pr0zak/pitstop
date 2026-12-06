@@ -102,7 +102,7 @@ fun DtcDetailScreen(
             ui.entry == null -> EmptyState(
                 icon = Icons.Outlined.History,
                 title = "No history for ${ui.code}",
-                body = "It hasn't been seen in the last year.",
+                body = "Not seen in the last year.",
                 modifier = inner,
             )
             else -> DtcDetailContent(entry = ui.entry!!, onOpenTrip = onOpenTrip, modifier = inner)

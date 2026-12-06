@@ -118,7 +118,6 @@ class DongleStallNotifier @Inject constructor(
         // lost — GPS keeps recording route and distance — and knowing that is
         // the difference between "pull over now" and "sort it when I stop".
         val body = "No engine data for ${obdAgeS}s while moving at $speedMph mph. " +
-            "The dongle has likely hung — unplug it and plug it back in. " +
             "GPS is still recording this drive."
 
         val builder = NotificationCompat.Builder(context, PitstopApp.DEVICE_ALERT_CHANNEL_ID)
@@ -133,9 +132,8 @@ class DongleStallNotifier @Inject constructor(
             .extend(
                 androidx.car.app.notification.CarAppExtender.Builder()
                     .setContentTitle(title)
-                    // Shorter on the head unit: a driver gets one glance, and
-                    // the actionable half is "unplug it".
-                    .setContentText("No engine data — unplug the dongle to reset it")
+                    // Shorter on the head unit: a driver gets one glance.
+                    .setContentText("No engine data for ${obdAgeS}s while moving")
                     .setChannelId(PitstopApp.DEVICE_ALERT_CHANNEL_ID)
                     .setImportance(androidx.core.app.NotificationManagerCompat.IMPORTANCE_DEFAULT)
                     .build(),

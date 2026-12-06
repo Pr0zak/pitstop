@@ -165,7 +165,7 @@ class ServiceViewModel @Inject constructor(
                 .onFailure { e ->
                     logs.warn("service: mark done failed", mapOf("err" to (e.message ?: e::class.java.simpleName)))
                     _ui.update { it.copy(busyId = null) }
-                    _messages.tryEmit("Couldn't mark it done — check the connection")
+                    _messages.tryEmit("Couldn't mark it done")
                 }
         }
     }

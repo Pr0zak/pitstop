@@ -97,9 +97,8 @@ object BatteryHealth {
         val lead = when (most) {
             Status.Good -> "Mostly in the good band."
             Status.Fair -> "Mostly in the fair band."
-            Status.Low -> "Mostly in the low band — have the battery tested."
+            Status.Low -> "Mostly in the low band."
         }
-        return "$lead A healthy resting battery sits at 12.4 V or more; " +
-            "a steady slide under 12.0 V usually means it's near the end."
+        return "$lead Resting battery: 12.4 V or more is healthy, under 12.0 V is low."
     }
 }

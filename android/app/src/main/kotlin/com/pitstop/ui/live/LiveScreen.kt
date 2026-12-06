@@ -858,10 +858,9 @@ private fun LiveEmptyState(
         body = if (pairingMessage != null) {
             pairingMessage
         } else if (idle) {
-            "Start the bridge to stream live engine data from the dongle."
+            "Engine data streams from the dongle while the bridge runs."
         } else {
-            "The bridge is running but no engine data has arrived yet. " +
-                "Turn the ignition on, or check the connection."
+            "The bridge is running. No engine data has arrived yet."
         },
         actionLabel = if (idle) "Start bridge" else "Check connection",
         onAction = if (idle) onStartBridge else onOpenBridgeStatus,

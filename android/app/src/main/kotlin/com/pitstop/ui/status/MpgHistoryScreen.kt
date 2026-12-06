@@ -113,7 +113,7 @@ internal fun MpgHistoryContent(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         series == null || series.months.size < 2 -> Text(
-                            "Not enough fillups yet to chart fuel economy.",
+                            "Not enough fill-ups yet to chart fuel economy.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -122,7 +122,7 @@ internal fun MpgHistoryContent(
                 }
             }
             Text(
-                "Each dot is one month's economy, from that month's full-tank fillups. " +
+                "Each dot is one month's economy, from that month's full-tank fill-ups. " +
                     "The line is the median of each month and the two before it, so one odd tank " +
                     "doesn't bend the trend.",
                 style = MaterialTheme.typography.bodySmall,

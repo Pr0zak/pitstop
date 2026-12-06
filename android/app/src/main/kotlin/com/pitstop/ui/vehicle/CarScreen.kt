@@ -250,7 +250,7 @@ internal fun CodesList(
                 what = "trouble codes",
                 emptyIcon = Icons.Outlined.CheckCircle,
                 emptyTitle = "No trouble codes",
-                emptyBody = "Nothing logged in the last year — clean bill of health.",
+                emptyBody = "No codes in the last year.",
                 onRetry = onRefresh,
             )
             items(rows, key = { it.id }) { dtc ->
