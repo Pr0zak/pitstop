@@ -39,7 +39,7 @@ class DriveSummaryTest {
     @Test fun `body compares duration with the usual when the baseline is real`() {
         val base = TripBaselineDto(bucketLabel = "10-30 mi", sampleSize = 42, sufficient = true, avgDurationS = 1590.0, avgMpg = 21.0)
         val body = DriveSummary.body(t("a", 27.4), base)
-        assertEquals("31 min · +17% vs your usual for 10-30 mi", body)
+        assertEquals("31 min · +17% vs usual for 10-30 mi", body)
         assertEquals("31 min", DriveSummary.body(t("a", 27.4), base.copy(sufficient = false)))
         assertNull(DriveSummary.durationDeltaPct(t("a", 27.4), null))
     }

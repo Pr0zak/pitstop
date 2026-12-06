@@ -43,13 +43,13 @@ object DriveSummary {
         return "Drive: " + parts.joinToString(" · ")
     }
 
-    /** "31 min · +17% vs your usual for 10–30 mi" — the comparison only with a real baseline. */
+    /** "31 min · +17% vs usual for 10–30 mi" — the comparison only with a real baseline. */
     fun body(trip: TripDto, baseline: TripBaselineDto?): String {
         val parts = mutableListOf<String>()
         trip.durationS?.let { parts += durationLabel(it) }
         val delta = durationDeltaPct(trip, baseline)
         if (delta != null && baseline?.bucketLabel != null) {
-            parts += "${signedPct(delta)} vs your usual for ${baseline.bucketLabel}"
+            parts += "${signedPct(delta)} vs usual for ${baseline.bucketLabel}"
         }
         return parts.joinToString(" · ").ifEmpty { "Uploaded" }
     }

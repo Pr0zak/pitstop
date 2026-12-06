@@ -87,7 +87,7 @@ import kotlin.math.roundToInt
  *
  *   1. Narrative sentence (skipped when empty)
  *   2. Hero stats (duration / distance / economy / speeds / RPM)
- *   3. Baseline — "this trip vs your usual" (only with enough history)
+ *   3. Baseline — "this trip vs usual" (only with enough history)
  *   4. Route map — non-interactive preview; Expand opens trip/{id}/map
  *   5. Timeline chart + series controls
  *   6. DTCs during the trip (tap → DTC detail)
@@ -498,7 +498,7 @@ private fun DtcRow(dtc: TripDtcDto, onClick: () -> Unit) {
 }
 
 /**
- * "This trip vs your usual": the same-distance-bucket averages from
+ * "This trip vs usual": the same-distance-bucket averages from
  * /analytics/trip-baseline, one line per figure — "Avg speed 34 vs 31 mph
  * (+10%)". Only rendered when the server says the bucket is big enough.
  */
@@ -528,7 +528,7 @@ private fun BaselineCard(trip: TripDetailDto, b: TripBaselineDto, system: String
         }?.let(::add)
     }
     if (rows.isEmpty()) return
-    SectionCard(title = "vs your usual") {
+    SectionCard(title = "vs usual") {
         Text(
             "Compared with ${b.sampleSize} trips of similar length" +
                 (b.bucketLabel?.let { " (${bucketLabelFor(it, system)})" } ?: ""),
@@ -573,9 +573,9 @@ private fun DetailsCard(trip: TripDetailDto, onEdit: () -> Unit) {
         action = { TextButton(onClick = onEdit) { Text("Edit") } },
     ) {
         DetailRow("Category", trip.category?.takeIf { it.isNotBlank() } ?: "None")
-        DetailRow("Towing", if (trip.isTowing) "Yes — economy not comparable" else "No")
+        DetailRow("Towing", if (trip.isTowing) "Yes (economy not comparable)" else "No")
         if (trip.gpsOnly) {
-            DetailRow("Source", "Phone GPS only — no engine data")
+            DetailRow("Source", "Phone GPS only")
         }
         Text(
             trip.notes?.takeIf { it.isNotBlank() } ?: "No notes",
@@ -642,8 +642,7 @@ private fun TripEditSheet(
             }
             if (trip.gpsOnly) {
                 Text(
-                    "No engine data — the phone recorded this on its own, so it may " +
-                        "not have been this vehicle. Tag it so that's obvious later.",
+                    "No engine data. Recorded by the phone only. Vehicle not confirmed.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -931,7 +930,7 @@ private fun ActiveSeriesRow(
     val active = available.filter { it.metric in visible }
     if (active.isEmpty()) {
         Text(
-            "No series selected — tap Series to add one",
+            "No series selected",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -1431,7 +1430,7 @@ internal fun sharedYRanges(
 }
 
 /**
- * "12 presses · 1 hard · max 1276 psi · 42s on pedal" — web parity. Only
+ * "12 presses · 1 hard · max 1276 psi · braking 42s" — web parity. Only
  * called when brake_events is non-null (null = not measured).
  */
 internal fun brakingLine(trip: TripDetailDto): String = buildList {
@@ -1441,7 +1440,7 @@ internal fun brakingLine(trip: TripDetailDto): String = buildList {
     trip.hardBrakeEvents?.let { add("$it hard (≥$HARD_BRAKE_PSI psi)") }
     // max_brake_bar arrives in bar; shown in whole psi like the tiles.
     trip.maxBrakeBar?.let { add("max ${UnitFormat.Quantity.BrakeBar.number(it, "imperial", 0)} psi") }
-    trip.brakingS?.let { add("${it.roundToInt()}s on pedal") }
+    trip.brakingS?.let { add("braking ${it.roundToInt()}s") }
 }.joinToString(" · ")
 
 /** Backend _HARD_BRAKE_BAR (60 bar) in whole psi, for the braking label. */

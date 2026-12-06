@@ -125,7 +125,7 @@ fun FuelHeroCards(
                 title = "This month",
                 value = UnitFormat.money(data.monthCost),
                 unit = "",
-                sub = "${data.monthCount} fillup${if (data.monthCount == 1) "" else "s"}",
+                sub = "${data.monthCount} fill-up${if (data.monthCount == 1) "" else "s"}",
             )
             FuelGaugeCard(
                 modifier = Modifier.weight(1f).fillMaxHeight(),

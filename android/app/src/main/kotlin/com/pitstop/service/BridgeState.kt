@@ -57,8 +57,8 @@ enum class BlePairing {
         None -> null
         InProgress -> "Connecting the WiCAN — enter its passkey"
         Required -> "Connect WiCAN — Bluetooth passkey needed"
-        Failed -> "WiCAN didn't connect — check the passkey"
-        Rejected -> "Reconnect WiCAN — saved Bluetooth connection rejected"
+        Failed -> "WiCAN Bluetooth connection failed"
+        Rejected -> "WiCAN rejected the saved Bluetooth connection"
     }
 }
 

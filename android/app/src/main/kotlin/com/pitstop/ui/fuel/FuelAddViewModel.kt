@@ -118,7 +118,7 @@ fun validateFuelForm(f: FuelFormState, distanceUnit: String, volumeUnit: String)
             f.odometer.isBlank() -> null
             odo == null -> "Must be a number"
             last != null && odo < last - 0.5 ->
-                "Below the last fillup (${"%,.0f".format(last)} $distanceUnit)"
+                "Below the last fill-up (${"%,.0f".format(last)} $distanceUnit)"
             else -> null
         },
     )
@@ -273,7 +273,7 @@ class FuelAddViewModel @Inject constructor(
     private suspend fun loadForEdit(id: String) {
         val f = runCatching { api.getFillupDetail(id) }.getOrElse { e ->
             logBuffer.warn("fuel: edit load failed", mapOf("id" to id, "err" to (e.message ?: "")))
-            _form.value = _form.value.copy(loadingEdit = false, errorMessage = "Couldn't load that fillup")
+            _form.value = _form.value.copy(loadingEdit = false, errorMessage = "Couldn't load that fill-up")
             return
         }
         val vehicle = _form.value.vehicles.firstOrNull { it.id == f.vehicleId }
@@ -623,7 +623,7 @@ class FuelAddViewModel @Inject constructor(
                     logBuffer.warn("fuel: submit failed", mapOf("err" to err))
                     _form.value = f.copy(
                         submitting = false,
-                        errorMessage = "Couldn't save — the server refused this fillup",
+                        errorMessage = "Couldn't save — the server refused this fill-up",
                     )
                     return@launch
                 }
@@ -634,7 +634,7 @@ class FuelAddViewModel @Inject constructor(
                     )
                     _form.value = f.copy(
                         submitting = false,
-                        errorMessage = "Couldn't save — check the connection and try again",
+                        errorMessage = "Couldn't save the fill-up",
                     )
                     return@launch
                 }

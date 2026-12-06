@@ -58,12 +58,11 @@ class UpdateCheckWorker @AssistedInject constructor(
         val n = NotificationCompat.Builder(ctx, PitstopApp.UPDATES_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_launcher_foreground)
             .setContentTitle("Pitstop ${info.latestVersion} available")
-            .setContentText("Update in Google Play. You're on ${info.currentVersion}.")
+            .setContentText("Installed: ${info.currentVersion}")
             .setStyle(
                 NotificationCompat.BigTextStyle().bigText(
-                    "Tap to open Google Play and update. " +
-                        "You're on v${info.currentVersion}; " +
-                        "v${info.latestVersion} is now available.",
+                    "v${info.latestVersion} is in Google Play; " +
+                        "v${info.currentVersion} is installed.",
                 ),
             )
             .setPriority(NotificationCompat.PRIORITY_LOW)

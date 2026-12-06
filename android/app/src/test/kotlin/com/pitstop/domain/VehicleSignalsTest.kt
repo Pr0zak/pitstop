@@ -137,7 +137,7 @@ class TireHeadlineTest {
     fun `under-inflated beats low`() {
         val h = head(set(35.0, 26.0, 35.0, 35.0))!!
         assertEquals(VehicleSignals.TireStatus.UNDER_INFLATED, h.first)
-        assertEquals("FR is under-inflated: add air now", h.second)
+        assertEquals("FR is under-inflated", h.second)
     }
 
     @Test

@@ -50,7 +50,7 @@ fun ImportConfirmDialog(
                     )
                 }
                 Text(
-                    "Only continue if you created this link or trust where it came from.",
+                    "Only continue if you created this link or trust its source.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(top = 8.dp),

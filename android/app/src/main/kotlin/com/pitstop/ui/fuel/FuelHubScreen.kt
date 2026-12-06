@@ -182,9 +182,9 @@ private fun FuelHubRoute(
             historyVm.refresh(forceNetwork = true)
             snackbar.showSnackbar(
                 if (form.submittedOffline) {
-                    "Server unreachable — fillup saved on the phone, it uploads when the server is back"
+                    "Server unreachable. Fill-up saved on the phone."
                 } else {
-                    "Fillup saved"
+                    "Fill-up saved"
                 },
             )
         }
@@ -360,7 +360,7 @@ internal fun FuelHubContent(
                     ExtendedFloatingActionButton(
                         onClick = onLog,
                         icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                        text = { Text("Log fillup") },
+                        text = { Text("Log fill-up") },
                         containerColor = MaterialTheme.ext.accentFill,
                         contentColor = MaterialTheme.ext.onAccentFill,
                     )
@@ -389,9 +389,9 @@ internal fun FuelHubContent(
                     item(key = "pending-uploads") {
                         Text(
                             if (pendingUploads == 1) {
-                                "1 fillup saved on the phone, waiting for the server"
+                                "1 fill-up saved on the phone, waiting for the server"
                             } else {
-                                "$pendingUploads fillups saved on the phone, waiting for the server"
+                                "$pendingUploads fill-ups saved on the phone, waiting for the server"
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.tertiary,
@@ -436,7 +436,7 @@ internal fun FuelHubContent(
                         loading = state.loading,
                         failed = state.error != null,
                         itemCount = state.data.size,
-                        noun = "fillup",
+                        noun = "fill-up",
                         newCount = 0,
                         pendingDrives = 0,
                         syncing = false,
@@ -448,10 +448,10 @@ internal fun FuelHubContent(
                     error = state.error,
                     empty = state.data.isEmpty(),
                     filteredEmpty = groups.isEmpty(),
-                    what = "fillups",
+                    what = "fill-ups",
                     emptyIcon = Icons.Outlined.LocalGasStation,
-                    emptyTitle = "No fillups yet",
-                    emptyBody = "Tap Log fillup at the pump — two numbers and you're done.",
+                    emptyTitle = "No fill-ups yet",
+                    emptyBody = "Tap Log fill-up at the pump — two numbers and you're done.",
                     onRetry = onRefresh,
                 )
                 if (months != null) {
@@ -464,7 +464,7 @@ internal fun FuelHubContent(
                         stickyHeader(key = "fillup-header-${key.name}") {
                             GroupHeader(
                                 label = key.label,
-                                summary = "${items.size} fillup${if (items.size == 1) "" else "s"}",
+                                summary = "${items.size} fill-up${if (items.size == 1) "" else "s"}",
                             )
                         }
                         items(items, key = { it.id }) { f -> FillupCard(f, is24h, onOpenFillup, vsMarket[f.id]) }
@@ -544,7 +544,7 @@ private fun FuelHubHeader(range: RangeEstimate?, lastFill: FillupDto?, onLog: ()
         ) {
             Icon(Icons.Filled.Add, contentDescription = null)
             Spacer(Modifier.size(8.dp))
-            Text("Log fillup")
+            Text("Log fill-up")
         }
     }
 }
@@ -594,7 +594,7 @@ internal fun LogFillupSheetContent(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Log fillup",
+                "Log fill-up",
                 style = MaterialTheme.typography.titleLarge,
                 modifier = Modifier
                     .weight(1f)
@@ -648,7 +648,7 @@ internal fun LogFillupSheetContent(
                 )
                 Spacer(Modifier.size(8.dp))
                 Text(
-                    if (form.volume.isNotBlank()) "= ${form.volume} $volUnit" else "Fuel is worked out from the two above",
+                    if (form.volume.isNotBlank()) "= ${form.volume} $volUnit" else "Calculated from the two above",
                     style = MaterialTheme.typography.bodyLarge,
                     color = if (form.volume.isNotBlank()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),
@@ -679,7 +679,7 @@ internal fun LogFillupSheetContent(
             supportingText = {
                 when {
                     odoErr != null -> Text(odoErr)
-                    sinceLast != null && sinceLast >= 0 -> Text("+${"%,.0f".format(sinceLast)} $distUnit since last fillup")
+                    sinceLast != null && sinceLast >= 0 -> Text("+${"%,.0f".format(sinceLast)} $distUnit since last fill-up")
                 }
             },
             keyboardOptions = numeric,
@@ -706,7 +706,7 @@ internal fun LogFillupSheetContent(
         if (more) {
             FuelTypeDropdown(selected = form.fuelType, onSelect = onFuelType, modifier = Modifier.fillMaxWidth())
             DateTimeRow(value = form.dateTime, onChange = onDateTime)
-            ToggleRow(label = "Missed previous fillup", checked = form.isMissed, onCheckedChange = onMissed)
+            ToggleRow(label = "Missed previous fill-up", checked = form.isMissed, onCheckedChange = onMissed)
             OutlinedTextField(
                 value = form.notes,
                 onValueChange = onNotes,
@@ -759,7 +759,7 @@ internal fun LogFillupSheetContent(
             } else {
                 Icon(Icons.Filled.Check, contentDescription = null)
                 Spacer(Modifier.size(8.dp))
-                Text("Save fillup")
+                Text("Save fill-up")
             }
         }
         form.errorMessage?.let {

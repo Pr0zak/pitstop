@@ -97,18 +97,15 @@ object WicanSetup {
 
     /** One sentence for the bridge sheet / Home / Settings; null when Ready. */
     fun message(s: State): String? = when (s) {
-        State.NoDevice -> "Pick your WiCAN so pitstop can read the car."
+        State.NoDevice -> "No WiCAN picked."
         State.BluetoothNeeded ->
-            "Your WiCAN needs a Bluetooth connection with this phone. You'll type the passkey " +
-                "shown on the WiCAN's Settings › Bluetooth page."
+            "The WiCAN has no Bluetooth connection with this phone."
         State.BluetoothInProgress ->
             "Type the passkey shown on the WiCAN's Settings › Bluetooth page into the Android dialog."
         State.BluetoothRejected ->
-            "The WiCAN no longer accepts this phone's saved Bluetooth connection — it was probably " +
-                "reset or reflashed. Reconnect it and type its passkey again (if that fails, forget " +
-                "the WiC_ device in Android Bluetooth settings first)."
+            "The WiCAN no longer accepts this phone's saved Bluetooth connection."
         State.AutoStartOff ->
-            "The WiCAN works, but drives won't start logging on their own."
+            "The WiCAN works. Drives won't start logging on their own."
         State.Ready -> null
     }
 
@@ -136,6 +133,6 @@ object WicanSetup {
         !i.autoStartOn -> "Auto-start: switched off in Auto-start settings"
         !i.cdmSupported -> "Auto-start: on"
         i.cdmAssociated -> "Auto-start: on"
-        else -> "Auto-start: off — needs the WiCAN linked for background start"
+        else -> "Auto-start: off, WiCAN not linked"
     }
 }

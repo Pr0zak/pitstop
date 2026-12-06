@@ -89,11 +89,11 @@ fun FillupDetailScreen(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             DetailTopAppBar(
-                title = fillup?.let { DateLabel.detailTitle(it.fillupDate, is24HourClock()) } ?: "Fillup",
+                title = fillup?.let { DateLabel.detailTitle(it.fillupDate, is24HourClock()) } ?: "Fill-up",
                 onBack = onBack,
                 overflow = if (fillup == null) emptyList() else listOf(
-                    OverflowAction("Edit fillup", Icons.Filled.Edit, onClick = onEdit),
-                    OverflowAction("Delete fillup", Icons.Filled.Delete, destructive = true) {
+                    OverflowAction("Edit fill-up", Icons.Filled.Edit, onClick = onEdit),
+                    OverflowAction("Delete fill-up", Icons.Filled.Delete, destructive = true) {
                         confirmDelete = true
                     },
                 ),
@@ -107,14 +107,14 @@ fun FillupDetailScreen(
             ui.loading && fillup == null -> Box(inner.fillMaxSize(), contentAlignment = Alignment.Center) {
                 CircularProgressIndicator()
             }
-            fillup == null -> LoadErrorState(what = "this fillup", onRetry = viewModel::refresh, modifier = inner)
+            fillup == null -> LoadErrorState(what = "this fill-up", onRetry = viewModel::refresh, modifier = inner)
             else -> FillupDetailContent(fillup = fillup, context = ui.context, modifier = inner)
         }
     }
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },
-            title = { Text("Delete this fillup?") },
+            title = { Text("Delete this fill-up?") },
             text = { Text("Economy for this tank and the next is recalculated. This can't be undone.") },
             confirmButton = {
                 TextButton(
@@ -236,7 +236,7 @@ internal fun FillupDetailContent(
                 val rows = buildList<Pair<String, String>> {
                     add("Odometer" to UnitFormat.odometerMi(fillup.odo, system))
                     add("Tank" to if (fillup.isFull) "Full" else "Partial")
-                    if (fillup.isMissed) add("Note" to "Marked as missed previous fillup")
+                    if (fillup.isMissed) add("Note" to "Marked as missed previous fill-up")
                     fillup.fuelType?.let {
                         add("Fuel type" to (FUEL_TYPE_LABELS[it] ?: "Type $it"))
                     }
@@ -278,7 +278,7 @@ internal fun FillupDetailContent(
                         modifier = Modifier.padding(vertical = 6.dp),
                         color = MaterialTheme.colorScheme.outlineVariant,
                     )
-                    val label = fillup.city?.takeIf { it.isNotBlank() } ?: "Fillup location"
+                    val label = fillup.city?.takeIf { it.isNotBlank() } ?: "Fill-up location"
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()

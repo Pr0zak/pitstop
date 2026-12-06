@@ -132,7 +132,7 @@ fun FuelAddScreen(
             onSaved()
         } else {
             snackbarHost.showSnackbar(
-                if (form.submittedOffline) "Server unreachable — saved on the phone, uploads later" else "Fillup saved",
+                if (form.submittedOffline) "Server unreachable. Fill-up saved on the phone." else "Fill-up saved",
             )
         }
     }
@@ -192,7 +192,7 @@ internal fun FuelAddContent(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
             if (onBack != null) {
-                DetailTopAppBar(title = "Edit fillup", onBack = onBack)
+                DetailTopAppBar(title = "Edit fill-up", onBack = onBack)
             } else {
                 PitstopTopAppBar()
             }
@@ -222,7 +222,7 @@ internal fun FuelAddContent(
                     } else {
                         Icon(Icons.Filled.Check, contentDescription = null)
                         Spacer(Modifier.size(8.dp))
-                        Text(if (form.editingId != null) "Save changes" else "Save fillup")
+                        Text(if (form.editingId != null) "Save changes" else "Save fill-up")
                     }
                 }
             }
@@ -270,9 +270,9 @@ internal fun FuelAddContent(
                         when {
                             odoErr != null -> Text(odoErr)
                             sinceLast != null && sinceLast >= 0 ->
-                                Text("+${"%,.0f".format(sinceLast)} $distUnit since last fillup")
+                                Text("+${"%,.0f".format(sinceLast)} $distUnit since last fill-up")
                             form.lastOdometer != null ->
-                                Text("Last fillup: ${"%,.0f".format(form.lastOdometer)} $distUnit")
+                                Text("Last fill-up: ${"%,.0f".format(form.lastOdometer)} $distUnit")
                         }
                     },
                     keyboardOptions = next,
@@ -337,7 +337,7 @@ internal fun FuelAddContent(
                 ToggleRow(label = "Full tank", checked = !form.partial, onCheckedChange = { onPartial(!it) })
                 // Missed previous fillup — flag retroactive entries so the
                 // MPG recompute skips them (matches Fuelio's chain rule).
-                ToggleRow(label = "Missed previous fillup", checked = form.isMissed, onCheckedChange = onMissed)
+                ToggleRow(label = "Missed previous fill-up", checked = form.isMissed, onCheckedChange = onMissed)
 
                 // Notes — trip context, gas brand, weather, … shipped
                 // verbatim to the backend's fillup row.
@@ -574,7 +574,7 @@ private fun VehiclePickerRow(
             )
             lastOdometer?.let {
                 Text(
-                    "${"%,.0f".format(it)} $distUnit at last fillup",
+                    "${"%,.0f".format(it)} $distUnit at last fill-up",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

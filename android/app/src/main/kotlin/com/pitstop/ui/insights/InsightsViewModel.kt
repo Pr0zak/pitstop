@@ -110,7 +110,7 @@ class InsightsViewModel @Inject constructor(
                 logs.warn("insights: load failed", mapOf("err" to (e?.message ?: "?")))
                 val msg = when {
                     e is NoVehicle -> e.message
-                    e is HttpException && e.code() == 404 -> "This server doesn't have Insights yet. Update the server to see them."
+                    e is HttpException && e.code() == 404 -> "This server doesn't support insights."
                     else -> "Couldn't reach the server"
                 }
                 _ui.update { it.copy(loading = false, error = msg) }

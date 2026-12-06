@@ -109,10 +109,10 @@ class BrakingLineTest {
     @Test
     fun `web-parity stats row`() {
         assertEquals(
-            "12 presses · 1 hard (≥870 psi) · max 1349 psi · 42s on pedal",
+            "12 presses · 1 hard (≥870 psi) · max 1349 psi · braking 42s",
             com.pitstop.ui.history.detail.brakingLine(trip(12, 1, 93.0, 41.5)),
         )
-        assertEquals("1 press · 0 hard (≥870 psi) · max 1189 psi · 2s on pedal",
+        assertEquals("1 press · 0 hard (≥870 psi) · max 1189 psi · braking 2s",
             com.pitstop.ui.history.detail.brakingLine(trip(1, 0, 82.0, 2.0)))
     }
 }

@@ -82,7 +82,7 @@ class TireDetailViewModel @Inject constructor(
                 logs.warn("tires: load failed", mapOf("err" to (e?.message ?: "?"), "days" to days.toString()))
                 val msg = when {
                     e is NoVehicle -> e.message
-                    e is HttpException && e.code() == 404 -> "This server doesn't have tire history yet. Update the server to see it."
+                    e is HttpException && e.code() == 404 -> "This server doesn't support tire history."
                     else -> "Couldn't reach the server"
                 }
                 _ui.update { it.copy(loading = false, error = msg) }

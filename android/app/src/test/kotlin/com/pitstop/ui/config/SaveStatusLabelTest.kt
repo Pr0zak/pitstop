@@ -16,7 +16,7 @@ class SaveStatusLabelTest {
     @Test
     fun `a failure is never reported as saved`() {
         assertEquals(
-            "Couldn't save — will retry on the next change",
+            "Couldn't save settings",
             saveStatusLabel(SaveStatus.Failed, formSaved = true),
         )
     }
