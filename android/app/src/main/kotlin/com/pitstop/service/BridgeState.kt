@@ -39,17 +39,13 @@ enum class BlePairing {
     fun message(): String? = when (this) {
         None -> null
         InProgress ->
-            "Connecting the WiCAN — type the passkey shown on its Settings › Bluetooth page."
+            "Connecting the WiCAN. Enter the passkey from its Settings › Bluetooth page."
         Required ->
-            "The WiCAN needs a Bluetooth connection with this phone. Tap Connect WiCAN in the " +
-                "top bar and type the passkey from its Settings › Bluetooth page."
+            "The WiCAN needs a Bluetooth connection with this phone."
         Failed ->
-            "The WiCAN didn't connect — check the passkey on its Settings › Bluetooth page and " +
-                "tap Connect WiCAN again."
+            "WiCAN Bluetooth connection failed"
         Rejected ->
-            "The WiCAN no longer accepts this phone's saved Bluetooth connection (it was probably " +
-                "reset or reflashed). Tap Reconnect WiCAN, or forget the WiC_ device in Android " +
-                "Bluetooth settings first."
+            "The WiCAN no longer accepts this phone's saved Bluetooth connection."
     }
 
     /** Short foreground-notification text; null keeps the current one. */

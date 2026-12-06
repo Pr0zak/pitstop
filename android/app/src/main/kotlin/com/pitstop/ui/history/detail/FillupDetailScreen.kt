@@ -191,7 +191,7 @@ internal fun FillupDetailContent(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     HeroCell(
-                        label = if (system == "imperial") "Gallons" else "Litres",
+                        label = if (system == "imperial") "Gallons" else "Liters",
                         value = UnitFormat.Quantity.VolumeGal.number(gallons, system, 2),
                         modifier = Modifier.weight(1f),
                     )
@@ -355,7 +355,7 @@ internal fun FillupDetailContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
                     Text(
-                        "${if (system == "imperial") "MPG" else "L/100 km"} trend (last ${mpgSeries.size} fills)",
+                        "${if (system == "imperial") "MPG" else "L/100 km"} trend (last ${mpgSeries.size} fill-ups)",
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.semantics { heading() },
                     )
@@ -366,7 +366,7 @@ internal fun FillupDetailContent(
                                 highlightMillis = currentMs,
                                 accent = MaterialTheme.colorScheme.primary,
                                 grid = MaterialTheme.colorScheme.outlineVariant,
-                                description = "Economy over the last ${mpgSeries.size} fills, from " +
+                                description = "Economy over the last ${mpgSeries.size} fill-ups, from " +
                                     "${"%.1f".format(mpgSeries.minOf { it.value })} to " +
                                     "${"%.1f".format(mpgSeries.maxOf { it.value })} ${UnitFormat.economyUnit(system)}",
                             )

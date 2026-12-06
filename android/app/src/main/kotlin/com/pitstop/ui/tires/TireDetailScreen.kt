@@ -278,9 +278,8 @@ internal fun TireDetailContent(
                     val leak = TireHistory.psiPerDay(data.slowLeakPsiPerWeek)
                     val n = (data.slowLeakMinSamples ?: 4.0).toInt()
                     Text(
-                        "Cold pressure moves about 1 psi for every 10 °F of outside temperature, so all four " +
-                            "dropping together with the weather is normal. One tire dropping alone is a possible " +
-                            "leak. \"Possible slow leak\" means falling $leak or faster over $n or more cold " +
+                        "Cold pressure changes about 1 psi per 10 °F of outside temperature. " +
+                            "\"Possible slow leak\" means falling $leak or faster over $n or more cold " +
                             "readings. Days are UTC days.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

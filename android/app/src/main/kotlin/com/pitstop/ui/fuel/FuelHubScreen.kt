@@ -451,7 +451,7 @@ internal fun FuelHubContent(
                     what = "fill-ups",
                     emptyIcon = Icons.Outlined.LocalGasStation,
                     emptyTitle = "No fill-ups yet",
-                    emptyBody = "Tap Log fill-up at the pump — two numbers and you're done.",
+                    emptyBody = "Log a fill-up with two numbers.",
                     onRetry = onRefresh,
                 )
                 if (months != null) {

@@ -299,7 +299,7 @@ fun TiresCard(
             )
             if (onClick != null) {
                 Text(
-                    "Tap for pressure history and charts",
+                    "Pressure history",
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = 8.dp),
