@@ -39,7 +39,7 @@ describe("fmtFuelPrice", () => {
 describe("grades", () => {
   it("labels the four selectable grades", () => {
     expect(gradeLabel("REGULAR_UNLEADED")).toBe("Regular");
-    expect(gradeLabel("MIDGRADE")).toBe("Mid");
+    expect(gradeLabel("MIDGRADE")).toBe("Mid-grade");
     expect(gradeLabel("PREMIUM")).toBe("Premium");
     expect(gradeLabel("DIESEL")).toBe("Diesel");
   });
@@ -67,8 +67,8 @@ describe("grades", () => {
 describe("copy", () => {
   it("shows own history only when there is a price", () => {
     expect(myLastLine(null, "2026-09-12")).toBeNull();
-    expect(myLastLine(3.29, "2026-09-12", OPTS)).toBe("You paid $3.29 · Sep 12");
-    expect(myLastLine(3.29, null)).toBe("You paid $3.29");
+    expect(myLastLine(3.29, "2026-09-12", OPTS)).toBe("Price paid $3.29 · Sep 12");
+    expect(myLastLine(3.29, null)).toBe("Price paid $3.29");
   });
   it("names where the search was centred", () => {
     const asOf = new Date(2026, 8, 26, 18, 5).toISOString();

@@ -42,7 +42,7 @@ const previewBgs = computed(() => [
   <div class="logos">
     <h1>Logo refinements</h1>
     <p class="muted">
-      Baseline mark plus four refinements. Click one to set it as the brand
+      Baseline mark plus four refinements. The selected mark is the brand
       mark in the sidebar and top bar — selection is stored in this browser's
       localStorage. Each renders as inline SVG; no raster assets.
     </p>

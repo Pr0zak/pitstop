@@ -223,7 +223,7 @@ describe("tireHeadline", () => {
   });
 
   it("under-inflated beats low", () => {
-    expect(head(set(35, 26, 35, 35))).toEqual({ status: "under", text: "FR is under-inflated: add air now" });
+    expect(head(set(35, 26, 35, 35))).toEqual({ status: "under", text: "FR is under-inflated" });
   });
 
   it("good, partial, empty and no placard", () => {

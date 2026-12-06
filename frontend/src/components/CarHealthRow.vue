@@ -74,7 +74,7 @@ const signals = computed<Signal[]>(() => {
     if (under.length)
       tire = { status: "bad", detail: `${under.map((c) => CORNER[c.corner]).join(", ")} under-inflated` };
     else if (leak.length)
-      tire = { status: "warn", detail: `${leak.map((c) => CORNER[c.corner]).join(", ")} may be leaking slowly` };
+      tire = { status: "warn", detail: `${leak.map((c) => CORNER[c.corner]).join(", ")} possible slow leak` };
     else if (low.length)
       tire = { status: "warn", detail: `${low.map((c) => CORNER[c.corner]).join(", ")} below placard` };
     else tire = { status: "ok", detail: "pressures normal" };
@@ -90,7 +90,7 @@ const signals = computed<Signal[]>(() => {
     icon: Droplet,
     to: "/maintenance",
     ...(os === "none"
-      ? { status: "unknown" as Status, detail: "no reading" }
+      ? { status: "unknown" as Status, detail: "No reading yet" }
       : {
           status: (os === "due_now" ? "bad" : os === "due_soon" ? "warn" : "ok") as Status,
           detail: `${Math.round(pct as number)}%${os === "due_now" ? ", change due now" : os === "due_soon" ? ", change due soon" : ""}`,
@@ -119,7 +119,7 @@ const signals = computed<Signal[]>(() => {
 
 const STATUS_WORD: Record<Status, string> = {
   ok: "OK",
-  warn: "Check",
+  warn: "Watch",
   bad: "Needs attention",
   unknown: "Unknown",
 };

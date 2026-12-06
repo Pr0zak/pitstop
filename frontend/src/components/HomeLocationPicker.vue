@@ -119,7 +119,7 @@ function useGeolocation() {
         <button class="ghost" type="button" aria-label="Close" @click="emit('cancel')">×</button>
       </header>
       <p class="muted hint">
-        Click anywhere on the map to drop a marker. Drag the marker to fine-tune.
+        Click the map to place a marker; drag to adjust.
       </p>
       <div ref="root" class="map" />
       <footer>

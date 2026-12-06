@@ -215,7 +215,7 @@ async function saveAll() {
     setTimeout(() => (saveStatus.value = "idle"), 2_000);
   } catch (e: unknown) {
     saveStatus.value = "error";
-    saveError.value = errMessage(e, "save failed");
+    saveError.value = errMessage(e, "Couldn't save settings");
   }
 }
 
@@ -229,7 +229,7 @@ async function clearPlacesKey() {
     confirmClearPlacesOpen.value = false;
     toast.success("Places API key removed");
   } catch (e: unknown) {
-    toast.error(errMessage(e, "couldn't clear the key"));
+    toast.error(errMessage(e, "Couldn't clear the key"));
   } finally {
     placesClearBusy.value = false;
   }
@@ -249,7 +249,7 @@ async function testHa() {
     }
   } catch (e: unknown) {
     haTestStatus.value = "fail";
-    haTestMsg.value = e instanceof Error ? e.message : "test failed";
+    haTestMsg.value = e instanceof Error ? e.message : "Couldn't run test";
   }
 }
 
@@ -335,7 +335,7 @@ async function loadDevices() {
     devices.value = list;
     allVehicles.value = vs.map((v) => ({ id: v.id, slug: v.slug, name: v.name }));
   } catch (e: unknown) {
-    devicesError.value = e instanceof Error ? e.message : "load failed";
+    devicesError.value = e instanceof Error ? e.message : "Couldn't load devices";
   } finally {
     devicesLoading.value = false;
   }
@@ -348,7 +348,7 @@ async function assignDevice(deviceId: string, vehicleId: string) {
     toast.success(`Mapped ${deviceId}`);
     await loadDevices();
   } catch (e: unknown) {
-    devicesError.value = e instanceof Error ? e.message : "assign failed";
+    devicesError.value = e instanceof Error ? e.message : "Couldn't assign device";
   }
 }
 
@@ -365,7 +365,7 @@ async function confirmUnassign() {
     await api.unmapDevice(deviceId);
     await loadDevices();
   } catch (e: unknown) {
-    devicesError.value = e instanceof Error ? e.message : "unmap failed";
+    devicesError.value = e instanceof Error ? e.message : "Couldn't unmap device";
   }
 }
 
@@ -391,7 +391,7 @@ async function loadStorage() {
   try {
     storageStats.value = await api.getStorageStats();
   } catch (e: unknown) {
-    storageError.value = e instanceof Error ? e.message : "load failed";
+    storageError.value = e instanceof Error ? e.message : "Couldn't load storage stats";
   } finally {
     storageLoading.value = false;
   }
@@ -421,7 +421,7 @@ async function previewPurge() {
       cutoff: r.cutoff_iso,
     };
   } catch (e: unknown) {
-    purgeMessage.value = e instanceof Error ? e.message : "preview failed";
+    purgeMessage.value = e instanceof Error ? e.message : "Couldn't preview purge";
   } finally {
     purgeBusy.value = false;
   }
@@ -444,7 +444,7 @@ async function commitPurge() {
     purgePreview.value = null;
     await loadStorage();
   } catch (e: unknown) {
-    purgeMessage.value = e instanceof Error ? e.message : "purge failed";
+    purgeMessage.value = e instanceof Error ? e.message : "Couldn't purge readings";
   } finally {
     purgeBusy.value = false;
   }
@@ -512,11 +512,11 @@ function geolocate() {
         <h2>Access tokens <span class="saves">this browser · Save tokens</span></h2>
         <p v-if="!auth.queryRequired && !auth.ingestRequired" class="muted">
           Token auth is off on this server (<code>QUERY_TOKEN</code> and
-          <code>INGEST_TOKEN</code> are blank in <code>.env</code>). Anyone who can reach pitstop on the network can read and change its data.
+          <code>INGEST_TOKEN</code> are blank in <code>.env</code>). Anyone who can reach Pitstop on the network can read and change its data.
         </p>
         <template v-else>
         <p class="muted">
-          The query token is used for read endpoints and the live websocket; the ingest token for
+          The QUERY token is used for read endpoints and the live websocket; the INGEST token for
           writes. Kept in this browser's localStorage only.
         </p>
         <div class="grid two">
@@ -560,7 +560,7 @@ function geolocate() {
       <section id="home" class="card">
         <h2>Home location <span class="saves">server · save bar</span></h2>
         <p class="muted">
-          Used for "trips that started/ended at home" and to centre the stations map.
+          Used for "trips that started/ended at home" and to center the stations map.
         </p>
         <div class="grid two">
           <label>
@@ -680,8 +680,7 @@ function geolocate() {
             </button>
           </div>
           <p class="muted small places-help">
-            Google Cloud → enable Places API (New) → create a key restricted to it. Lookups are capped
-            at 900/month (Google's free tier is 1,000).
+            Lookups are capped at 900 a month (Google's free tier is 1,000).
           </p>
         </div>
         <div class="sub">
@@ -838,7 +837,6 @@ function geolocate() {
         <h3>Auto-purge schedule</h3>
         <p class="muted small">
           Auto-purge runs hourly. A blank or zero field turns it off for that stream.
-          The manual buttons below still work.
         </p>
         <div class="purge-row">
           <label>
@@ -865,7 +863,7 @@ function geolocate() {
             />
             days
           </label>
-          <span class="muted small">Debug logs are the largest share of volume.</span>
+          <span class="muted small">Debug logs are the largest share of log volume.</span>
         </div>
         <div class="purge-row" style="margin-top: 0.4rem">
           <label>

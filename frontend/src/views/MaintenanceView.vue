@@ -297,7 +297,7 @@ useModalA11y(addOpen, addPanel, () => (addOpen.value = false));
 async function saveService() {
   if (!vehicleId.value) return;
   if (!form.value.title.trim()) {
-    addError.value = "Give the service a name";
+    addError.value = "Service name required";
     return;
   }
   saving.value = true;
@@ -330,7 +330,7 @@ async function saveService() {
     addOpen.value = false;
     await Promise.all([reload(), expensesQ.reload()]);
   } catch (e: unknown) {
-    addError.value = errMessage(e, "Save failed");
+    addError.value = errMessage(e, "Couldn't save service");
   } finally {
     saving.value = false;
   }
@@ -395,15 +395,9 @@ async function saveService() {
             </span>
             <p v-if="presetError" class="error" role="alert">{{ presetError }}</p>
           </div>
-          <p class="muted small">
-            Or use <strong>Add service</strong> above, or
-            <RouterLink to="/fuel/import">import your Fuelio Costs</RouterLink>.
-          </p>
         </template>
         <p v-else class="muted">
-          A reminder appears when a service has a repeat interval or a remind odometer / date.
-          Use <strong>Add service</strong> above, or
-          <RouterLink to="/fuel/import">import your Fuelio Costs</RouterLink>.
+          A reminder appears when a service has a repeat interval or a remind odometer or date.
         </p>
       </div>
 

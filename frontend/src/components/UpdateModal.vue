@@ -175,8 +175,7 @@ onBeforeUnmount(() => {
                 Elapsed {{ elapsedS }}s / {{ POLL_TIMEOUT_S }}s timeout
               </div>
               <div class="muted small">
-                The backend restarts during the upgrade. The page may show
-                errors until it is back.
+                The backend restarts during the upgrade.
               </div>
             </div>
           </div>
@@ -211,9 +210,9 @@ onBeforeUnmount(() => {
             v-if="!auth.ingestOk && info?.update_available"
             class="btn"
             disabled
-            title="Ingest token required for upgrades"
+            title="INGEST token required for upgrades"
           >
-            Ingest token required
+            INGEST token required
           </button>
           <button class="btn" @click="close" :disabled="phase === 'kicking' || phase === 'pulling'">
             Close

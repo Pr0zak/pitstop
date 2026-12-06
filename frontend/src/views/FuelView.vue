@@ -218,13 +218,13 @@ const chartChoices = [
   { key: "kpis", label: "KPIs" },
   { key: "monthly", label: "Monthly spend" },
   { key: "cpm", label: "Cost / distance" },
-  { key: "overlay", label: "OBD vs fill-up" },
+  { key: "overlay", label: "OBD vs fill-up economy" },
   { key: "range", label: "Range" },
   { key: "market", label: "vs market" },
   { key: "ppg", label: "Price trend" },
   { key: "freq", label: "Frequency" },
   { key: "vol", label: "Volume" },
-  { key: "mpgVsTemp", label: "Economy vs temp" },
+  { key: "mpgVsTemp", label: "Economy by temperature" },
 ] as const;
 
 const statsWindowMonths = computed<number>(() => {
@@ -443,7 +443,7 @@ const marketChart = computed(() => {
     series: [
       {},
       lineSeries("US weekly average (EIA)", c.compare),
-      dotSeries("Your fill-ups", c.accent, 4.5),
+      dotSeries("Price paid", c.accent, 4.5),
     ],
   };
   const data = [
@@ -625,7 +625,7 @@ async function confirmRemove() {
     deleteTarget.value = null;
     await fillupsQ.reload();
   } catch (e: unknown) {
-    deleteError.value = e instanceof Error ? e.message : "delete failed";
+    deleteError.value = e instanceof Error ? e.message : "Couldn't delete fill-up";
   } finally {
     deleteBusy.value = false;
   }
@@ -1190,7 +1190,7 @@ const mpgVsTempChart = computed(() => {
                   </button>
                 </th>
                 <th>Station</th>
-                <th class="num" title="Air temperature at fill-up time">Wx</th>
+                <th class="num" title="Air temperature at fill-up time">Temp</th>
                 <th class="num" :aria-sort="ariaSort('mpg_recomputed')">
                   <button
                     type="button"
@@ -1341,7 +1341,7 @@ const mpgVsTempChart = computed(() => {
               Use current location
             </button>
             <span v-if="liveCenter" class="muted small">
-              Centered on your live position
+              Centered on live position
             </span>
             <span v-else-if="mapCenter" class="muted small">
               Centered on home location
@@ -1492,8 +1492,8 @@ const mpgVsTempChart = computed(() => {
           <div v-if="chartVisible.range" class="card kpi">
             <h3>Range to empty <span class="tag-fixed">now</span></h3>
             <div v-if="!rangeEstimate" class="muted small">
-              Set tank capacity on the
-              <RouterLink to="/vehicles">vehicle</RouterLink> first.
+              Tank capacity not set.
+              <RouterLink to="/vehicles">Vehicle</RouterLink>
             </div>
             <template v-else-if="rangeEstimate.miles != null">
               <div class="big">{{ fmtDistance(rangeEstimate.miles, "mi", 0) }}</div>
@@ -1506,7 +1506,7 @@ const mpgVsTempChart = computed(() => {
               <div class="big">—</div>
               <div class="muted small">
                 {{ rangeEstimate.fuelLevel == null
-                  ? 'No live fuel reading yet'
+                  ? 'No reading yet'
                   : 'Need more fill-ups for MPG estimate' }}
               </div>
             </template>
@@ -1519,7 +1519,7 @@ const mpgVsTempChart = computed(() => {
               <span class="insight-sub">{{ marketHeadline.sub }}</span>
             </div>
             <div class="insight-legend">
-              <span><i class="sw dot" style="background: var(--c-accent)"></i>Your fill-ups, $/{{ volUnitLabel() }}</span>
+              <span><i class="sw dot" style="background: var(--c-accent)"></i>Price paid, $/{{ volUnitLabel() }}</span>
               <span><i class="sw" style="background: var(--c-compare)"></i>US weekly average (EIA)</span>
             </div>
             <InsightChart
@@ -1527,7 +1527,7 @@ const mpgVsTempChart = computed(() => {
               :options="marketChart.opts"
               :hover="marketChart.hover"
               mode="xy"
-              :label="`Your price per ${volUnitLabel()} at each fill-up against the US weekly average`"
+              :label="`Price per ${volUnitLabel()} at each fill-up against the US weekly average`"
             >
               <template #tip="{ index }">
                 <span class="k">{{ marketChart.tips[index].title }}</span><br />
@@ -1538,7 +1538,7 @@ const mpgVsTempChart = computed(() => {
           </section>
 
           <div v-if="chartVisible.ppg" class="card chart-card">
-            <h3>Price per {{ volUnitLabel() === 'gal' ? 'gallon' : 'litre' }}</h3>
+            <h3>Price per {{ volUnitLabel() === 'gal' ? 'gallon' : 'liter' }}</h3>
             <StateCard v-if="statsFillupsQ.loading.value" state="loading" bare />
             <StateCard v-else-if="statsFillupsQ.error.value" state="error" bare :message="statsFillupsQ.error.value" @retry="statsFillupsQ.reload()" />
             <StateCard v-else-if="!ppgChart" state="empty" bare title="No price data." />
@@ -1554,7 +1554,7 @@ const mpgVsTempChart = computed(() => {
           </div>
 
           <div v-if="chartVisible.vol" class="card chart-card">
-            <h3>Volume per fill</h3>
+            <h3>Volume per fill-up</h3>
             <StateCard v-if="statsFillupsQ.loading.value" state="loading" bare />
             <StateCard v-else-if="statsFillupsQ.error.value" state="error" bare :message="statsFillupsQ.error.value" @retry="statsFillupsQ.reload()" />
             <StateCard v-else-if="!volumeDistChart" state="empty" bare title="Need at least 4 fill-ups for a distribution." />

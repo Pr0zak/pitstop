@@ -92,7 +92,7 @@ async function fetchLogs(): Promise<void> {
     const data = await api.listRecentLogs(params);
     entries.value = data;
   } catch (e: unknown) {
-    error.value = e instanceof Error ? e.message : "request failed";
+    error.value = e instanceof Error ? e.message : "Couldn't load logs";
   } finally {
     loading.value = false;
   }

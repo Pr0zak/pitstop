@@ -18,7 +18,7 @@ const props = defineProps<{ card: InsightCard; flash?: boolean }>();
 
 const STATUS_LABEL: Record<InsightStatus, string> = {
   good: "Good",
-  watch: "Keep an eye on",
+  watch: "Watch",
   bad: "Needs attention",
   info: "Insight",
   learning: "Learning",
@@ -95,7 +95,7 @@ const progress = computed(() => {
     <footer class="foot">
       <details class="how">
         <summary>
-          <ChevronRight :size="13" class="chev" aria-hidden="true" />How we worked this out
+          <ChevronRight :size="13" class="chev" aria-hidden="true" />How it is calculated
         </summary>
         <p>{{ card.how }}</p>
       </details>

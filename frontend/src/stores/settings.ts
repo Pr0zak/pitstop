@@ -14,7 +14,7 @@ export const useSettingsStore = defineStore("settings", () => {
     try {
       settings.value = await api.getSettings();
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : "failed to load settings";
+      const msg = e instanceof Error ? e.message : "Couldn't load settings";
       error.value = msg;
     } finally {
       loading.value = false;

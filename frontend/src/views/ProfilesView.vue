@@ -58,7 +58,7 @@ async function selectProfile(id: string) {
     detail.value = await api.getProfile(id);
     editorText.value = JSON.stringify(detail.value.body ?? {}, null, 2);
   } catch (e: unknown) {
-    detailError.value = e instanceof Error ? e.message : "failed to load profile";
+    detailError.value = e instanceof Error ? e.message : "Couldn't load profile";
   } finally {
     detailLoading.value = false;
   }
@@ -104,7 +104,7 @@ async function save() {
       toast.success(`Saved ${updated.name}`);
     }
   } catch (e: unknown) {
-    saveError.value = errMessage(e, "save failed");
+    saveError.value = errMessage(e, "Couldn't save profile");
   } finally {
     saving.value = false;
   }
@@ -125,7 +125,7 @@ async function remove() {
     toast.success(`Deleted ${name}`);
   } catch (e: unknown) {
     confirmDelete.value = false;
-    saveError.value = errMessage(e, "delete failed");
+    saveError.value = errMessage(e, "Couldn't delete profile");
   } finally {
     deleting.value = false;
   }
@@ -215,7 +215,7 @@ async function remove() {
     <ConfirmDialog
       v-model:open="confirmDelete"
       :title="`Delete profile “${detail?.name ?? ''}”?`"
-      message="Vehicles using it fall back to no profile. This can't be undone."
+      message="Vehicles using it fall back to no profile. This cannot be undone."
       confirm-label="Delete"
       :busy="deleting"
       @confirm="remove"

@@ -36,7 +36,7 @@ async function runTest() {
     }
   } catch (e: unknown) {
     status.value = "fail";
-    message.value = e instanceof Error ? e.message : "Request failed.";
+    message.value = e instanceof Error ? e.message : "Couldn't run test";
   }
 }
 </script>
@@ -79,7 +79,7 @@ async function runTest() {
           <Plug :size="14" aria-hidden="true" /> Test connection
         </button>
         <span v-if="status === 'running'" class="muted">
-          <RefreshCw :size="12" class="spin" aria-hidden="true" /> contacting Honda… (may take up to a minute)
+          <RefreshCw :size="12" class="spin" aria-hidden="true" /> Contacting Honda…
         </span>
         <span v-else-if="status === 'ok'" class="badge success">{{ message }}</span>
         <span v-else-if="status === 'fail'" class="badge danger">{{ message }}</span>

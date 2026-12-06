@@ -140,7 +140,7 @@ const rows = computed(() =>
         bare
         state="empty"
         title="Monthly lookup limit reached — resets on the 1st"
-        :message="`${res.usage.month_calls}/${res.usage.monthly_cap} lookups used this month.`"
+        :message="`${res.usage.month_calls}/${res.usage.monthly_cap} lookups this month`"
       />
       <StateCard
         v-else-if="res.status === 'upstream_error'"

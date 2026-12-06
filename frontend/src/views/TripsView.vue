@@ -566,7 +566,7 @@ const purposeRollup = computed<PurposeRow[]>(() => {
     <ConfirmDialog
       :open="confirmDelete"
       :title="`Delete ${deleteTargets.length} trip${deleteTargets.length === 1 ? '' : 's'}?`"
-      message="This can't be undone."
+      message="This cannot be undone."
       confirm-label="Delete"
       @confirm="doDelete"
       @cancel="cancelDelete"
@@ -666,7 +666,7 @@ const purposeRollup = computed<PurposeRow[]>(() => {
                   >{{ rowWhen(r.trip) }}</RouterLink>
                   <span v-if="r.trip.category" class="row-chip">{{ r.trip.category }}</span>
                   <span v-if="r.trip.is_towing" class="row-chip warn" title="Towing — fuel economy on this trip is not comparable">Tow</span>
-                  <span v-if="r.trip.gps_only" class="row-chip" title="No engine data — recorded by the phone alone, so this may not be this vehicle">GPS only</span>
+                  <span v-if="r.trip.gps_only" class="row-chip" title="No engine data — recorded by the phone alone">GPS only</span>
                   <span v-if="(r.trip.dtc_count ?? 0) > 0" class="row-chip danger">{{ r.trip.dtc_count }} DTC</span>
                 </td>
                 <td class="num">{{ fmtDuration(r.trip.duration_s) }}</td>

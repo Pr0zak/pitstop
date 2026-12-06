@@ -176,7 +176,7 @@ async function fetchData() {
     ]);
     data.value = trace;
   } catch (e) {
-    error.value = (e as Error).message ?? "fetch failed";
+    error.value = (e as Error).message ?? "Couldn't load route trace";
     data.value = null;
   } finally {
     loading.value = false;
@@ -329,7 +329,7 @@ watch([windowSel, purpose], () => {
     <header class="head">
       <h1>Map</h1>
       <div class="controls">
-        <div class="toggle" role="group" aria-label="Colour mode">
+        <div class="toggle" role="group" aria-label="Color mode">
           <button type="button" :aria-pressed="mode === 'density'" :class="{ active: mode === 'density' }" @click="mode = 'density'">Density</button>
           <button type="button" :aria-pressed="mode === 'speed'" :class="{ active: mode === 'speed' }" @click="mode = 'speed'">Speed</button>
           <button type="button" :aria-pressed="mode === 'single'" :class="{ active: mode === 'single' }" @click="mode = 'single'">Single</button>
@@ -372,7 +372,7 @@ watch([windowSel, purpose], () => {
       </div>
       <div v-else-if="mode === 'single'" class="legend">
         <span class="swatch" :style="{ background: SINGLE_COLOR }"></span>
-        <span class="muted small">all trips, one colour</span>
+        <span class="muted small">all trips, one color</span>
       </div>
       <div v-else class="legend">
         <template v-for="t in DENSITY_TIERS" :key="t.label">
@@ -384,13 +384,13 @@ watch([windowSel, purpose], () => {
       <p class="muted small caption">
         Each pair of consecutive GPS fixes is one polyline segment.
         <span v-if="mode === 'density'">
-          Segment colour = how many GPS fixes fell in the same ~11 m cell. Slate / cyan are rare; orange / red are commute corridors.
+          Segment color = how many GPS fixes fell in the same ~11 m cell. Slate / cyan are rare; orange / red are commute corridors.
         </span>
         <span v-else-if="mode === 'single'">
-          Every trip painted the same colour — overlap alone shows which roads get driven most.
+          Every trip painted the same color — overlap alone shows which roads get driven most.
         </span>
         <span v-else>
-          Per-segment colour from the speed bucket (matches the trip-detail map).
+          Per-segment color from the speed bucket (matches the trip-detail map).
         </span>
       </p>
     </div>

@@ -252,7 +252,7 @@ async function submit() {
     closeModal();
     await store.fetchVehicles();
   } catch (e: unknown) {
-    submitError.value = errMessage(e, "save failed");
+    submitError.value = errMessage(e, "Couldn't save vehicle");
   } finally {
     submitting.value = false;
   }
@@ -299,7 +299,7 @@ async function confirmRemove() {
     deleteTarget.value = null;
     await store.fetchVehicles();
   } catch (e: unknown) {
-    deleteError.value = e instanceof Error ? e.message : "delete failed";
+    deleteError.value = e instanceof Error ? e.message : "Couldn't delete vehicle";
   } finally {
     deleteBusy.value = false;
   }
@@ -317,7 +317,7 @@ async function confirmRemove() {
 
     <StateCard v-if="store.loading && store.vehicles.length === 0" state="loading" title="Loading vehicles…" />
     <StateCard v-else-if="store.error" state="error" :message="store.error" @retry="store.fetchVehicles().catch(() => {})" />
-    <StateCard v-else-if="store.vehicles.length === 0" state="empty" title="No vehicles yet." message="Add one to get started." />
+    <StateCard v-else-if="store.vehicles.length === 0" state="empty" title="No vehicles yet." />
     <div v-else class="card no-pad">
       <div class="table-scroll">
       <table class="data stack-sm">
