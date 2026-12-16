@@ -37,6 +37,7 @@ from .api import utils as utils_api
 from .api import vehicles as vehicles_api
 from .api import wican_health as wican_health_api
 from .config import settings
+from .gzip_request import GzipRequestMiddleware
 from .logging_handler import DbLogHandler, run_db_log_drainer
 from .workers import trip_deriver, weather_backfiller
 from .workers.bus import bus
@@ -211,6 +212,8 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="pitstop", lifespan=lifespan)
+# The phone gzips drive uploads; inflate them before any route sees them.
+app.add_middleware(GzipRequestMiddleware)
 app.include_router(health.router)
 app.include_router(imports.router)
 app.include_router(vehicles_api.router)

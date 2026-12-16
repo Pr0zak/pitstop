@@ -2,6 +2,7 @@ package com.pitstop.di
 
 import android.content.Context
 import com.pitstop.http.CacheRewriteInterceptor
+import com.pitstop.http.DriveGzipInterceptor
 import com.pitstop.http.DriveUploadProgressInterceptor
 import com.pitstop.http.OfflineCacheInterceptor
 import com.pitstop.http.PitstopApi
@@ -42,6 +43,7 @@ object AppModule {
         offlineCacheInterceptor: OfflineCacheInterceptor,
         cacheRewriteInterceptor: CacheRewriteInterceptor,
         driveUploadProgressInterceptor: DriveUploadProgressInterceptor,
+        driveGzipInterceptor: DriveGzipInterceptor,
     ): OkHttpClient = OkHttpClient.Builder()
         // 50 MB on-disk HTTP cache (CACHE-1). Every successful GET goes
         // through cacheRewriteInterceptor (network layer) which forces
@@ -51,6 +53,8 @@ object AppModule {
         .cache(Cache(File(context.cacheDir, "pitstop-http"), 50L * 1024L * 1024L))
         .addInterceptor(offlineCacheInterceptor)
         .addInterceptor(authInterceptor)
+        // Gzip drive uploads (2 MB of JSON stalled on cellular, 2026-12-15).
+        .addInterceptor(driveGzipInterceptor)
         .addInterceptor(
             HttpLoggingInterceptor().apply {
                 level = HttpLoggingInterceptor.Level.BASIC
