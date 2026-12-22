@@ -87,7 +87,7 @@ object WicanSetup {
      * the pill also said "Connect WiCAN", Home showed it three times.
      */
     fun pill(s: State): Pair<String, Tone>? = when (s) {
-        State.NoDevice -> "WiCAN not picked" to Tone.Warn
+        State.NoDevice -> "No WiCAN picked" to Tone.Warn
         State.BluetoothNeeded -> "WiCAN not linked" to Tone.Warn
         State.BluetoothRejected -> "WiCAN rejected" to Tone.Bad
         State.BluetoothInProgress -> "Connecting WiCAN…" to Tone.Working
@@ -99,13 +99,13 @@ object WicanSetup {
     fun message(s: State): String? = when (s) {
         State.NoDevice -> "No WiCAN picked."
         State.BluetoothNeeded ->
-            "The WiCAN has no Bluetooth connection with this phone."
+            "Not connected to the WiCAN by Bluetooth."
         State.BluetoothInProgress ->
             "Type the passkey shown on the WiCAN's Settings › Bluetooth page into the Android dialog."
         State.BluetoothRejected ->
-            "The WiCAN no longer accepts this phone's saved Bluetooth connection."
+            "WiCAN rejected the saved Bluetooth connection."
         State.AutoStartOff ->
-            "The WiCAN works. Drives won't start logging on their own."
+            "Auto-start is off."
         State.Ready -> null
     }
 
@@ -130,7 +130,7 @@ object WicanSetup {
 
     /** Settings step 2 line. */
     fun autoStartStep(i: Inputs): String = when {
-        !i.autoStartOn -> "Auto-start: switched off in Auto-start settings"
+        !i.autoStartOn -> "Auto-start: off"
         !i.cdmSupported -> "Auto-start: on"
         i.cdmAssociated -> "Auto-start: on"
         else -> "Auto-start: off, WiCAN not linked"

@@ -59,14 +59,14 @@ class HeatmapViewModel @Inject constructor(
     fun refresh() {
         viewModelScope.launch {
             val secrets = runCatching { settings.current() }.getOrNull() ?: run {
-                _state.update { it.copy(loading = false, error = "settings unavailable") }
+                _state.update { it.copy(loading = false, error = "Settings unavailable") }
                 return@launch
             }
             val slug = secrets.settings.vehicleSlug.trim()
             if (slug.isEmpty() || secrets.settings.apiBaseUrl.isBlank()) {
                 // Clear loading too — otherwise a refresh fired while a prior
                 // load is still in flight strands the pull-to-refresh spinner.
-                _state.update { it.copy(loading = false, error = "Set vehicle + server in Settings") }
+                _state.update { it.copy(loading = false, error = "Vehicle or server not set") }
                 return@launch
             }
             _state.update { it.copy(loading = true, error = null) }
@@ -109,7 +109,7 @@ class HeatmapViewModel @Inject constructor(
             }.onFailure { t ->
                 val msg = t.message ?: t::class.java.simpleName
                 logBuffer.warn("heatmap fetch failed", mapOf("err" to msg))
-                _state.update { it.copy(loading = false, error = msg) }
+                _state.update { it.copy(loading = false, error = "Couldn't load heatmap") }
             }
         }
     }

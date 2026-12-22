@@ -530,7 +530,7 @@ private fun BaselineCard(trip: TripDetailDto, b: TripBaselineDto, system: String
     if (rows.isEmpty()) return
     SectionCard(title = "vs usual") {
         Text(
-            "Compared with ${b.sampleSize} trips of similar length" +
+            "vs ${b.sampleSize} similar trips" +
                 (b.bucketLabel?.let { " (${bucketLabelFor(it, system)})" } ?: ""),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -633,7 +633,7 @@ private fun TripEditSheet(
                 Column(Modifier.weight(1f)) {
                     Text("Towing", style = MaterialTheme.typography.titleSmall)
                     Text(
-                        "Fuel economy under tow isn't comparable to a normal trip.",
+                        "Economy not comparable while towing.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -642,7 +642,7 @@ private fun TripEditSheet(
             }
             if (trip.gpsOnly) {
                 Text(
-                    "No engine data. Recorded by the phone only. Vehicle not confirmed.",
+                    "Phone only, no engine data. Vehicle not confirmed.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

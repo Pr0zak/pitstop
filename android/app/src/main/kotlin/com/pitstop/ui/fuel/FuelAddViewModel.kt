@@ -107,7 +107,7 @@ fun validateFuelForm(f: FuelFormState, distanceUnit: String, volumeUnit: String)
     return FuelFormErrors(
         volume = when {
             f.volume.isBlank() -> "Enter the amount in $volumeUnit"
-            vol == null || vol <= 0.0 -> "Must be a number above 0"
+            vol == null || vol <= 0.0 -> "Must be above 0"
             else -> null
         },
         total = when {
@@ -167,6 +167,10 @@ val FUEL_TYPES: List<FuelTypeOption> = listOf(
     FuelTypeOption(300, "E85"),
     FuelTypeOption(400, "LPG"),
 )
+
+/** Label for a stored fuel-type code; codes outside [FUEL_TYPES] read "Type N". */
+fun fuelTypeLabel(code: Int): String =
+    FUEL_TYPES.firstOrNull { it.code == code }?.label ?: "Type $code"
 
 private const val MI_TO_KM = 1.609344
 private const val GAL_TO_L = 3.785411784
@@ -569,7 +573,7 @@ class FuelAddViewModel @Inject constructor(
             if (targetSlug.isBlank() || settings.apiBaseUrl.isBlank()) {
                 _form.value = f.copy(
                     submitting = false,
-                    errorMessage = "Pick a vehicle and set up the server in Settings first",
+                    errorMessage = "Vehicle or server not set",
                 )
                 return@launch
             }
@@ -614,7 +618,7 @@ class FuelAddViewModel @Inject constructor(
                     logBuffer.warn("fuel: submit failed", mapOf("err" to err))
                     _form.value = f.copy(
                         submitting = false,
-                        errorMessage = "Couldn't save — the server refused this fill-up",
+                        errorMessage = "Server refused the fill-up",
                     )
                     return@launch
                 }

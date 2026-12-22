@@ -129,7 +129,7 @@ internal fun DtcDetailContent(
         // Description + status badge (the code itself is the bar title).
         Row(verticalAlignment = Alignment.Top) {
             Text(
-                entry.description?.takeIf { it.isNotBlank() } ?: "No description on file",
+                entry.description?.takeIf { it.isNotBlank() } ?: "No description",
                 style = MaterialTheme.typography.bodyLarge,
                 modifier = Modifier.weight(1f),
             )
@@ -264,10 +264,10 @@ internal fun DtcDetailContent(
                             )
                             Text(
                                 when {
-                                    tripId == null -> "Not during a recorded trip"
+                                    tripId == null -> "No trip"
                                     ev.tripDistanceKm != null ->
-                                        "During a ${UnitFormat.distanceKm(ev.tripDistanceKm, system)} trip"
-                                    else -> "During a trip"
+                                        "${UnitFormat.distanceKm(ev.tripDistanceKm, system)} trip"
+                                    else -> "Trip"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,

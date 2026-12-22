@@ -602,7 +602,7 @@ class HistoryViewModel @Inject constructor(
             if (failed.isEmpty()) {
                 logBuffer.info("trips delete accepted", mapOf("count" to ids.size))
             } else {
-                _messages.tryEmit("${ids.size - failed.size} of ${ids.size} deleted; ${failed.size} failed")
+                _messages.tryEmit("${failed.size} of ${ids.size} not deleted")
             }
             // Refresh BEFORE clearing the hidden set, so the deleted rows
             // never flash back in between the DELETE and the new page.
@@ -742,8 +742,8 @@ class HistoryViewModel @Inject constructor(
             if (slug.isEmpty() || apiBaseUrl.isEmpty()) {
                 _ui.update {
                     it.copy(
-                        trips = it.trips.copy(loading = false, error = "Set vehicle + server in Settings"),
-                        fillups = it.fillups.copy(loading = false, error = "Set vehicle + server in Settings"),
+                        trips = it.trips.copy(loading = false, error = "Vehicle or server not set"),
+                        fillups = it.fillups.copy(loading = false, error = "Vehicle or server not set"),
                         dtcs = it.dtcs.copy(loading = false, error = null),
                         lastRefresh = failedRefresh(),
                     )
@@ -758,8 +758,8 @@ class HistoryViewModel @Inject constructor(
                 )
                 _ui.update {
                     it.copy(
-                        trips = it.trips.copy(loading = false, error = "vehicles fetch failed"),
-                        fillups = it.fillups.copy(loading = false, error = "vehicles fetch failed"),
+                        trips = it.trips.copy(loading = false, error = "Couldn't load vehicles"),
+                        fillups = it.fillups.copy(loading = false, error = "Couldn't load vehicles"),
                         dtcs = it.dtcs.copy(loading = false, error = null),
                         lastRefresh = failedRefresh(),
                     )
@@ -771,7 +771,7 @@ class HistoryViewModel @Inject constructor(
                 // Clear loading so the pull-to-refresh spinner can't strand.
                 _ui.update {
                     it.copy(
-                        trips = it.trips.copy(loading = false, error = "vehicle \"$slug\" not on server"),
+                        trips = it.trips.copy(loading = false, error = "Vehicle \"$slug\" not on server"),
                         fillups = it.fillups.copy(loading = false),
                         dtcs = it.dtcs.copy(loading = false),
                         lastRefresh = failedRefresh(),

@@ -179,7 +179,7 @@ internal fun NearbyPricesCard(
                         StateLine(state.error)
                         TextButton(onClick = onRefresh, modifier = Modifier.padding(top = 2.dp)) { Text("Retry") }
                     }
-                    result == null -> StateLine(if (state.loading) "Looking up prices…" else "Not loaded yet")
+                    result == null -> StateLine(if (state.loading) "Loading prices…" else "Not loaded")
                     else -> {
                         val radiusLabel = UnitFormat.distanceKm(
                             result.radiusM / 1000.0,
@@ -207,7 +207,7 @@ internal fun NearbyPricesCard(
                         )
                         if (state.error != null) {
                             Text(
-                                "Couldn't refresh — ${state.error.replaceFirstChar { it.lowercase() }}",
+                                "Refresh failed: ${state.error}",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error,
                                 modifier = Modifier.padding(top = 6.dp),
@@ -353,6 +353,6 @@ private fun SummaryShimmer() {
             .height(12.dp)
             .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha))
-            .semantics { contentDescription = "Looking up prices" },
+            .semantics { contentDescription = "Loading prices" },
     )
 }

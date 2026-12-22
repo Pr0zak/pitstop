@@ -87,7 +87,7 @@ class FillupDetailViewModel @Inject constructor(
                 _ui.update {
                     it.copy(
                         loading = false,
-                        error = err?.message ?: "Couldn't load fill-up",
+                        error = "Couldn't load fill-up",
                     )
                 }
                 return@launch

@@ -77,21 +77,21 @@ internal object LiveFormat {
     fun signals(status: BridgeStatus, nowMs: Long): List<Pair<String, String>> {
         val ble = when (status.phase) {
             BridgePhase.Idle -> "Off"
-            BridgePhase.Scanning -> "Looking for it"
+            BridgePhase.Scanning -> "Searching for WiCAN"
             BridgePhase.Connecting -> "Connecting"
             BridgePhase.Connected -> "Connected"
-            BridgePhase.Disconnected -> "Dropped, retrying"
-            BridgePhase.Error -> "Stopped with an error"
+            BridgePhase.Disconnected -> "Disconnected, retrying"
+            BridgePhase.Error -> "Error"
         }
         val engine = when (status.engineState) {
             EngineState.On -> "Running"
             EngineState.Off -> "Off"
-            EngineState.Unknown -> "Not known yet"
+            EngineState.Unknown -> "—"
         }
         val data = status.lastObdFrameAtMs?.let {
             val s = ((nowMs - it) / 1000L).coerceAtLeast(0L)
             if (s < 60) "$s s ago" else com.pitstop.util.DateLabel.agoMs(nowMs - it)
-        } ?: "None yet"
+        } ?: "—"
         return listOf(
             "Bluetooth to WiCAN" to ble,
             "Server link" to if (status.brokerConnected) "Connected" else "Not connected",

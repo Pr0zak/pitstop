@@ -173,7 +173,7 @@ class TripDetailViewModel @Inject constructor(
                 _ui.update {
                     it.copy(
                         loading = false,
-                        error = err?.message ?: "Couldn't load trip",
+                        error = "Couldn't load trip",
                     )
                 }
                 return@launch
