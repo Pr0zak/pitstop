@@ -27,10 +27,15 @@ const STATUS_LABEL: Record<InsightStatus, string> = {
 const big = computed(() =>
   props.card.value == null ? null : valueWithUnit(props.card.value, props.card.value_unit),
 );
+// A sample that is itself a duration ("201 days") contradicts the window beside
+// it, so only counts such as "12 trips" show (same rule as the phone).
+const DURATION = /^(last\s+)?\d+(\.\d+)?\s*(hours?|h|days?|d|weeks?|wk|months?|mo|years?|yr)$/i;
 /** "Last 30 days · 2,400 readings" — whichever parts the server sent. */
-const footnote = computed(() =>
-  [props.card.window, props.card.sample].filter((s): s is string => !!s).join(" · "),
-);
+const footnote = computed(() => {
+  const { window: w, sample } = props.card;
+  const s = sample && !(w && DURATION.test(sample.trim())) ? sample : null;
+  return [w, s].filter((x): x is string => !!x).join(" · ");
+});
 const progress = computed(() => {
   const p = props.card.progress;
   if (!p) return null;
