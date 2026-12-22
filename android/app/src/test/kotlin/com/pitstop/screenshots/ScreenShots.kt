@@ -586,6 +586,22 @@ class ScreenShots {
         LogFillupSheetContent(form = Fixtures.quickForm, more = false)
     }
 
+    @Test fun logFillupSheetPhoto() = shot("log_fillup_sheet_photo") {
+        LogFillupSheetContent(
+            form = Fixtures.quickForm, more = false,
+            photo = com.pitstop.ui.fuel.FillupPhotoUi(com.pitstop.ai.PhotoModel.Ready, note = "Read from photo. The numbers add up."),
+        )
+    }
+
+    @Test fun logFillupSheetPhotoWarn() = shot("log_fillup_sheet_photo_warn") {
+        LogFillupSheetContent(
+            form = Fixtures.quickForm, more = false,
+            photo = com.pitstop.ui.fuel.FillupPhotoUi(
+                com.pitstop.ai.PhotoModel.Ready, note = "These numbers don't add up. Check them against the pump.", warn = true,
+            ),
+        )
+    }
+
     @Test fun logFillupSheetMore() = shot("log_fillup_sheet_more") {
         LogFillupSheetContent(form = Fixtures.quickForm, more = true)
     }

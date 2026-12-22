@@ -53,6 +53,15 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.outlined.PhotoCamera
+import androidx.compose.material.icons.outlined.PhotoLibrary
+import androidx.core.content.FileProvider
+import com.pitstop.ai.PhotoModel
+import java.io.File
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -226,6 +235,20 @@ private fun FuelHubRoute(
         },
     )
 
+    val photo by fuelVm.photo.collectAsStateWithLifecycle()
+    // Survives the app being killed while the camera is in front.
+    var shotPath by rememberSaveable { mutableStateOf<String?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+        val file = shotPath?.let(::File)
+        shotPath = null
+        if (file != null) {
+            if (taken) fuelVm.readPhoto(fillupPhotoUri(context, file)) { file.delete() } else file.delete()
+        }
+    }
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) fuelVm.readPhoto(uri)
+    }
+
     if (sheetOpen) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         ModalBottomSheet(
@@ -250,6 +273,24 @@ private fun FuelHubRoute(
                 onNotes = { n -> fuelVm.update { it.copy(notes = n) } },
                 onRefreshGps = fuelVm::refreshGps,
                 onSubmit = fuelVm::submit,
+                photo = photo,
+                onTakePhoto = {
+                    val dir = File(context.cacheDir, "fillup-photos").apply { mkdirs() }
+                    // Leftovers of a read cut short by the app closing.
+                    dir.listFiles()?.forEach { it.delete() }
+                    val file = File(dir, "${System.currentTimeMillis()}.jpg")
+                    shotPath = file.path
+                    try {
+                        camera.launch(fillupPhotoUri(context, file))
+                    } catch (_: ActivityNotFoundException) {
+                        shotPath = null
+                        fuelVm.photoNote("No camera app", warn = true)
+                    }
+                },
+                onChoosePhoto = {
+                    gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                },
+                onDownloadModel = fuelVm::downloadPhotoModel,
                 modifier = Modifier
                     .navigationBarsPadding()
                     .imePadding(),
@@ -548,6 +589,55 @@ private fun FuelHubHeader(range: RangeEstimate?, lastFill: FillupDto?, onLog: ()
     }
 }
 
+private fun fillupPhotoUri(context: android.content.Context, file: File): Uri =
+    FileProvider.getUriForFile(context, "${context.packageName}.photos", file)
+
+/** Fill the numbers from a photo of the pump or receipt. Nothing on phones without Gemini Nano. */
+@Composable
+private fun FillupPhotoRow(
+    photo: FillupPhotoUi,
+    onTakePhoto: () -> Unit,
+    onChoosePhoto: () -> Unit,
+    onDownloadModel: () -> Unit,
+) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    when {
+        photo.model == PhotoModel.Unavailable -> return
+        photo.reading -> Row(verticalAlignment = Alignment.CenterVertically) {
+            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+            Spacer(Modifier.size(10.dp))
+            Text("Reading the photo…", style = MaterialTheme.typography.bodyMedium, color = muted)
+        }
+        photo.model == PhotoModel.Ready -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            OutlinedButton(onClick = onTakePhoto, modifier = Modifier.weight(1f)) {
+                Icon(Icons.Outlined.PhotoCamera, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text("Pump or receipt", maxLines = 1)
+            }
+            OutlinedButton(onClick = onChoosePhoto) {
+                Icon(Icons.Outlined.PhotoLibrary, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.size(8.dp))
+                Text("Gallery", maxLines = 1)
+            }
+        }
+        photo.model == PhotoModel.NeedsDownload -> OutlinedButton(onClick = onDownloadModel, modifier = Modifier.fillMaxWidth()) {
+            Text("Download Gemini Nano to read photos")
+        }
+        else -> Text(
+            "Downloading Gemini Nano" + (photo.downloadText?.let { " · $it" } ?: "…"),
+            style = MaterialTheme.typography.bodyMedium,
+            color = muted,
+        )
+    }
+    photo.note?.let {
+        Text(
+            it,
+            style = MaterialTheme.typography.bodySmall,
+            color = if (photo.warn) MaterialTheme.colorScheme.error else muted,
+        )
+    }
+}
+
 /**
  * The quick-log sheet body: total and price (volume derived, or type the
  * volume instead — any two of three give the third), a prefilled odometer,
@@ -572,6 +662,10 @@ internal fun LogFillupSheetContent(
     onNotes: (String) -> Unit = {},
     onRefreshGps: () -> Unit = {},
     onSubmit: () -> Unit = {},
+    photo: FillupPhotoUi = FillupPhotoUi(),
+    onTakePhoto: () -> Unit = {},
+    onChoosePhoto: () -> Unit = {},
+    onDownloadModel: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val system = LocalUnitSystem.current
@@ -603,6 +697,8 @@ internal fun LogFillupSheetContent(
                 Text(it.name, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
+
+        FillupPhotoRow(photo, onTakePhoto, onChoosePhoto, onDownloadModel)
 
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             OutlinedTextField(
@@ -742,7 +838,7 @@ internal fun LogFillupSheetContent(
         Button(
             colors = com.pitstop.ui.theme.accentButtonColors(),
             onClick = onSubmit,
-            enabled = !errors.any && !form.submitting,
+            enabled = !errors.any && !form.submitting && !photo.reading,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(48.dp),

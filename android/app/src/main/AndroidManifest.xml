@@ -305,6 +305,17 @@
                 android:resource="@xml/combo_widget_info" />
         </receiver>
 
+        <!-- Lets the camera app write the fill-up photo into our cache. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.photos"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/photo_paths" />
+        </provider>
+
         <!-- PitstopApp implements WorkManager Configuration.Provider for
              on-demand initialization, so the default startup
              WorkManagerInitializer must be removed (else lintVitalRelease

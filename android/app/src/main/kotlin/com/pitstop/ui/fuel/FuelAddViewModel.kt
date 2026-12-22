@@ -82,6 +82,16 @@ data class FuelFormState(
     val stationPriceHint: StationPriceHint? = null,
 )
 
+/** The "fill in from a photo" row of the quick-log sheet. */
+data class FillupPhotoUi(
+    val model: com.pitstop.ai.PhotoModel = com.pitstop.ai.PhotoModel.Unavailable,
+    val downloadText: String? = null,
+    val reading: Boolean = false,
+    val note: String? = null,
+    /** The note reports a problem, not a clean read. */
+    val warn: Boolean = false,
+)
+
 /** A price the user paid before at (about) this spot. [perGal] is USD per US gal. */
 data class StationPriceHint(val perGal: Double, val dateIso: String?)
 
@@ -186,6 +196,7 @@ class FuelAddViewModel @Inject constructor(
     private val logBuffer: com.pitstop.log.LogBuffer,
     private val activeVehicle: com.pitstop.data.ActiveVehicle,
     private val pendingFillups: com.pitstop.fillup.PendingFillupStore,
+    private val photoReader: com.pitstop.ai.PhotoReader,
     @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
     savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
@@ -376,6 +387,90 @@ class FuelAddViewModel @Inject constructor(
         }
     }
 
+    // ── Fill in from a photo ────────────────────────────────────────
+
+    private val _photo = MutableStateFlow(FillupPhotoUi())
+    val photo: StateFlow<FillupPhotoUi> = _photo.asStateFlow()
+    private var photoJob: kotlinx.coroutines.Job? = null
+    private var downloadJob: kotlinx.coroutines.Job? = null
+
+    private fun refreshPhotoModel() {
+        if (downloadJob?.isActive == true) return
+        viewModelScope.launch { _photo.value = _photo.value.copy(model = photoReader.status()) }
+    }
+
+    fun downloadPhotoModel() {
+        if (downloadJob?.isActive == true) return
+        downloadJob = viewModelScope.launch {
+            _photo.value = _photo.value.copy(
+                model = com.pitstop.ai.PhotoModel.Downloading, downloadText = null, note = null, warn = false,
+            )
+            val failed = try {
+                photoReader.download { done, total ->
+                    val mb = "${done / 1_000_000}" + (total?.let { " of ${it / 1_000_000}" } ?: "") + " MB"
+                    _photo.value = _photo.value.copy(downloadText = mb)
+                }
+                false
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                true
+            }
+            _photo.value = _photo.value.copy(
+                model = photoReader.status(),
+                downloadText = null,
+                note = if (failed) "Download failed" else null,
+                warn = failed,
+            )
+        }
+    }
+
+    /** Read [uri] and fill total, price and volume. [onDone] runs once the photo is no longer needed. */
+    fun readPhoto(uri: android.net.Uri, onDone: () -> Unit = {}) {
+        photoJob?.cancel()
+        photoJob = viewModelScope.launch {
+            _photo.value = _photo.value.copy(reading = true, note = null, warn = false)
+            try {
+                if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.P) return@launch
+                val reading = com.pitstop.domain.FillupPhoto.parse(
+                    photoReader.ask(uri, com.pitstop.domain.FillupPhoto.PROMPT),
+                )
+                val fields = reading?.let { com.pitstop.domain.FillupPhoto.fields(it, metric) }
+                logBuffer.info(
+                    "fuel: photo read",
+                    mapOf("found" to (fields != null), "needs_check" to (fields?.needsCheck ?: true)),
+                )
+                if (fields == null) {
+                    photoNote("No fuel numbers found in the photo", warn = true)
+                    return@launch
+                }
+                update {
+                    it.copy(
+                        totalPrice = fields.total,
+                        pricePerVolume = fields.price,
+                        volume = fields.volume,
+                        // Volume last: the sheet then shows it as its own field.
+                        quickPinned = listOf(FuelField.Total, FuelField.Volume),
+                    )
+                }
+                photoNote(fields.note, fields.needsCheck)
+            } catch (_: kotlinx.coroutines.TimeoutCancellationException) {
+                photoNote("Reading the photo took too long", warn = true)
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                photoNote("Couldn't read the photo", warn = true)
+            } finally {
+                _photo.value = _photo.value.copy(reading = false)
+                onDone()
+            }
+        }
+    }
+
+    fun photoNote(text: String?, warn: Boolean = false) {
+        _photo.value = _photo.value.copy(note = text, warn = warn)
+    }
+
     // ── Quick-log sheet ─────────────────────────────────────────────
 
     private var stationPrices: List<StationPriceDto> = emptyList()
@@ -402,6 +497,7 @@ class FuelAddViewModel @Inject constructor(
             autoFillOdometer()
         }
         refreshGps()
+        refreshPhotoModel()
     }
 
     /** Newest server odometer per vehicle; offline keeps what the form has. */
@@ -417,6 +513,7 @@ class FuelAddViewModel @Inject constructor(
 
     /** Type into one of total / price / volume; the untouched third follows. */
     fun setQuickField(field: FuelField, value: String) {
+        photoNote(null) // it described the numbers before this edit
         val f = _form.value
         val next = FuelTriple(f.totalPrice, f.pricePerVolume, f.volume, f.quickPinned).edit(field, value)
         update {
@@ -552,6 +649,9 @@ class FuelAddViewModel @Inject constructor(
             return
         }
         _form.value = _form.value.copy(submitting = true, errorMessage = null)
+        // A read finishing after the save would land in the next, blank form.
+        photoJob?.cancel()
+        photoNote(null)
 
         viewModelScope.launch {
             val f = _form.value

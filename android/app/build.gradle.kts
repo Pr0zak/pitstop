@@ -228,6 +228,9 @@ dependencies {
     // GPS
     implementation(libs.play.services.location)
 
+    // Gemini Nano: reads a fill-up from a photo, on the phone
+    implementation(libs.mlkit.genai.prompt)
+
     // MapLibre — route polyline on the trip-detail screen (#122).
     // Same tile + style vocab as the web frontend, so a "voyager"
     // style URL renders identically across surfaces.
