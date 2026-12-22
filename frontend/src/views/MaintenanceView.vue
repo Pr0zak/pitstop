@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { computed, ref, useId } from "vue";
+import { format } from "date-fns";
 import { RouterLink } from "vue-router";
 import { useVehiclesStore } from "@/stores/vehicles";
 import { useAsync } from "@/composables/useAsync";
 import { useModalA11y } from "@/composables/useModalA11y";
+import { dashOdometer } from "@/lib/odometer";
 import { useToastStore, errMessage } from "@/stores/toast";
 import * as api from "@/api/endpoints";
 import type { Expense, Reminder } from "@/api/types";
@@ -88,11 +90,9 @@ const scheduled = computed<Expense[]>(() => {
 
 // ── Current odometer (vehicle units) ──────────────────────────────────
 // Same basis the Add-service form pre-fills from.
-const currentOdo = computed<number | null>(() => {
-  const km = vehicles.selectedVehicle?.latest_odo_km;
-  if (km == null) return null;
-  return Math.round(distSrc.value === "mi" ? km * 0.621371 : km);
-});
+const currentOdo = computed<number | null>(() =>
+  dashOdometer(vehicles.selectedVehicle, distSrc.value),
+);
 
 /** "Last service logged 68,384 mi ago (Jan 2020)" when the newest real
  *  service record is over a year or 10,000 mi behind the current odometer. */
@@ -272,13 +272,10 @@ const addTitleId = useId();
 const saving = ref(false);
 const addError = ref<string | null>(null);
 function blankForm() {
-  const odoKm = vehicles.selectedVehicle?.latest_odo_km;
-  const odo =
-    odoKm != null ? Math.round(distSrc.value === "mi" ? odoKm * 0.621371 : odoKm) : undefined;
   return {
     title: "",
-    expense_date: new Date().toISOString().slice(0, 10),
-    odometer: odo as number | undefined,
+    expense_date: format(new Date(), "yyyy-MM-dd"), // the local date, not UTC
+    odometer: (currentOdo.value ?? undefined) as number | undefined,
     cost: undefined as number | undefined,
     cost_type_id: "" as number | "",
     notes: "",

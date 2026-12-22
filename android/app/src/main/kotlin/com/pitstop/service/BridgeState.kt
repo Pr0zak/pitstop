@@ -164,6 +164,14 @@ class BridgeStateBus @Inject constructor() {
     val latestByMetric: StateFlow<Map<String, MetricSample>> = _latestByMetric.asStateFlow()
 
     /**
+     * The bridge vehicle's last polled odometer (km, engine-computer basis).
+     * Survives [clearMetrics] and [reset]: a fill-up is typed with the engine
+     * off, after the live values are gone and before the drive has uploaded.
+     */
+    @Volatile var lastOdometerKm: Double? = null
+        private set
+
+    /**
      * Engine-state merge inputs. The published [BridgeStatus.engineState]
      * is derived from these two whenever either changes, so callers
      * shouldn't write `engineState` directly — go through
@@ -270,6 +278,7 @@ class BridgeStateBus @Inject constructor() {
             val cur = _latestByMetric.value[name]
             if (cur != null && !cur.fromWicanMqtt && sample.tsMs - cur.tsMs < OWN_SAMPLE_PRIORITY_MS) return
         }
+        if (name == "odometer" && !fromWicanMqtt) lastOdometerKm = value
         _latestByMetric.update { it + (name to sample) }
         _status.update {
             it.copy(

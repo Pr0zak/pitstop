@@ -359,6 +359,27 @@ async def post_drive(
                 "incomplete": False,
             }
 
+        # Deleting a trip also removes its upload record, so a second send
+        # of the same drive (the phone never saw the first reply) would
+        # bring the trip back. Acknowledge it without storing anything.
+        if await conn.fetchval(
+            "SELECT EXISTS (SELECT 1 FROM deleted_trips WHERE trip_id = $1)",
+            body.client_drive_uuid,
+        ):
+            log.info(
+                "drive upload for a deleted trip ignored",
+                extra={"client_drive_uuid": str(body.client_drive_uuid)},
+            )
+            return {
+                "trip_id": body.client_drive_uuid,
+                "client_drive_uuid": body.client_drive_uuid,
+                "duplicate": True,
+                "frame_count_accepted": 0,
+                "started_at": body.started_at,
+                "ended_at": body.ended_at,
+                "incomplete": body.incomplete,
+            }
+
         # Bulk inserts first so compute_trip_stats sees the new data.
         await _bulk_insert_pid_readings(
             conn, resolved_vehicle_id, body.pid_readings

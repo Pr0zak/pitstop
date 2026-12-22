@@ -73,3 +73,42 @@ def test_negative_distance_is_dropped() -> None:
     rows_full = [r for r in rows if r["is_full"]]
     assert out[rows_full[0]["id"]] is None
     assert out[rows_full[1]["id"]] is None
+
+
+def test_missed_partial_is_not_a_baseline() -> None:
+    rows = [
+        _row(1, 0, 10000, 12, full=True),
+        _row(2, 5, 10300, 5, full=False) | {"is_missed": True},
+        _row(3, 10, 10400, 14, full=True),
+        _row(4, 15, 10700, 15, full=True),
+    ]
+    out = compute_recomputed_mpg(rows)
+    # The tank level after a partial fill is unknown, so the next full fill
+    # has no MPG; the one after it does.
+    assert out[rows[2]["id"]] is None
+    assert out[rows[3]["id"]] == 20.0
+
+
+def test_mpg_by_grade_with_alternating_grades() -> None:
+    from pitstop.api.analytics import mpg_by_burned_grade
+
+    # A steady 20 mpg car alternating two grades.
+    rows = [
+        _row(i, i * 5, 10000 + 300 * i, 15, full=True) | {"fuel_type": 100 + 2 * (i % 2)}
+        for i in range(6)
+    ]
+    out = mpg_by_burned_grade(rows)
+    assert out == {100: [20.0, 20.0, 20.0], 102: [20.0, 20.0]}
+
+
+def test_mpg_by_grade_skips_mixed_and_unknown_tanks() -> None:
+    from pitstop.api.analytics import mpg_by_burned_grade
+
+    rows = [
+        _row(1, 0, 10000, 15, full=True) | {"fuel_type": 100},
+        _row(2, 5, 10100, 5, full=False) | {"fuel_type": 102},  # mixes the tank
+        _row(3, 10, 10300, 10, full=True) | {"fuel_type": None},  # unknown grade
+        _row(4, 15, 10600, 15, full=True) | {"fuel_type": 100},
+        _row(5, 20, 10900, 15, full=True) | {"fuel_type": 102},
+    ]
+    assert mpg_by_burned_grade(rows) == {100: [20.0]}

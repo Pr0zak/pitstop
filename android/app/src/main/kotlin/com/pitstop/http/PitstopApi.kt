@@ -23,6 +23,8 @@ data class FillupRequest(
     @SerialName("total_price") val totalPrice: Double,
     @SerialName("odometer_mi") val odometerMi: Double? = null,
     @SerialName("partial") val partial: Boolean = false,
+    @SerialName("is_missed") val isMissed: Boolean = false,
+    @SerialName("fuel_type") val fuelType: Int? = null,
     @SerialName("lat") val lat: Double? = null,
     @SerialName("lon") val lon: Double? = null,
     @SerialName("station_name") val stationName: String? = null,

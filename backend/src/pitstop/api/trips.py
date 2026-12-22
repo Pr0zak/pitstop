@@ -870,7 +870,21 @@ async def delete_trip(
     trip_id: UUID = FastAPIPath(...),
     pool: asyncpg.Pool = Depends(get_pool),
 ) -> None:
-    async with pool.acquire() as conn:
+    async with pool.acquire() as conn, conn.transaction():
+        # Record the range first: the deriver rebuilds trips from the raw
+        # readings, which are kept, and skips the ranges in this table.
+        await conn.execute(
+            """
+            INSERT INTO deleted_trips (trip_id, vehicle_id, started_at, ended_at)
+            SELECT id, vehicle_id, started_at, COALESCE(ended_at, now())
+              FROM trips WHERE id = $1
+            ON CONFLICT (trip_id) DO UPDATE SET
+                started_at = EXCLUDED.started_at,
+                ended_at = EXCLUDED.ended_at,
+                deleted_at = now()
+            """,
+            trip_id,
+        )
         result = await conn.execute("DELETE FROM trips WHERE id = $1", trip_id)
     if result.endswith(" 0"):
         raise HTTPException(status_code=404, detail="trip not found")

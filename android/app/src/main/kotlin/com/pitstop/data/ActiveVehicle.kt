@@ -32,6 +32,16 @@ class ActiveVehicle @Inject constructor(
         effectiveVehicleSlug(view, cfg)
     }.distinctUntilChanged()
 
+    /**
+     * True while the app shows the vehicle the bridge records. The live bus
+     * carries no vehicle id and always holds the bridge vehicle's values, so
+     * anything that overlays live samples must check this first.
+     */
+    val showsBridgeVehicle: Flow<Boolean> =
+        combine(settings.settings.map { it.vehicleSlug }, prefs.viewVehicleSlug) { cfg, view ->
+            isBridgeVehicle(effectiveVehicleSlug(view, cfg), cfg)
+        }.distinctUntilChanged()
+
     suspend fun current(): String = slug.first()
 
     suspend fun select(slug: String) {
@@ -39,6 +49,9 @@ class ActiveVehicle @Inject constructor(
         prefs.setViewVehicleSlug(if (slug == configured) "" else slug)
     }
 }
+
+/** Whether [slug] is the vehicle the bridge records ([configuredSlug]). */
+fun isBridgeVehicle(slug: String, configuredSlug: String): Boolean = slug.trim() == configuredSlug.trim()
 
 /**
  * Process-wide cache of `/vehicles`, so the top bar can name the vehicle and

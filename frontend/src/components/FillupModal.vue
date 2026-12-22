@@ -4,6 +4,7 @@ import { format, parseISO } from "date-fns";
 import { X, MapPin } from "lucide-vue-next";
 import * as api from "@/api/endpoints";
 import type { Fillup, Vehicle } from "@/api/types";
+import { dashOdometer } from "@/lib/odometer";
 import { useModalA11y } from "@/composables/useModalA11y";
 import { fmtInt, vehicleDistUnit, vehicleVolUnit } from "@/composables/useFormat";
 
@@ -123,7 +124,7 @@ function recompute() {
 // are legitimate).
 const odoWarning = computed<string | null>(() => {
   if (isEdit.value) return null;
-  const last = props.lastFillupOdo;
+  const last = lastOdo.value;
   const odo = form.value.odo;
   if (last == null || odo == null || !Number.isFinite(odo)) return null;
   if (odo <= last) {
@@ -136,7 +137,7 @@ const panel = ref<HTMLElement | null>(null);
 const titleId = useId();
 useModalA11y(() => true, panel, () => emit("close"));
 const geoError = ref<string | null>(null);
-const tankCount = computed(() => props.vehicle.tank_count ?? 1);
+const tankCount = computed(() => targetVehicle.value.tank_count ?? 1);
 
 /** Live-OBD odometer prefill (Add Fillup new entry). Backend stores
  *  vehicles.latest_odo_km — the freshest pid_readings odometer value;
@@ -162,14 +163,12 @@ const tankCount = computed(() => props.vehicle.tank_count ?? 1);
  *  recomputed MPG divides by — for that interval AND the next one, which
  *  is the entire reason the offset exists. */
 function prefillOdoForVehicle(v: Vehicle): number | undefined {
-  const rawKm = v.latest_odo_km;
-  if (rawKm == null || !Number.isFinite(rawKm)) return undefined;
-  const km = rawKm - (v.odometer_offset_km ?? 0);
-  // dist_unit: 0 = km, 1 = mi (per Fuelio import; see types.ts)
-  const isMiles = (v.dist_unit ?? 0) === 1;
-  const out = isMiles ? km * 0.621371 : km;
-  return Math.round(out);
+  return dashOdometer(v, vehicleDistUnit(v) === "km" ? "km" : "mi") ?? undefined;
 }
+
+// The last value this form prefilled. While the field still holds it, the
+// user has not typed an odometer and a vehicle change may replace it.
+let prefilledOdo: number | undefined;
 
 watch(
   () => props.initial,
@@ -196,9 +195,10 @@ watch(
         exclude_distance: init.exclude_distance ?? false,
       };
     } else {
+      prefilledOdo = prefillOdoForVehicle(targetVehicle.value);
       form.value = {
         fillup_date: localNowInput(),
-        odo: prefillOdoForVehicle(props.vehicle),
+        odo: prefilledOdo,
         fuel_volume: undefined,
         price_total: undefined,
         price_per_unit: undefined,
@@ -217,6 +217,36 @@ watch(
   },
   { immediate: true },
 );
+
+// ── Switching vehicle inside the form ─────────────────────────────────
+// The odometer and the "last fill-up" hint belong to one vehicle. The
+// parent only knows them for the vehicle the form was opened with.
+const otherLastOdo = ref<number | null>(null);
+const lastOdo = computed<number | null>(() =>
+  selectedVehicleId.value === props.vehicle.id ? (props.lastFillupOdo ?? null) : otherLastOdo.value,
+);
+const lastDate = computed<string | null>(() =>
+  selectedVehicleId.value === props.vehicle.id ? (props.lastFillupDate ?? null) : otherLastDate.value,
+);
+const otherLastDate = ref<string | null>(null);
+watch(selectedVehicleId, async (id) => {
+  if (isEdit.value) return;
+  const typed = form.value.odo !== undefined && form.value.odo !== prefilledOdo;
+  prefilledOdo = prefillOdoForVehicle(targetVehicle.value);
+  if (!typed) form.value.odo = prefilledOdo;
+  if (form.value.tank_number > tankCount.value) form.value.tank_number = 1;
+  otherLastOdo.value = null;
+  otherLastDate.value = null;
+  if (id === props.vehicle.id) return;
+  try {
+    const last = (await api.listFillups({ vehicle_id: id, limit: 1 })).items[0];
+    if (selectedVehicleId.value !== id) return; // switched again meanwhile
+    otherLastOdo.value = last?.odo ?? null;
+    otherLastDate.value = last?.fillup_date ?? null;
+  } catch {
+    // The hint is optional; the form still saves without it.
+  }
+});
 
 const filteredSuggestions = computed(() => {
   const q = form.value.station_name.trim().toLowerCase();
@@ -337,8 +367,9 @@ async function save() {
           <!-- Vehicle picker — lets the user log this fillup against a
                different vehicle than the one the global picker has
                selected. Hidden when there's only one vehicle to choose
-               from. -->
-          <label v-if="availableVehicles.length > 1">
+               from, and when editing: a saved fill-up cannot move to
+               another vehicle. -->
+          <label v-if="availableVehicles.length > 1 && !isEdit">
             Vehicle
             <select v-model="selectedVehicleId">
               <option
@@ -364,14 +395,14 @@ async function save() {
                 autofocus
                 v-model.number="form.odo"
                 :aria-invalid="odoWarning ? 'true' : undefined"
-                :placeholder="props.lastFillupOdo != null ? fmtInt(props.lastFillupOdo) : undefined"
+                :placeholder="lastOdo != null ? fmtInt(lastOdo) : undefined"
               />
               <small v-if="odoWarning" class="warn-text" role="status">{{ odoWarning }}</small>
-              <small v-else-if="props.lastFillupOdo != null" class="muted">
+              <small v-else-if="lastOdo != null" class="muted">
                 Last:
-                <code class="tabular">{{ fmtInt(props.lastFillupOdo) }} {{ distUnit }}</code>
-                <template v-if="props.lastFillupDate">
-                  · {{ props.lastFillupDate.slice(0, 10) }}
+                <code class="tabular">{{ fmtInt(lastOdo) }} {{ distUnit }}</code>
+                <template v-if="lastDate">
+                  · {{ lastDate.slice(0, 10) }}
                 </template>
               </small>
             </label>

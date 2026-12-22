@@ -71,7 +71,8 @@ data class FuelFormState(
     // Gas type — Fuelio's enum-ish:
     //   100 = Regular 87, 101 = Mid 89, 102 = Premium 91, 103 = Premium 93,
     //   200 = Diesel, 300 = E85, 400 = LPG / propane
-    val fuelType: Int = 100,
+    // Null until picked: an untouched field must not record a grade.
+    val fuelType: Int? = null,
 
     /** Quick-log sheet: which two of {total, price, volume} the user typed,
      *  most recent last — the third is derived (see [FuelTriple]). */
@@ -124,6 +125,19 @@ fun validateFuelForm(f: FuelFormState, distanceUnit: String, volumeUnit: String)
     )
 }
 
+/**
+ * The odometer to prefill, or null to leave the field blank. [readings] are
+ * the car's own values, already on the dash basis; [last] is the previous
+ * fill-up; all in display units. An odometer only goes up, so a reading below
+ * the last fill-up or more than [maxJump] past it is a bad frame, and one
+ * within a mile of it means no reading has arrived since that fill-up.
+ */
+fun prefillOdometer(readings: List<Double>, last: Double?, maxJump: Double): Double? =
+    readings.filter { last == null || (it > last + 1.0 && it <= last + maxJump) }.maxOrNull()
+
+private fun com.pitstop.http.VehicleDto.serverOdosKm(): List<Double> =
+    listOfNotNull(latest["odometer"]?.valueNum, latestOdoKm)
+
 /** Lightweight vehicle row for the picker dropdown. */
 data class VehicleOption(
     val id: String,
@@ -135,6 +149,8 @@ data class VehicleOption(
      *  odometer prefill can correct itself when the picker changes
      *  vehicles. See [FuelAddViewModel.autoFillOdometer]. */
     val odometerOffsetKm: Double? = null,
+    /** Odometer readings the server has, km, engine-computer basis. */
+    val serverOdosKm: List<Double> = emptyList(),
     /** Fuelio storage units (dist 0=km 1=mi, fuel 0=L 1=US gal), for PATCH. */
     val distUnit: Int? = null,
     val fuelUnit: Int? = null,
@@ -195,9 +211,6 @@ class FuelAddViewModel @Inject constructor(
             if (editId != null) {
                 loadForEdit(editId)
             } else {
-                // Auto-prefill odometer from the live OBD bridge if a reading
-                // is available. The user can override by editing the field.
-                autoFillOdometer()
                 refreshGps()
             }
         }
@@ -243,6 +256,7 @@ class FuelAddViewModel @Inject constructor(
                     name = it.name,
                     active = it.active ?: true,
                     odometerOffsetKm = it.odometerOffsetKm,
+                    serverOdosKm = it.serverOdosKm(),
                     distUnit = it.distUnit,
                     fuelUnit = it.fuelUnit,
                 )
@@ -257,12 +271,7 @@ class FuelAddViewModel @Inject constructor(
             loadLatestOdoForSlug(resolvedSlug)
             loadStationPrices(resolvedSlug)
         }
-        // Retry the autoFill now that we have the vehicle's
-        // backend-persisted latest_odo as a fallback for an empty
-        // in-process BridgeStateBus (cold app start).
-        val selected = vs.firstOrNull { it.slug == resolvedSlug }
-        val latestOdoKm = selected?.latest?.get("odometer")?.valueNum
-        autoFillOdometer(vehicleLatestOdoKm = latestOdoKm)
+        autoFillOdometer()
     }
 
     /**
@@ -294,101 +303,70 @@ class FuelAddViewModel @Inject constructor(
             } else "",
             partial = !f.isFull,
             isMissed = f.isMissed,
+            fuelType = f.fuelType,
             notes = f.notes.orEmpty(),
             dateTime = local,
         )
     }
 
-    /**
-     * Per-vehicle: pull the most-recent fillup row from /fillups, surface
-     * its .odo as the lastOdometer hint AND auto-fill the form's odometer
-     * if it's currently blank (or only carries an auto-filled value the
-     * user hasn't touched). Live OBD odo from the bridge wins when newer
-     * than the latest fillup — that's still handled in autoFillOdometer().
-     */
+    /** The vehicle's last fill-up odometer: the "since last fill-up" line and
+     *  the floor for the prefill. Never a prefill itself — saved unchanged it
+     *  recorded a tank of zero miles. */
     private suspend fun loadLatestOdoForSlug(slug: String) {
         val vehicleId = _form.value.vehicles.firstOrNull { it.slug == slug }?.id ?: return
-        val latest = runCatching { api.getFillups(vehicleId, limit = 1) }
+        val latest = runCatching { api.getFillups(vehicleId, limit = 1, cacheControl = "no-cache") }
             .getOrNull()
             ?.firstOrNull()
-            ?: return
-        val odo = miToDisplay(latest.odo)
-        val current = _form.value
-        _form.value = current.copy(
-            lastOdometer = odo,
-            // Prefill if the field is empty or carries an auto-filled
-            // value from a previous vehicle's bridge — fresh fillup wins.
-            odometer = if (current.odometer.isBlank() || current.odometerAutoFilled) {
-                String.format(Locale.US, "%.0f", odo)
-            } else current.odometer,
-            odometerAutoFilled = current.odometer.isBlank() || current.odometerAutoFilled,
-        )
+        if (_form.value.selectedVehicleSlug != slug) return
+        // A failed fetch keeps the hint the form already had for this vehicle.
+        if (latest != null) _form.value = _form.value.copy(lastOdometer = miToDisplay(storedOdoToMi(latest.odo, slug)))
     }
 
-    private fun autoFillOdometer(vehicleLatestOdoKm: Double? = null) {
+    private fun storedOdoToMi(odo: Double, slug: String): Double =
+        if (_form.value.vehicles.firstOrNull { it.slug == slug }?.distUnit == 0) odo / MI_TO_KM else odo
+
+    /**
+     * Prefill the odometer from the car: the phone's own last polled value
+     * (bridge vehicle only) and the server's latest. Both are engine-computer
+     * readings; [VehicleOption.odometerOffsetKm] converts them to the dash,
+     * which is what the user confirms (see [prefillOdometer]). Leaves the
+     * field blank when neither shows any driving since the last fill-up.
+     */
+    private suspend fun autoFillOdometer() {
+        val bridgeSlug = settingsRepository.settings.first().vehicleSlug
+        val f = _form.value
         // Don't clobber a user-edited value.
-        if (_form.value.odometer.isNotBlank() && !_form.value.odometerAutoFilled) return
-        // Prefer the in-process BridgeStateBus (freshest live reading),
-        // fall back to the per-vehicle latest_odo_km the backend gives us
-        // — the form was opening blank for users who hadn't driven since
-        // the last app launch (in-memory bus was empty).
-        val pcmKm = stateBus.latestByMetric.value["odometer"]?.value
-            ?: vehicleLatestOdoKm
-            ?: return
-        // Both of those sources are PCM-sourced, and the number the user is
-        // about to confirm is the one on the DASH. The PCM and the
-        // instrument cluster are separate modules keeping separate counters
-        // — on this Pilot the PCM runs ~51 km (~32 mi) AHEAD. Fillup odos
-        // are dash-typed, so prefilling a raw PCM reading pushes the whole
-        // offset into the Δodo that recomputed MPG divides by, corrupting
-        // that interval AND the next one.
-        //
-        // `odometer_offset_km` (backend migration 0020) is the user's
-        // measured (PCM − dash) difference, so a positive value means the
-        // PCM reads high and we subtract it. Null = "not calibrated" ->
-        // 0.0, i.e. exactly today's behaviour for every other vehicle.
-        //
-        // Subtracted BEFORE the plausibility guard below, deliberately: the
-        // guard compares against lastOdometer, which comes off a fillup and
-        // is therefore already dash-sourced. Guarding a raw PCM number
-        // against a dash number would measure the offset, not a glitch.
-        val offsetKm = _form.value.vehicles
-            .firstOrNull { it.slug == _form.value.selectedVehicleSlug }
-            ?.odometerOffsetKm
-            ?: 0.0
-        val km = pcmKm - offsetKm
-        // OBD reports km; the form is in display units.
-        val value0 = UnitFormat.Quantity.DistanceKm.convert(km, system)
-        // Sanity-guard the live reading: an odometer only ever increases,
-        // so a value below the last recorded fillup — or implausibly far
-        // above it — is a corrupt OBD frame or a stale/glitched bus entry,
-        // not a real reading (the 2026-06-20 "mileage nowhere near correct"
-        // report). Don't prefill garbage: fall back to the last fillup odo
-        // as a safe floor the user can nudge up from, and log it so a
-        // recurrence is one query away.
-        val last = _form.value.lastOdometer
-        val maxJump = miToDisplay(MAX_MI_SINCE_LAST)
-        val value = if (last == null || (value0 >= last - 1.0 && value0 <= last + maxJump)) {
-            value0
-        } else {
-            logBuffer.warn(
-                "fuel: implausible auto-fill odometer rejected",
-                mapOf("computed" to value0, "last_fillup" to last, "system" to system),
+        if (f.odometer.isNotBlank() && !f.odometerAutoFilled) return
+        val v = f.vehicles.firstOrNull { it.slug == f.selectedVehicleSlug }
+        val live = stateBus.lastOdometerKm
+            ?.takeIf { com.pitstop.data.isBridgeVehicle(f.selectedVehicleSlug, bridgeSlug) }
+        val candidates = listOfNotNull(live) + v?.serverOdosKm.orEmpty()
+        val value = prefillOdometer(
+            readings = candidates.map {
+                UnitFormat.Quantity.DistanceKm.convert(it - (v?.odometerOffsetKm ?: 0.0), system)
+            },
+            last = f.lastOdometer,
+            maxJump = miToDisplay(MAX_MI_SINCE_LAST),
+        )
+        if (value == null && candidates.isNotEmpty()) {
+            logBuffer.info(
+                "fuel: no usable odometer to prefill",
+                mapOf("readings_km" to candidates.joinToString(","), "last_fillup" to (f.lastOdometer ?: -1.0), "system" to system),
             )
-            last
         }
         _form.value = _form.value.copy(
-            odometer = String.format(Locale.US, "%.0f", value),
-            odometerAutoFilled = true,
+            odometer = value?.let { String.format(Locale.US, "%.0f", it) }.orEmpty(),
+            odometerAutoFilled = value != null,
         )
     }
 
     fun selectVehicle(slug: String) {
-        _form.value = _form.value.copy(selectedVehicleSlug = slug, stationPriceHint = null)
+        _form.value = _form.value.copy(selectedVehicleSlug = slug, stationPriceHint = null, lastOdometer = null)
         // Re-fetch latest odo for the newly-picked vehicle so the
         // hint + prefill update right away.
         viewModelScope.launch {
             loadLatestOdoForSlug(slug)
+            if (_form.value.selectedVehicleSlug == slug) autoFillOdometer()
             loadStationPrices(slug)
         }
     }
@@ -407,9 +385,9 @@ class FuelAddViewModel @Inject constructor(
     fun onSheetOpened() {
         viewModelScope.launch {
             val slug = runCatching { activeVehicle.current() }.getOrNull()
-            if (_form.value.vehicles.isEmpty()) loadVehicles()
+            if (_form.value.vehicles.isEmpty()) loadVehicles() else refreshVehicleOdometers()
             if (slug != null && slug.isNotBlank() && slug != _form.value.selectedVehicleSlug) {
-                _form.value = _form.value.copy(selectedVehicleSlug = slug, stationPriceHint = null)
+                _form.value = _form.value.copy(selectedVehicleSlug = slug, stationPriceHint = null, lastOdometer = null)
             }
             val sel = _form.value.selectedVehicleSlug
             if (sel.isNotBlank()) {
@@ -419,6 +397,17 @@ class FuelAddViewModel @Inject constructor(
             autoFillOdometer()
         }
         refreshGps()
+    }
+
+    /** Newest server odometer per vehicle; offline keeps what the form has. */
+    private suspend fun refreshVehicleOdometers() {
+        val fresh = runCatching { api.getVehicles(cacheControl = "no-cache") }.getOrNull() ?: return
+        val byId = fresh.associateBy { it.id }
+        _form.value = _form.value.copy(
+            vehicles = _form.value.vehicles.map { o ->
+                byId[o.id]?.let { o.copy(serverOdosKm = it.serverOdosKm(), odometerOffsetKm = it.odometerOffsetKm) } ?: o
+            },
+        )
     }
 
     /** Type into one of total / price / volume; the untouched third follows. */
@@ -600,10 +589,12 @@ class FuelAddViewModel @Inject constructor(
                 totalPrice = totalPrice,
                 odometerMi = odoMi,
                 partial = f.partial,
+                isMissed = f.isMissed,
+                fuelType = f.fuelType,
                 lat = gpsForRequest?.lat,
                 lon = gpsForRequest?.lon,
                 stationName = f.stationName.ifBlank { null },
-                notes = composeNotes(f),
+                notes = f.notes.trim().ifBlank { null },
             )
             // Reflect the fresh fix back into the form so the user sees
             // the coords that landed on the server.
@@ -692,6 +683,7 @@ class FuelAddViewModel @Inject constructor(
             isMissed = f.isMissed,
             priceTotal = totalPrice,
             pricePerUnit = if (storedVolume > 0) totalPrice / storedVolume else null,
+            fuelType = f.fuelType,
             notes = f.notes.trim().ifBlank { null },
         )
         runCatching { api.updateFillup(id, body) }
@@ -700,20 +692,6 @@ class FuelAddViewModel @Inject constructor(
                 logBuffer.warn("fuel: edit failed", mapOf("id" to id, "err" to (e.message ?: "")))
                 _form.value = f.copy(submitting = false, errorMessage = "Couldn't save the changes")
             }
-    }
-
-    // Compose the notes field with structured suffixes (gas type, missed
-    // flag) appended so the backend captures the extras even though the
-    // FillupRequest schema doesn't carry them directly. The alias passes
-    // notes through verbatim.
-    private fun composeNotes(f: FuelFormState): String? {
-        val notesParts = mutableListOf<String>()
-        if (f.notes.isNotBlank()) notesParts.add(f.notes.trim())
-        FUEL_TYPES.firstOrNull { it.code == f.fuelType }?.let {
-            if (f.fuelType != 100) notesParts.add("[fuel:${it.label}]")
-        }
-        if (f.isMissed) notesParts.add("[missed-fillup]")
-        return notesParts.joinToString("\n").ifBlank { null }
     }
 
     private companion object {

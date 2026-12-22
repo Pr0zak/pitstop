@@ -821,6 +821,28 @@ async def mpg_by_speed_class(
     return {"classes": out}
 
 
+def mpg_by_burned_grade(fills: list[dict[str, Any]]) -> dict[int, list[float]]:
+    """Each tank's MPG, grouped by the grade that was burned in it.
+
+    ``fills`` is one vehicle's whole history in date order. Tanks that mix
+    grades, or contain a fill with no recorded grade, are left out.
+    """
+    mpg_map = compute_recomputed_mpg(fills)
+    out: dict[int, list[float]] = defaultdict(list)
+    tank: set[int | None] = set()
+    for r in fills:
+        mpg = mpg_map.get(r["id"])
+        if mpg is not None and len(tank) == 1:
+            (grade,) = tank
+            if grade is not None:
+                out[int(grade)].append(float(mpg))
+        if r["is_full"]:
+            tank = {r["fuel_type"]}
+        else:
+            tank.add(r["fuel_type"])
+    return out
+
+
 @router.get("/fuel-grade", dependencies=[Depends(require_query_token)])
 async def fuel_grade_breakdown(
     vehicle_id: UUID = Query(...),
@@ -831,9 +853,12 @@ async def fuel_grade_breakdown(
     volume, total cost, and fillup count per grade. Lets the user
     see whether premium is buying them anything.
 
-    Recomputed MPG is the Fuelio-style chain over each grade's
-    fillups *in isolation* — that's the apples-to-apples way to
-    compare grades, not the global chain that mixes them.
+    MPG comes from the vehicle's full fill-up chain. A tank's MPG is
+    measured at the fill that ends it, but the fuel burned went in at the
+    fill before, so it counts for that earlier grade, and only when every
+    fill of the tank was the same grade. (Running the chain over one
+    grade's fills alone counted the miles driven on other grades but not
+    their fuel, which inflated MPG for mixed histories.)
     """
     async with pool.acquire() as conn:
         fills = await conn.fetch(
@@ -842,25 +867,22 @@ async def fuel_grade_breakdown(
                    fuel_type, price_total, price_per_unit
               FROM fillups
              WHERE vehicle_id = $1
-               AND fuel_type IS NOT NULL
-             ORDER BY fillup_date ASC
+             ORDER BY fillup_date ASC, odo ASC
             """,
             vehicle_id,
         )
 
-    if not fills:
-        return {"grades": []}
-
     grades: dict[int, list[dict[str, Any]]] = defaultdict(list)
     for r in fills:
-        grades[int(r["fuel_type"])].append(dict(r))
+        if r["fuel_type"] is not None:
+            grades[int(r["fuel_type"])].append(dict(r))
+    if not grades:
+        return {"grades": []}
+    mpgs_by_grade = mpg_by_burned_grade([dict(r) for r in fills])
 
     out: list[dict[str, Any]] = []
     for grade, rows in grades.items():
-        # Compute per-grade chain MPG
-        chain = sorted(rows, key=lambda r: r["fillup_date"])
-        mpg_map = compute_recomputed_mpg(chain)
-        mpgs = [float(v) for v in mpg_map.values() if v is not None]
+        mpgs = mpgs_by_grade.get(grade, [])
         avg_mpg = sum(mpgs) / len(mpgs) if mpgs else None
 
         prices = [
@@ -881,8 +903,8 @@ async def fuel_grade_breakdown(
             "avg_price_per_unit": round(avg_price, 3) if avg_price is not None else None,
             "total_volume": round(total_volume, 2),
             "total_cost": round(total_cost, 2),
-            "first_fillup": chain[0]["fillup_date"].isoformat(),
-            "last_fillup": chain[-1]["fillup_date"].isoformat(),
+            "first_fillup": rows[0]["fillup_date"].isoformat(),
+            "last_fillup": rows[-1]["fillup_date"].isoformat(),
         })
     out.sort(key=lambda g: g["fillup_count"], reverse=True)
     return {"grades": out}

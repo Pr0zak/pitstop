@@ -621,12 +621,15 @@ private fun VehiclePickerRow(
  */
 @Composable
 internal fun FuelTypeDropdown(
-    selected: Int,
+    selected: Int?,
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var open by remember { mutableStateOf(false) }
-    val label = FUEL_TYPES.firstOrNull { it.code == selected }?.label ?: "Regular (87)"
+    val label = when (selected) {
+        null -> "Not set"
+        else -> FUEL_TYPES.firstOrNull { it.code == selected }?.label ?: "Other ($selected)"
+    }
     Box(modifier = modifier) {
         PickerField(
             label = "Gas type",

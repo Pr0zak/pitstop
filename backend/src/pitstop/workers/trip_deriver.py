@@ -336,12 +336,19 @@ async def _derive_for_vehicle(
     #   - manual_merge trips (MERGE-1) — the user explicitly combined
     #     two drives via POST /trips/{id}/merge; re-deriving the gap
     #     would just split them back apart.
+    #   - trips the user deleted: the raw readings are still there, so
+    #     without this the trip came back on the next cycle.
     skip_ranges = await conn.fetch(
         """
         SELECT started_at, ended_at
           FROM trips
          WHERE vehicle_id = $1
            AND source IN ('phone_batch', 'manual_merge')
+           AND ended_at >= $2
+        UNION ALL
+        SELECT started_at, ended_at
+          FROM deleted_trips
+         WHERE vehicle_id = $1
            AND ended_at >= $2
          ORDER BY started_at
         """,

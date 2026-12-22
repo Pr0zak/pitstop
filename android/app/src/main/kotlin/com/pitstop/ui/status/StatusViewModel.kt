@@ -207,6 +207,12 @@ class StatusViewModel @Inject constructor(
     private val homeFuel = MutableStateFlow(HomeFuel())
     private val activeDtcs = MutableStateFlow<List<DtcDto>?>(null)
     private val vehicle = MutableStateFlow<com.pitstop.http.VehicleDto?>(null)
+
+    /** Live samples, empty while Home shows a vehicle the bridge is not recording. */
+    private val liveMetrics: kotlinx.coroutines.flow.Flow<Map<String, com.pitstop.service.MetricSample>> =
+        combine(bridgeStateBus.latestByMetric, activeVehicle.showsBridgeVehicle) { live, shown ->
+            if (shown) live else emptyMap()
+        }
     private val rangeBasis = MutableStateFlow<com.pitstop.domain.RangeBasis?>(null)
     private val lastDrive = MutableStateFlow<LastDrive?>(null)
     private val lastRoute = MutableStateFlow<List<com.pitstop.http.RoutePointDto>>(emptyList())
@@ -231,7 +237,7 @@ class StatusViewModel @Inject constructor(
     private val homeTires: StateFlow<HomeTires?> = combine(
         cachedTires,
         serverReadings,
-        bridgeStateBus.latestByMetric,
+        liveMetrics,
         vehicle,
     ) { cache, server, live, v ->
         val merged = com.pitstop.domain.TireReadings.merge(
@@ -257,7 +263,7 @@ class StatusViewModel @Inject constructor(
     /** Newest oil_life_pct: server snapshot or a live sample, whichever is newer. */
     private val homeOil: StateFlow<com.pitstop.ui.components.OilLife?> = combine(
         serverReadings,
-        bridgeStateBus.latestByMetric,
+        liveMetrics,
     ) { server, live ->
         val key = com.pitstop.domain.VehicleSignals.OIL_LIFE
         val s = server[key]?.let { com.pitstop.ui.components.OilLife(it.first, it.second) }
@@ -676,7 +682,7 @@ class StatusViewModel @Inject constructor(
      */
     private val augmentedHero: StateFlow<HeroCardData?> = combine(
         heroData,
-        bridgeStateBus.latestByMetric.map { it["fuel_level"] },
+        liveMetrics.map { it["fuel_level"] },
     ) { hero, local ->
         if (hero == null) return@combine null
         if (local == null) return@combine hero
@@ -710,7 +716,7 @@ class StatusViewModel @Inject constructor(
     )
 
     private val driveBundle: StateFlow<DriveBundle> = combine(
-        combine(vehicle, rangeBasis, bridgeStateBus.latestByMetric.map { it["fuel_level"] }) { v, b, live ->
+        combine(vehicle, rangeBasis, liveMetrics.map { it["fuel_level"] }) { v, b, live ->
             Triple(v, b, live)
         },
         lastDrive,

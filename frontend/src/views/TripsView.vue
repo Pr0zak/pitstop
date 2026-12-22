@@ -194,6 +194,10 @@ function tripWeather(t: Trip): string {
 
 watch([vehicleId, fromIso, toIso, sort, srcFilter, towingOnly], () => {
   offset.value = 0;
+  // Selected trips may no longer be in the list, so Merge and Delete would
+  // act on rows the user cannot see. Paging alone keeps the selection.
+  selectedIds.value = new Set();
+  confirmDelete.value = false;
 });
 
 function open(tripId: string) {
@@ -256,6 +260,9 @@ async function doDelete() {
     // ones are already gone server-side; reload reconciles.
     for (const id of ids) {
       await api.deleteTrip(id);
+      const left = new Set(selectedIds.value);
+      left.delete(id);
+      selectedIds.value = left;
     }
     action.value = {
       kind: "done",
@@ -291,6 +298,9 @@ const deleteTargets = computed<Trip[]>(() => {
   if (!data.value?.items) return [];
   return data.value.items.filter((t) => selectedIds.value.has(t.id));
 });
+
+/** Selected trips that are on other pages, so not listed in the dialog. */
+const offPageCount = computed(() => selectedIds.value.size - deleteTargets.value.length);
 
 const actionBarLabel = computed(() => {
   switch (action.value.kind) {
@@ -455,9 +465,12 @@ function hopsLabel(r: Extract<TripRow, { kind: "hops" }>): string {
   return `${r.trips.length} short hops · ${nf(1).format(convDistance(r.distanceKm, "km"))} ${distUnitLabel()}`;
 }
 
+/** Bound in the capture phase: RouterLink's own click handler runs before a
+ *  plain listener, so preventDefault came too late and the trip opened. */
 function onStartedClick(e: MouseEvent, id: string) {
   if (selectMode.value) {
     e.preventDefault();
+    e.stopPropagation();
     toggleSelected(id);
   }
 }
@@ -565,7 +578,7 @@ const purposeRollup = computed<PurposeRow[]>(() => {
 
     <ConfirmDialog
       :open="confirmDelete"
-      :title="`Delete ${deleteTargets.length} trip${deleteTargets.length === 1 ? '' : 's'}?`"
+      :title="`Delete ${selectedIds.size} trip${selectedIds.size === 1 ? '' : 's'}?`"
       message="This cannot be undone."
       confirm-label="Delete"
       @confirm="doDelete"
@@ -578,6 +591,9 @@ const purposeRollup = computed<PurposeRow[]>(() => {
           {{ fmtDistanceKm(t.distance_km ?? null) }}
         </li>
       </ul>
+      <p v-if="offPageCount > 0" class="muted">
+        {{ offPageCount }} of these {{ offPageCount === 1 ? "is" : "are" }} on other pages.
+      </p>
     </ConfirmDialog>
 
     <!-- Thin top progress bar during background revalidation (stale rows
@@ -662,7 +678,8 @@ const purposeRollup = computed<PurposeRow[]>(() => {
                     class="started-link"
                     :title="fmtDateTime(r.trip.started_at)"
                     :aria-pressed="selectMode ? selectedIds.has(r.trip.id) : undefined"
-                    @click.stop="onStartedClick($event, r.trip.id)"
+                    @click.capture="onStartedClick($event, r.trip.id)"
+                    @click.stop
                   >{{ rowWhen(r.trip) }}</RouterLink>
                   <span v-if="r.trip.category" class="row-chip">{{ r.trip.category }}</span>
                   <span v-if="r.trip.is_towing" class="row-chip warn" title="Towing — fuel economy on this trip is not comparable">Tow</span>
@@ -704,7 +721,7 @@ const purposeRollup = computed<PurposeRow[]>(() => {
               </button>
             </li>
             <li v-else :class="{ selected: selectedIds.has(r.trip.id), 'hop-child': r.kind === 'hop' }">
-              <RouterLink :to="`/trips/${r.trip.id}`" class="trip-card" @click="onStartedClick($event, r.trip.id)">
+              <RouterLink :to="`/trips/${r.trip.id}`" class="trip-card" @click.capture="onStartedClick($event, r.trip.id)">
                 <TripThumb :trip-id="r.trip.id" :size="48" class="tc-thumb" />
                 <div class="tc-body">
                 <div class="tc-top">

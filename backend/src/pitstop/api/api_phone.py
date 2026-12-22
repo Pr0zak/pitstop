@@ -52,6 +52,8 @@ class PhoneFillupRequest(BaseModel):
     total_price: float
     odometer_mi: float | None = None
     partial: bool = False
+    is_missed: bool = False
+    fuel_type: int | None = None
     lat: float | None = None
     lon: float | None = None
     station_name: str | None = None
@@ -60,6 +62,32 @@ class PhoneFillupRequest(BaseModel):
 
 class PhoneFillupResponse(BaseModel):
     id: str
+
+
+async def _fallback_odo(
+    conn: asyncpg.Connection, veh: asyncpg.Record, ts: datetime, dist_unit: int
+) -> float:
+    """Odometer, in the vehicle's unit, for a fill-up sent without one.
+
+    Uses the car's own latest reading when it was taken no later than the
+    fill-up, corrected to the dash. Otherwise, or when that is not above the
+    fill-up before, the previous fill-up's odometer (0 for the first one).
+    """
+    when = ts if ts.tzinfo else ts.replace(tzinfo=timezone.utc)
+    prev = await conn.fetchval(
+        "SELECT odo FROM fillups WHERE vehicle_id = $1 AND fillup_date <= $2 "
+        "ORDER BY fillup_date DESC LIMIT 1",
+        veh["id"],
+        when,
+    )
+    prev_odo = float(prev) if prev is not None else 0.0
+    if veh["latest_odo_km"] is None or veh["latest_odo_at"] is None:
+        return prev_odo
+    if veh["latest_odo_at"] > when:
+        return prev_odo
+    km = float(veh["latest_odo_km"]) - float(veh["odometer_offset_km"] or 0)
+    live = round(km if dist_unit == 0 else km / _MI_TO_KM, 1)
+    return max(live, prev_odo)
 
 
 @router.post(
@@ -80,7 +108,9 @@ async def post_fillup_phone(
     """
     async with pool.acquire() as conn:
         veh = await conn.fetchrow(
-            "SELECT id, fuel_unit, dist_unit FROM vehicles WHERE slug = $1",
+            "SELECT id, fuel_unit, dist_unit, latest_odo_km, latest_odo_at, "
+            "       odometer_offset_km "
+            "  FROM vehicles WHERE slug = $1",
             body.vehicle_slug,
         )
         if veh is None:
@@ -89,8 +119,10 @@ async def post_fillup_phone(
             )
 
         vehicle_id = veh["id"]
-        fuel_unit = veh["fuel_unit"] or 1  # Fuelio: 0=l, 1=us_gal, 2=uk_gal
-        dist_unit = veh["dist_unit"] or 1  # Fuelio: 0=km, 1=mi
+        # 0 is a real unit (litres / km), so only NULL takes the default.
+        # Fuelio: 0=l, 1=us_gal, 2=uk_gal; 0=km, 1=mi.
+        fuel_unit = 1 if veh["fuel_unit"] is None else veh["fuel_unit"]
+        dist_unit = 1 if veh["dist_unit"] is None else veh["dist_unit"]
 
         # Convert phone-side gal → stored unit. fuel_unit=1 (US gal)
         # passes through; fuel_unit=0 (litres) multiplies by 3.785;
@@ -107,16 +139,7 @@ async def post_fillup_phone(
             odo = body.odometer_mi * _MI_TO_KM
 
         if odo is None:
-            # Fillups need an odometer reading — derive from the
-            # vehicle's most recent fillup as a fallback so a phone
-            # entry without OBD odo (eg. on an empty test vehicle)
-            # doesn't 400.
-            odo_fallback = await conn.fetchval(
-                "SELECT odo FROM fillups WHERE vehicle_id = $1 "
-                "ORDER BY fillup_date DESC LIMIT 1",
-                vehicle_id,
-            )
-            odo = float(odo_fallback) if odo_fallback is not None else 0.0
+            odo = await _fallback_odo(conn, veh, body.ts, dist_unit)
 
         price_total = Decimal(str(round(body.total_price, 2)))
         price_per_unit: Decimal | None = None
@@ -125,8 +148,6 @@ async def post_fillup_phone(
                 Decimal("0.0001")
             )
 
-        # is_full = !partial. is_missed left at default false; the
-        # phone bridge doesn't expose that yet.
         is_full = not body.partial
 
         fillup_ts = body.ts.astimezone(timezone.utc) if body.ts.tzinfo else body.ts
@@ -158,11 +179,11 @@ async def post_fillup_phone(
                 INSERT INTO fillups (
                     vehicle_id, fillup_date, odo, fuel_volume,
                     is_full, is_missed, price_total, price_per_unit,
-                    lat, lon, city, notes
+                    lat, lon, city, notes, fuel_type
                 ) VALUES (
                     $1, $2, $3, $4,
-                    $5, false, $6, $7,
-                    $8, $9, $10, $11
+                    $5, $12, $6, $7,
+                    $8, $9, $10, $11, $13
                 )
                 RETURNING id
                 """,
@@ -177,6 +198,8 @@ async def post_fillup_phone(
                 body.lon,
                 body.station_name,
                 body.notes,
+                body.is_missed,
+                body.fuel_type,
             )
         except asyncpg.ForeignKeyViolationError as exc:
             raise HTTPException(
@@ -195,6 +218,8 @@ async def post_fillup_phone(
         odo=odo,
         fuel_volume=fuel_volume,
         is_full=is_full,
+        is_missed=body.is_missed,
+        fuel_type=body.fuel_type,
         price_total=price_total,
         price_per_unit=price_per_unit,
         lat=body.lat,

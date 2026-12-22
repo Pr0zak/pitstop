@@ -206,7 +206,11 @@ private fun FinishedBody(
                         "Uploaded ${plural(finished.uploaded, "drive")}"
                     UploadOutcome.NothingQueued -> "Everything is already uploaded"
                     UploadOutcome.NetworkStopped ->
-                        "Couldn't reach the server" +
+                        (if (finished.detail?.startsWith("http 4") == true) {
+                            "The server refused the upload"
+                        } else {
+                            "Couldn't reach the server"
+                        }) +
                             if (finished.uploaded > 0) {
                                 " after ${plural(finished.uploaded, "drive")}"
                             } else {

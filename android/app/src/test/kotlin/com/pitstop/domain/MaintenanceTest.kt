@@ -113,6 +113,8 @@ class MaintenanceTest {
         val km = mi.copy(distUnit = 0)
         assertEquals(100_000.0, Maintenance.currentOdo(km)!!, 0.0)
         assertNull(Maintenance.currentOdo(mi.copy(latestOdoKm = null)))
+        // The engine computer reads 51.5 km ahead of the dash.
+        assertEquals(99_949.0, Maintenance.currentOdo(km.copy(odometerOffsetKm = 51.5))!!, 0.0)
     }
 
     @Test fun `stale service when over a year or 10k miles behind, preset anchors ignored`() {

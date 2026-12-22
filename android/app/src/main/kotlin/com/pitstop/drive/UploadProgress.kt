@@ -91,7 +91,7 @@ sealed interface UploadProgress {
         val reason: String,
         val finishedAtMs: Long,
         val uploaded: Int,
-        /** Drives the server refused (4xx) and we dropped. */
+        /** Drives the server refused and we set aside. */
         val rejected: Int,
         /** Still unacked after the pass. */
         val remaining: Int,

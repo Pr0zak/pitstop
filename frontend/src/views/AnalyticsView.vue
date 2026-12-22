@@ -516,7 +516,12 @@ const breakdownRows = computed(() => {
   if (months.length <= BREAKDOWN_MONTHLY_MAX) {
     return months.map((m) => ({
       key: m.month,
-      label: new Date(m.month).toLocaleDateString([], { month: "short", year: "2-digit" }),
+      // Month starts are UTC; in local time they fall in the month before.
+      label: new Date(m.month).toLocaleDateString([], {
+        month: "short",
+        year: "2-digit",
+        timeZone: "UTC",
+      }),
       total: m.total,
       categories: m.categories,
     }));

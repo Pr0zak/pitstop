@@ -80,7 +80,11 @@ class LiveCarScreen(
     private fun currentMetrics(): Map<String, MetricSample> {
         val now = System.currentTimeMillis()
         return withTripTiles(
-            withRangeTile(stateBus.latestByMetric.value, rangeRepository?.inputs?.value),
+            withRangeTile(
+                stateBus.latestByMetric.value,
+                // Tank size and mpg of another vehicle would give a wrong range.
+                rangeRepository?.inputs?.value?.takeIf { bridgeSlug.isEmpty() || it.slug == bridgeSlug },
+            ),
             driveRecorder?.current()?.live?.snapshot(now),
             now,
         )
@@ -352,11 +356,15 @@ class LiveCarScreen(
     @Volatile
     private var tireSnapshot: Map<String, com.pitstop.data.CachedReading> = emptyMap()
 
+    /** The vehicle being driven, whatever the phone's top bar shows. */
+    @Volatile
+    private var bridgeSlug: String = ""
+
     private suspend fun loadTireSnapshot(): Map<String, com.pitstop.data.CachedReading> {
         val prefs = appPrefs ?: return emptyMap()
         return runCatching {
-            val s = settingsRepository.settings.first()
-            prefs.tireSnapshot(com.pitstop.data.effectiveVehicleSlug(prefs.viewVehicleSlug.first(), s.vehicleSlug))
+            bridgeSlug = settingsRepository.settings.first().vehicleSlug.trim()
+            prefs.tireSnapshot(bridgeSlug)
         }.getOrDefault(tireSnapshot)
     }
 

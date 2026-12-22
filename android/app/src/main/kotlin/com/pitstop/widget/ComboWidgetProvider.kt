@@ -87,8 +87,11 @@ class ComboWidgetProvider : AppWidgetProvider() {
                 }
                 val fresh = HashMap<String, CachedReading>()
                 // WiCAN-MQTT samples are excluded: stamped at receipt, see ownTireSamples.
-                for ((k, v) in entry.stateBus().latestByMetric.value.ownTireSamples()) {
-                    fresh[k] = CachedReading(v.first, v.second)
+                // They belong to the bridge vehicle, so only when that is the one shown.
+                if (com.pitstop.data.isBridgeVehicle(slug, s.vehicleSlug)) {
+                    for ((k, v) in entry.stateBus().latestByMetric.value.ownTireSamples()) {
+                        fresh[k] = CachedReading(v.first, v.second)
+                    }
                 }
                 vehicle.tirePlacardFrontKpa?.let { fresh["_tire_placard_front_kpa"] = CachedReading(it, System.currentTimeMillis()) }
                 vehicle.tirePlacardRearKpa?.let { fresh["_tire_placard_rear_kpa"] = CachedReading(it, System.currentTimeMillis()) }

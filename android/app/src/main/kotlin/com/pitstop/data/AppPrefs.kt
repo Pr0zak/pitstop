@@ -62,8 +62,13 @@ class AppPrefs @Inject constructor(
         fun rangeBasis(slug: String) = stringPreferencesKey("range_basis_$slug")
         // v2 (2026-11-16): v1 snapshots could hold a WiCAN replay stamped
         // after the drive's real last reading; newest-wins kept it forever.
-        fun tireSnapshot(slug: String) = stringPreferencesKey("tire_snapshot_v2_$slug")
-        fun tireSnapshotV1(slug: String) = stringPreferencesKey("tire_snapshot_$slug")
+        // v3 (2026-12-21): v2 could hold the bridge vehicle's live tires under
+        // whichever vehicle the app was showing.
+        fun tireSnapshot(slug: String) = stringPreferencesKey("tire_snapshot_v3_$slug")
+        fun oldTireSnapshots(slug: String) = listOf(
+            stringPreferencesKey("tire_snapshot_v2_$slug"),
+            stringPreferencesKey("tire_snapshot_$slug"),
+        )
         fun fuelSnapshot(slug: String) = stringPreferencesKey("fuel_snapshot_$slug")
     }
 
@@ -126,7 +131,7 @@ class AppPrefs @Inject constructor(
             }
             out = merged
             p[Keys.tireSnapshot(slug)] = json.encodeToString(tireMap, merged)
-            p.remove(Keys.tireSnapshotV1(slug))
+            Keys.oldTireSnapshots(slug).forEach { p.remove(it) }
         }
         return out
     }

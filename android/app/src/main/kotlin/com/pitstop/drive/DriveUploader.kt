@@ -309,23 +309,22 @@ class DriveUploader @Inject constructor(
                     break
                 }
                 Outcome.Failure -> {
-                    // 4xx is the server saying "this payload is broken,
-                    // don't retry." Drop the row + on-disk payload so
-                    // it stops blocking the head of the queue — without
-                    // this, a single bogus drive jams every subsequent
-                    // sync attempt with "head row already attempted".
+                    // This drive's payload can't be read or the server
+                    // refused its contents. Take it out of the queue so it
+                    // stops blocking the drives behind it, but keep the
+                    // file: it may be the only copy of the drive.
                     val fresh = dao.oldestUnackedMeta()
                     val freshErr = if (fresh?.clientDriveUuid == meta.clientDriveUuid) {
                         fresh.lastError ?: "?"
                     } else "?"
                     logs.warn(
-                        "DriveUploader: drive rejected by server, dropping",
+                        "DriveUploader: drive refused, payload set aside",
                         mapOf(
                             "client_drive_uuid" to meta.clientDriveUuid,
                             "last_error" to freshErr,
                         ),
                     )
-                    runCatching { File(payloadPath).delete() }
+                    setAsidePayload(File(payloadPath))
                     dao.deleteByUuid(meta.clientDriveUuid)
                     rejected += 1
                     detail = freshErr
@@ -407,13 +406,22 @@ class DriveUploader @Inject constructor(
         } catch (t: retrofit2.HttpException) {
             val msg = "http ${t.code()}: ${t.message()}"
             dao.bumpAttempt(meta.clientDriveUuid, now, msg)
-            if (t.code() in 400..499) Outcome.Failure else Outcome.Retry
+            if (isDrivePayloadRefusal(t.code())) Outcome.Failure else Outcome.Retry
         } catch (t: java.io.IOException) {
             dao.bumpAttempt(meta.clientDriveUuid, now, "io: ${t.message}")
             Outcome.Retry
         } catch (t: Throwable) {
             dao.bumpAttempt(meta.clientDriveUuid, now, "unexpected: ${t.message}")
             Outcome.Retry
+        }
+    }
+
+    /** Rename a refused payload so nothing uploads it but it stays on disk. */
+    private fun setAsidePayload(file: File) {
+        if (!file.exists()) return
+        val kept = File(file.parentFile, file.name.removeSuffix(".json") + REJECTED_SUFFIX)
+        if (!file.renameTo(kept)) {
+            logs.warn("DriveUploader: could not set payload aside", mapOf("file" to file.name))
         }
     }
 
@@ -424,6 +432,7 @@ class DriveUploader @Inject constructor(
         if (files.isEmpty()) return
         val known = dao.allPayloadFilePaths().toHashSet()
         val ageCutoff = System.currentTimeMillis() - ORPHAN_SWEEP_AGE_MS
+        val rejectedCutoff = System.currentTimeMillis() - REJECTED_KEEP_MS
         var deleted = 0
         for (f in files) {
             if (!f.isFile) continue
@@ -431,6 +440,8 @@ class DriveUploader @Inject constructor(
             if (f.name.endsWith(".tmp")) continue
             if (f.absolutePath in known) continue
             if (f.lastModified() > ageCutoff) continue
+            // Refused drives are kept much longer than plain orphans.
+            if (f.name.endsWith(REJECTED_SUFFIX) && f.lastModified() > rejectedCutoff) continue
             if (f.delete()) deleted++
         }
         if (deleted > 0) {
@@ -446,5 +457,18 @@ class DriveUploader @Inject constructor(
     companion object {
         const val ACK_RETENTION_MS = 24L * 60 * 60 * 1000
         const val ORPHAN_SWEEP_AGE_MS = 7L * 24 * 60 * 60 * 1000
+        const val REJECTED_KEEP_MS = 90L * 24 * 60 * 60 * 1000
+        const val REJECTED_SUFFIX = ".rejected"
     }
 }
+
+/**
+ * True when an HTTP error is about THIS drive's contents, so sending the same
+ * bytes again cannot work: malformed (400, 422) or too large (413).
+ *
+ * Every other 4xx comes from the setup or the moment: a changed token (401,
+ * 403), a wrong server address or vehicle slug (404), a timeout or rate limit
+ * (408, 429). Those drives stay queued. Treating all 4xx as a refusal deleted
+ * the whole queue after one wrong setting.
+ */
+internal fun isDrivePayloadRefusal(code: Int): Boolean = code == 400 || code == 413 || code == 422

@@ -177,10 +177,11 @@ object Maintenance {
 
     /**
      * Current odometer in the vehicle's unit — the web's basis for presets
-     * (latest_odo_km, rounded; miles when dist_unit = 1).
+     * (web dashOdometer(): latest_odo_km less the measured engine-computer
+     * offset, so it matches the dash; rounded; miles when dist_unit = 1).
      */
     fun currentOdo(v: VehicleDto?): Double? {
-        val km = v?.latestOdoKm ?: return null
+        val km = (v?.latestOdoKm ?: return null) - (v.odometerOffsetKm ?: 0.0)
         return Math.round(if (distInMiles(v)) km * 0.621371 else km).toDouble()
     }
 

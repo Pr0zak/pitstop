@@ -100,10 +100,13 @@ class TireWidgetProvider : AppWidgetProvider() {
         val fresh = HashMap<String, CachedReading>()
         // Live in-process samples first (bridge running): newest wins anyway.
         // WiCAN-MQTT samples are excluded: stamped at receipt, see ownTireSamples.
-        for ((k, v) in entry.stateBus().latestByMetric.value.ownTireSamples()) {
-            fresh[k] = CachedReading(v.first, v.second)
-        }
+        // They belong to the bridge vehicle, so only when that is the one shown.
         val settings = entry.settings().current().settings
+        if (com.pitstop.data.isBridgeVehicle(slug, settings.vehicleSlug)) {
+            for ((k, v) in entry.stateBus().latestByMetric.value.ownTireSamples()) {
+                fresh[k] = CachedReading(v.first, v.second)
+            }
+        }
         if (settings.apiBaseUrl.isNotBlank()) {
             // The SELECTED vehicle — /api/vehicles lists the Truck first.
             val vehicle = com.pitstop.domain.TireReadings.pickVehicle(

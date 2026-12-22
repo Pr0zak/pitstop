@@ -103,8 +103,10 @@ def compute_recomputed_mpg(rows: list[dict[str, Any]]) -> dict[UUID, float | Non
             # distance-since-last-full is real but the volume-since-last-
             # full is missing. We can't compute a valid MPG here. Reset
             # the chain so the *next* fill has a clean baseline.
+            # A partial fill is no baseline: the tank level after it is
+            # unknown, so the chain restarts at the next full fill.
             out[row["id"]] = None
-            last_full_odo = odo
+            last_full_odo = odo if is_full else None
             pending_volume = 0.0
             continue
         if not is_full:
