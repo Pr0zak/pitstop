@@ -72,9 +72,9 @@ import kotlinx.coroutines.launch
 
 /** The wizard's three steps, in order. */
 internal enum class WizardStep(val title: String) {
-    Connect("Connect to the server"),
-    Vehicle("Pick this phone's vehicle"),
-    Permissions("Permissions & WiCAN"),
+    Connect("Server"),
+    Vehicle("Vehicle"),
+    Permissions("Permissions and WiCAN"),
 }
 
 /**
@@ -309,7 +309,7 @@ private fun ConnectStep(
     onTest: () -> Unit,
 ) {
     Text(
-        "Pitstop logs drives, fuel and economy to the Pitstop server.",
+        "Sends drives, fuel and economy to the Pitstop server.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -322,7 +322,7 @@ private fun ConnectStep(
     Row(verticalAlignment = Alignment.CenterVertically) {
         HorizontalDivider(Modifier.weight(1f))
         Text(
-            "  or enter it manually  ",
+            "  or enter manually  ",
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -353,7 +353,7 @@ private fun ConnectStep(
     )
     if (connTest == ConnTest.Idle) {
         Text(
-            "Test reads the vehicle list. Nothing is written.",
+            "Reads the vehicle list. Nothing is written.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -388,7 +388,7 @@ private fun VehicleStep(
     onTest: () -> Unit,
 ) {
     Text(
-        "Drives and fill-ups from this phone are filed under this vehicle.",
+        "This phone logs as this vehicle.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -436,7 +436,7 @@ private fun PermissionsStep(
     onPair: () -> Unit,
 ) {
     Text(
-        "Android asks for each permission separately:",
+        "Android asks for each separately:",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -444,7 +444,7 @@ private fun PermissionsStep(
     ReasonRow(Icons.Outlined.Bluetooth, "Nearby devices", "Connects to the WiCAN over Bluetooth.")
     ReasonRow(Icons.Outlined.Notifications, "Notifications", "Shows the ongoing \"recording\" notification Android requires.")
     FilledTonalButton(onClick = onRequestPermissions, modifier = Modifier.fillMaxWidth()) {
-        Text(if (permissionsAsked) "Review permissions again" else "Allow permissions")
+        Text(if (permissionsAsked) "Review permissions" else "Allow permissions")
     }
     // The same WiCAN card Settings shows: Bluetooth (firmware 6) then
     // auto-start, one action. Optional here — Skip/Next never wait on it.
@@ -461,12 +461,7 @@ private fun PermissionsStep(
     )
     com.pitstop.ui.components.WicanSetupCard(ui = w, onAction = onPair)
     Text(
-        "WiCAN setup is optional. Drives can be started from Home.",
-        style = MaterialTheme.typography.bodySmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-    Text(
-        "These settings can be changed later.",
+        "WiCAN is optional. Drives can start from Home.",
         style = MaterialTheme.typography.bodySmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -491,7 +486,7 @@ private fun connTestPill(connTest: ConnTest): Pair<PillTone, String> = when (val
         if (!c.tokensRequired) "Connected · no token needed"
         else "Connected · ${c.vehicles.size} vehicle" + if (c.vehicles.size == 1) "" else "s"
     ConnTest.BadUrl -> PillTone.Offline to "URL not reachable"
-    ConnTest.BadToken -> PillTone.Offline to "QUERY token rejected"
+    ConnTest.BadToken -> PillTone.Offline to "Query token rejected"
     is ConnTest.Unreachable -> PillTone.Offline to "Can't reach the server"
     is ConnTest.ServerError -> PillTone.Degraded to "Server error ${c.code}"
 }

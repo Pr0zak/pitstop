@@ -372,9 +372,9 @@ internal fun ServiceContent(
                     Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.ext.warn, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.size(8.dp))
                     Text(
-                        "Last service logged " +
-                            (st.behind?.let { "${dist(it)} ago" } ?: "a while ago") +
-                            " (${monthYear(st.lastDate)})",
+                        "Last service " +
+                            (st.behind?.let { "${dist(it)} ago " } ?: "") +
+                            "(${monthYear(st.lastDate)})",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.ext.warn,
                     )
@@ -436,7 +436,7 @@ internal fun ServiceContent(
                             Text("No active service reminders", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                         }
                         Text(
-                            "Start one from today's odometer" + (ui.currentOdo?.let { " (${dist(it)})" } ?: "") + ":",
+                            "Start from today's odometer" + (ui.currentOdo?.let { " (${dist(it)})" } ?: "") + ":",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -460,8 +460,8 @@ internal fun ServiceContent(
                                 verticalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 Text(
-                                    "Remind ${p.title} every ${presetInterval(p, ui.distInMiles, system)}" +
-                                        (ui.currentOdo?.let { " — first due at ${dist(it + interval)}" } ?: ""),
+                                    "${p.title} every ${presetInterval(p, ui.distInMiles, system)}" +
+                                        (ui.currentOdo?.let { ", first due ${dist(it + interval)}" } ?: ""),
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
                                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End)) {
@@ -481,7 +481,7 @@ internal fun ServiceContent(
                 EmptyState(
                     icon = Icons.Outlined.Build,
                     title = "No services logged yet",
-                    body = "Services logged on the web or imported from Fuelio appear here.",
+                    body = "Services from the web or Fuelio appear here.",
                 )
             } else {
                 Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
@@ -567,7 +567,7 @@ private fun ReminderCard(
                     verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
                     Text(
-                        "Log it as done today at the current odometer and schedule the next one?",
+                        "Log it done today at the current odometer and schedule the next?",
                         style = MaterialTheme.typography.bodyMedium,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End)) {

@@ -96,8 +96,7 @@ fun DtcGuidanceCard(entry: DtcGuideEntry, modifier: Modifier = Modifier, heading
             }
             if (!entry.known) {
                 Text(
-                    "Not in pitstop's table — this is a ${DtcGuide.familyLabel(entry.code)} code, so this is " +
-                        "general guidance for that family.",
+                    "Not in Pitstop's table. General guidance for ${DtcGuide.familyLabel(entry.code)} codes.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

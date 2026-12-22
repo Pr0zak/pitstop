@@ -6,15 +6,15 @@
     <string name="bridge_notification_title">Pitstop bridge</string>
     <string name="bridge_action_stop">Stop</string>
     <string name="bridge_state_idle">Idle</string>
-    <string name="bridge_state_scanning">Scanning for WiCAN…</string>
+    <string name="bridge_state_scanning">Searching for WiCAN…</string>
     <string name="bridge_state_connecting">Connecting to %1$s…</string>
-    <string name="bridge_state_connected">Connected — publishing %1$d metrics</string>
-    <string name="bridge_state_disconnected">WiCAN disconnected — retrying</string>
+    <string name="bridge_state_connected">Connected · %1$d metrics</string>
+    <string name="bridge_state_disconnected">WiCAN disconnected, retrying</string>
     <string name="bridge_state_error">Error: %1$s</string>
-    <string name="bridge_state_nothing_enabled">OBD and GPS both off</string>
-    <string name="bridge_state_gps_only">GPS only — OBD off</string>
-    <string name="bridge_state_ble_only">OBD only — GPS off</string>
-    <string name="bridge_state_ble_and_gps">OBD + GPS active</string>
+    <string name="bridge_state_nothing_enabled">OBD and GPS off</string>
+    <string name="bridge_state_gps_only">GPS only</string>
+    <string name="bridge_state_ble_only">OBD only</string>
+    <string name="bridge_state_ble_and_gps">OBD + GPS</string>
 
     <!-- Config -->
     <string name="config_title">Pitstop configuration</string>
@@ -38,12 +38,12 @@
     <string name="shortcut_add_fillup_disabled">Open Pitstop to add a fill-up</string>
 
     <!-- Fuel-level home-screen widget -->
-    <string name="fuel_widget_description">Fuel-level gauge for the configured pitstop vehicle.</string>
+    <string name="fuel_widget_description">Fuel level gauge.</string>
     <string name="fuel_widget_gauge_desc">Fuel level gauge</string>
-    <string name="tire_widget_description">Last tire pressures (psi), low tire highlighted.</string>
+    <string name="tire_widget_description">Tire pressures (psi), low tire highlighted.</string>
     <string name="tire_widget_desc">Tire pressures</string>
     <string name="combo_widget_label">Fuel &amp; tires</string>
-    <string name="combo_widget_description">Fuel level and the four tire pressures.</string>
+    <string name="combo_widget_description">Fuel level and tire pressures.</string>
     <string name="combo_widget_desc">Fuel level and tire pressures</string>
     <string name="widget_live">● Live</string>
 </resources>

@@ -122,7 +122,7 @@ sealed interface PlacesKeyStatus {
     data class Failed(val message: String) : PlacesKeyStatus
 }
 
-internal const val PLACES_UNSUPPORTED = "This server doesn't support live prices."
+internal const val PLACES_UNSUPPORTED = "Server doesn't support live prices"
 
 data class PlacesKeyUi(
     val status: PlacesKeyStatus = PlacesKeyStatus.Loading,
@@ -1033,7 +1033,7 @@ class ConfigViewModel @Inject constructor(
 
     private fun placesFailure(e: Throwable, write: Boolean): String = when {
         e is HttpException && (e.code() == 401 || e.code() == 403) ->
-            if (write) "The server rejected the Ingest token" else "The server rejected the Query token"
+            if (write) "Ingest token rejected" else "Query token rejected"
         e is HttpException -> "Server error ${e.code()}"
         e is IOException -> "Can't reach the server"
         else -> e.message ?: e::class.java.simpleName
