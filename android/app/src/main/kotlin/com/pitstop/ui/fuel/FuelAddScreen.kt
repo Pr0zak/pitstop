@@ -132,7 +132,7 @@ fun FuelAddScreen(
             onSaved()
         } else {
             snackbarHost.showSnackbar(
-                if (form.submittedOffline) "Server unreachable. Fill-up saved on the phone." else "Fill-up saved",
+                if (form.submittedOffline) "Saved on the phone. Server unreachable." else "Fill-up saved",
             )
         }
     }
@@ -628,7 +628,7 @@ internal fun FuelTypeDropdown(
     var open by remember { mutableStateOf(false) }
     val label = when (selected) {
         null -> "Not set"
-        else -> FUEL_TYPES.firstOrNull { it.code == selected }?.label ?: "Other ($selected)"
+        else -> fuelTypeLabel(selected)
     }
     Box(modifier = modifier) {
         PickerField(

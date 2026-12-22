@@ -197,8 +197,8 @@ class NearbyPricesViewModel @Inject constructor(
     }
 
     private fun failureMessage(e: Throwable): String = when {
-        e is HttpException && e.code() == 404 -> "This server doesn't support live prices."
-        e is HttpException && (e.code() == 401 || e.code() == 403) -> "The server rejected the Query token"
+        e is HttpException && e.code() == 404 -> "Server has no live prices."
+        e is HttpException && (e.code() == 401 || e.code() == 403) -> "Query token rejected"
         e is HttpException -> "Server error ${e.code()}"
         e is IOException -> "Couldn't reach the server"
         else -> "Couldn't load prices"

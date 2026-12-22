@@ -40,12 +40,12 @@ class FuelPricesTest {
             FuelPrices.statusMessage(NearbyStatus.fromWire(s), detail, count, "3.1 mi", perm)
         assertNull(msg("ok", count = 3))
         assertEquals("No stations within 3.1 mi", msg("ok"))
-        assertEquals("Add a Google Places API key in Settings to see live prices", msg("no_key"))
-        assertEquals("Monthly lookup limit reached — resets on the 1st", msg("quota_reached"))
+        assertEquals("Google Places API key not set", msg("no_key"))
+        assertEquals("Monthly lookup limit reached. Resets on the 1st.", msg("quota_reached"))
         assertEquals("API key not valid", msg("upstream_error", detail = "API key not valid"))
         assertEquals("Google couldn't answer the price lookup", msg("upstream_error", detail = ""))
-        assert(msg("no_location", perm = false)!!.contains("permission is off"))
-        assertEquals("Unknown status from the server", msg("brand_new_status"))
+        assert(msg("no_location", perm = false)!!.contains("permission off"))
+        assertEquals("Unknown status", msg("brand_new_status"))
     }
 
     @Test fun `origin line only for vehicle and home`() {
@@ -115,9 +115,9 @@ class FuelPricesTest {
         assertEquals("$4.20 at a station · 640m", sum(NearbyStatus.Ok, listOf(st(null, 4.2, 640))))
         assertEquals("No Regular prices reported nearby", sum(NearbyStatus.Ok, listOf(st("Shell", null, 100))))
         assertEquals("No stations nearby", sum(NearbyStatus.Ok))
-        assertEquals("Add a Places API key to see prices", sum(NearbyStatus.NoKey))
+        assertEquals("Places API key not set", sum(NearbyStatus.NoKey))
         assertEquals("Monthly lookup limit reached", sum(NearbyStatus.QuotaReached))
-        assertEquals("Looking up prices…", sum(null, loading = true, hasResult = false))
+        assertEquals("Loading prices…", sum(null, loading = true, hasResult = false))
         assertEquals("Couldn't reach the server", sum(null, error = "Couldn't reach the server", hasResult = false))
     }
 }

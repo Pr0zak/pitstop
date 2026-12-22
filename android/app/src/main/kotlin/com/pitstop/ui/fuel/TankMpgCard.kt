@@ -81,7 +81,7 @@ fun TankMpgCard(
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                "Last ${series.tanks.size} full tanks  ·  Tap a point for details",
+                "Last ${series.tanks.size} full tanks",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

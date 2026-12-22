@@ -60,6 +60,7 @@ import com.pitstop.ui.components.DetailTopAppBar
 import com.pitstop.ui.components.is24HourClock
 import com.pitstop.ui.components.LoadErrorState
 import com.pitstop.ui.components.OverflowAction
+import com.pitstop.ui.fuel.fuelTypeLabel
 import com.pitstop.ui.theme.LocalUnitSystem
 import com.pitstop.ui.theme.ext
 import com.pitstop.util.DateLabel
@@ -236,9 +237,9 @@ internal fun FillupDetailContent(
                 val rows = buildList<Pair<String, String>> {
                     add("Odometer" to UnitFormat.odometerMi(fillup.odo, system))
                     add("Tank" to if (fillup.isFull) "Full" else "Partial")
-                    if (fillup.isMissed) add("Note" to "Marked as missed previous fill-up")
+                    if (fillup.isMissed) add("Note" to "Previous fill-up missed")
                     fillup.fuelType?.let {
-                        add("Fuel type" to (FUEL_TYPE_LABELS[it] ?: "Type $it"))
+                        add("Fuel type" to fuelTypeLabel(it))
                     }
                     if (fillup.weatherTempC != null) {
                         val t = UnitFormat.Quantity.TempC.format(fillup.weatherTempC, system, 0)
@@ -530,13 +531,3 @@ private fun MpgTrendChart(
         }
     }
 }
-
-// Fuelio's fuel-type code map — small subset matching what
-// FuelAddScreen knows about. Unknown codes fall through to "Type N".
-private val FUEL_TYPE_LABELS = mapOf(
-    1 to "Regular (87)",
-    2 to "Plus (89)",
-    3 to "Premium (91+)",
-    4 to "Diesel",
-    5 to "E85",
-)

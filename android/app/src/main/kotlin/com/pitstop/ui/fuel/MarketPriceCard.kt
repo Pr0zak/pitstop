@@ -44,7 +44,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 
 /**
- * "Price paid vs the market": every fillup's price per gallon (dots)
+ * "Price paid vs market": every fillup's price per gallon (dots)
  * against the EIA US weekly retail average (line) over the last 52 weeks.
  * The headline is the mean gap per gallon; the dollar figure is that gap
  * times the gallons bought in the window. Metric users read it per litre
@@ -96,7 +96,7 @@ fun MarketPriceCard(
     ) {
         Column(Modifier.padding(14.dp)) {
             Text(
-                if (compact) "Price paid" else "Price paid vs the market",
+                if (compact) "Price paid" else "Price paid vs market",
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.semantics { heading() },
             )
@@ -142,7 +142,7 @@ fun MarketPriceCard(
             if (!compact) {
             Text(
                 text = if (f == null) {
-                    "Tap a point for details"
+                    "Tap a point"
                 } else {
                     val d = pv(f.diff)
                     "${f.date.format(DAY)} · ${UnitFormat.pricePerVolume(f.pricePerGal, system)} · " +

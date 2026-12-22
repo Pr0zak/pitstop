@@ -567,9 +567,9 @@ internal fun SyncConfirmDialog(
         text = {
             Text(
                 if (isOffline) {
-                    "No network connection. $drives queued until it returns."
+                    "No network. $drives queued."
                 } else {
-                    "On cellular. $drives queued" +
+                    "$drives queued" +
                         (prompt.payloadBytes?.let { ", ${payloadSizeLabel(it)}" } ?: "") +
                         ". Sync over cellular?"
                 },
@@ -627,7 +627,7 @@ internal fun ListHeaderLine(
                 // "Checked" not "Updated" when the server never answered
                 // and the disk cache filled in — the timestamp then
                 // describes the attempt, not the data.
-                append(if (info.fromCache) "Offline · saved data, checked " else "Updated ")
+                append(if (info.fromCache) "Offline · checked " else "Updated ")
                 append(
                     DateLabel.time(
                         java.time.Instant.ofEpochMilli(info.atMs).atZone(ZoneId.systemDefault()),
@@ -739,7 +739,6 @@ private fun TripsTab(
                 what = "trips",
                 emptyIcon = Icons.Outlined.DirectionsCar,
                 emptyTitle = "No trips yet",
-                emptyBody = "Drives appear here after the bridge uploads them.",
                 onRetry = onRefresh,
             )
             for ((key, items) in groups) {
@@ -830,7 +829,7 @@ internal fun LazyListScope.listStates(
     what: String,
     emptyIcon: ImageVector,
     emptyTitle: String,
-    emptyBody: String,
+    emptyBody: String? = null,
     onRetry: () -> Unit,
 ) {
     when {

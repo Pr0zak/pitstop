@@ -778,7 +778,7 @@ private fun ParkedBar(onStartBridge: () -> Unit, age: String?) {
             Column(Modifier.weight(1f)) {
                 Text("Parked · bridge off", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    age ?: "Showing the last values the car sent",
+                    age ?: "Last values shown",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -811,7 +811,7 @@ private fun StaleBanner(obdAgeS: Long?) {
         modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
     ) {
         Text(
-            if (age != null) "No OBD data for $age — showing the last reading" else "No OBD data yet",
+            if (age != null) "No OBD data for $age" else "No OBD data yet",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onErrorContainer,
             modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
@@ -852,16 +852,10 @@ private fun LiveEmptyState(
         icon = Icons.Outlined.Speed,
         title = when {
             pairingMessage != null -> "WiCAN pairing"
-            idle -> "Bridge isn't running"
+            idle -> "Bridge not running"
             else -> "Waiting for the WiCAN"
         },
-        body = if (pairingMessage != null) {
-            pairingMessage
-        } else if (idle) {
-            "Engine data arrives while the bridge runs."
-        } else {
-            "No engine data yet."
-        },
+        body = pairingMessage,
         actionLabel = if (idle) "Start bridge" else "Bridge status",
         onAction = if (idle) onStartBridge else onOpenBridgeStatus,
         primaryAction = idle,

@@ -182,7 +182,7 @@ private fun FuelHubRoute(
             historyVm.refresh(forceNetwork = true)
             snackbar.showSnackbar(
                 if (form.submittedOffline) {
-                    "Server unreachable. Fill-up saved on the phone."
+                    "Saved on the phone. Server unreachable."
                 } else {
                     "Fill-up saved"
                 },
@@ -218,7 +218,7 @@ private fun FuelHubRoute(
                     try {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
                     } catch (_: ActivityNotFoundException) {
-                        scope.launch { snackbar.showSnackbar("No app can open Google Maps links") }
+                        scope.launch { snackbar.showSnackbar("No app to open Google Maps") }
                     }
                 },
                 onOpenSettings = { appBarHost?.onOpenSettingsAt?.invoke(SettingsTarget.PlacesKey) },
@@ -389,9 +389,9 @@ internal fun FuelHubContent(
                     item(key = "pending-uploads") {
                         Text(
                             if (pendingUploads == 1) {
-                                "1 fill-up saved on the phone, waiting for the server"
+                                "1 fill-up not uploaded"
                             } else {
-                                "$pendingUploads fill-ups saved on the phone, waiting for the server"
+                                "$pendingUploads fill-ups not uploaded"
                             },
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.tertiary,
@@ -451,7 +451,6 @@ internal fun FuelHubContent(
                     what = "fill-ups",
                     emptyIcon = Icons.Outlined.LocalGasStation,
                     emptyTitle = "No fill-ups yet",
-                    emptyBody = "Log a fill-up with two numbers.",
                     onRetry = onRefresh,
                 )
                 if (months != null) {
@@ -648,7 +647,7 @@ internal fun LogFillupSheetContent(
                 )
                 Spacer(Modifier.size(8.dp))
                 Text(
-                    if (form.volume.isNotBlank()) "= ${form.volume} $volUnit" else "Calculated from the two above",
+                    if (form.volume.isNotBlank()) "= ${form.volume} $volUnit" else "Calculated",
                     style = MaterialTheme.typography.bodyLarge,
                     color = if (form.volume.isNotBlank()) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),

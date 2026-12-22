@@ -120,7 +120,7 @@ class TireHistoryTest {
         val fr = s.getValue(VehicleSignals.Corner.FR)
         assertEquals("31", fr.coldPsi)
         assertFalse(fr.trendKnown)
-        assertEquals("needs 4 cold readings (have 2)", fr.trend)
+        assertEquals("4 cold readings needed, 2 so far", fr.trend)
         assertEquals("−4 psi vs highest", fr.spread)
         assertEquals("−4 psi", fr.vsPlacard)
         assertTrue(fr.low)

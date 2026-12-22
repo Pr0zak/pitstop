@@ -87,7 +87,7 @@ fun BatteryHealthCard(days: List<BatteryDay>, modifier: Modifier = Modifier) {
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "latest parked reading · ${days.size} day${if (days.size == 1) "" else "s"} with data",
+                    "latest parked reading · ${days.size} day${if (days.size == 1) "" else "s"}",
                     style = MaterialTheme.typography.bodySmall,
                     color = faint,
                     modifier = Modifier.padding(bottom = 3.dp),

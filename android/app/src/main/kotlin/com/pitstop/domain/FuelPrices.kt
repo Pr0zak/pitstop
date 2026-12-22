@@ -83,16 +83,16 @@ object FuelPrices {
         hasLocationPermission: Boolean,
     ): String? = when (status) {
         NearbyStatus.Ok -> if (stationCount == 0) "No stations within $radiusLabel" else null
-        NearbyStatus.NoKey -> "Add a Google Places API key in Settings to see live prices"
+        NearbyStatus.NoKey -> "Google Places API key not set"
         NearbyStatus.NoLocation ->
             if (hasLocationPermission) {
-                "No location: no phone fix, no car GPS and no home set."
+                "No location: no phone fix, car GPS or home."
             } else {
-                "No location: location permission is off and no home is set."
+                "No location: permission off, no home set."
             }
-        NearbyStatus.QuotaReached -> "Monthly lookup limit reached — resets on the 1st"
+        NearbyStatus.QuotaReached -> "Monthly lookup limit reached. Resets on the 1st."
         NearbyStatus.UpstreamError -> detail?.takeIf { it.isNotBlank() } ?: "Google couldn't answer the price lookup"
-        null -> "Unknown status from the server"
+        null -> "Unknown status"
     }
 
     /**
@@ -163,9 +163,9 @@ object FuelPrices {
     ): String {
         if (!hasResult) {
             return when {
-                loading -> "Looking up prices…"
+                loading -> "Loading prices…"
                 error != null -> error
-                else -> "Not loaded yet"
+                else -> "Not loaded"
             }
         }
         return when (status) {
@@ -180,7 +180,7 @@ object FuelPrices {
                     else -> "No stations nearby"
                 }
             }
-            NearbyStatus.NoKey -> "Add a Places API key to see prices"
+            NearbyStatus.NoKey -> "Places API key not set"
             NearbyStatus.NoLocation -> "No location to search from"
             NearbyStatus.QuotaReached -> "Monthly lookup limit reached"
             NearbyStatus.UpstreamError -> "Google couldn't answer"

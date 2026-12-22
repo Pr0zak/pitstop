@@ -128,7 +128,7 @@ object TireHistory {
         val coldPsi: String,
         /** "cold · Oct 23" / "no cold reading yet". */
         val coldCaption: String,
-        /** "−0.1 psi/day", or "needs 4 cold readings (have 2)". */
+        /** "−0.1 psi/day", or "4 cold readings needed, 2 so far". */
         val trend: String,
         val trendKnown: Boolean,
         /** "highest" / "−3 psi vs highest" / null with < 2 corners. */
@@ -191,9 +191,9 @@ object TireHistory {
                 trend = if (trendKnown) {
                     psiPerDay(slope)
                 } else if (h?.airedUpAt != null) {
-                    "needs $minSamples cold readings since air was added (have $samples)"
+                    "$minSamples cold readings needed since air was added, $samples so far"
                 } else {
-                    "needs $minSamples cold readings (have $samples)"
+                    "$minSamples cold readings needed, $samples so far"
                 },
                 trendKnown = trendKnown,
                 spread = spread,

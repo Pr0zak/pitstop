@@ -52,7 +52,7 @@ class DtcDetailViewModel @Inject constructor(
                 _ui.update {
                     it.copy(
                         loading = false,
-                        error = "Need a vehicle context to load timeline",
+                        error = "Vehicle not set",
                     )
                 }
                 return@launch
@@ -74,7 +74,7 @@ class DtcDetailViewModel @Inject constructor(
                 _ui.update {
                     it.copy(
                         loading = false,
-                        error = err?.message ?: "Couldn't load trouble code history",
+                        error = "Couldn't load trouble code history",
                     )
                 }
                 return@launch

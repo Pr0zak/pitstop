@@ -44,7 +44,7 @@ class RouteShapeTest {
         assertEquals(BatteryHealth.Status.Good, BatteryHealth.status(12.4))
         assertEquals(BatteryHealth.Status.Fair, BatteryHealth.status(12.0))
         assertEquals(BatteryHealth.Status.Low, BatteryHealth.status(11.99))
-        assertTrue(BatteryHealth.guidance(listOf(12.1, 12.2, 12.5)).startsWith("Mostly in the fair band."))
+        assertTrue(BatteryHealth.guidance(listOf(12.1, 12.2, 12.5)).startsWith("Mostly fair."))
     }
 
     @Test fun `week lookup uses the week on or before, first week within 3 days`() {

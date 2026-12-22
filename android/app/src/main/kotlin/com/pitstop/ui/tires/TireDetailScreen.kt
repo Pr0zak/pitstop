@@ -190,11 +190,6 @@ internal fun TireDetailContent(
                     }
                     !data.hasData -> SectionCard(title = null) {
                         Text("No tire readings in the last ${ui.days} days.", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "Pressures come from the WiCAN when the car is home and from the phone while driving.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
                     }
                     else -> {
                         ui.error?.let {
@@ -214,7 +209,7 @@ internal fun TireDetailContent(
                             if (pressure == null) {
                                 Text(
                                     if (mode == TireHistory.PressureMode.Cold) {
-                                        "No cold readings yet. A tire is read cold after the car has been parked a few hours."
+                                        "No cold readings yet."
                                     } else {
                                         "No pressure readings in this range."
                                     },
@@ -227,9 +222,9 @@ internal fun TireDetailContent(
                             val coldHours = (data.coldParkHours ?: 3.0).toInt()
                             Text(
                                 if (mode == TireHistory.PressureMode.Cold) {
-                                    "Cold = the first reading after the car sat parked $coldHours hours or more. That is the number to compare with the door placard."
+                                    "Cold: first reading after $coldHours or more hours parked."
                                 } else {
-                                    "The day's average of every reading. Tires run a few psi higher once warm from driving."
+                                    "Daily average of all readings."
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -259,7 +254,7 @@ internal fun TireDetailContent(
                                 )
                             }
                             Text(
-                                "Each tire's hottest reading of the day, with the day's average outside temperature.",
+                                "Daily peak per tire, with average outside temperature.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -278,9 +273,7 @@ internal fun TireDetailContent(
                     val leak = TireHistory.psiPerDay(data.slowLeakPsiPerWeek)
                     val n = (data.slowLeakMinSamples ?: 4.0).toInt()
                     Text(
-                        "Cold pressure changes about 1 psi per 10 °F of outside temperature. " +
-                            "\"Possible slow leak\" means falling $leak or faster over $n or more cold " +
-                            "readings. Days are UTC days.",
+                        "\"Possible slow leak\": falling $leak or faster over $n or more cold readings.",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

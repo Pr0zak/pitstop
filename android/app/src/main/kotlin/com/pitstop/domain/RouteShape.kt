@@ -95,10 +95,10 @@ object BatteryHealth {
         val by = days.groupingBy { status(it) }.eachCount()
         val most = by.maxByOrNull { it.value }!!.key
         val lead = when (most) {
-            Status.Good -> "Mostly in the good band."
-            Status.Fair -> "Mostly in the fair band."
-            Status.Low -> "Mostly in the low band."
+            Status.Good -> "Mostly good."
+            Status.Fair -> "Mostly fair."
+            Status.Low -> "Mostly low."
         }
-        return "$lead Resting battery: 12.4 V or more is healthy, under 12.0 V is low."
+        return "$lead 12.4 V or more is healthy, under 12.0 V low."
     }
 }

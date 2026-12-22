@@ -54,7 +54,7 @@ internal fun wmoLabel(code: Int?): String? = when (code) {
     82 -> "violent showers"
     85, 86 -> "snow showers"
     95 -> "thunderstorm"
-    96, 99 -> "thunder + hail"
+    96, 99 -> "thunderstorm with hail"
     else -> null
 }
 
