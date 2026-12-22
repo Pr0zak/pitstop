@@ -204,8 +204,11 @@ class VehicleOut(VehicleBase):
     # from before the last fill-up, nor pinned at the ceiling under a
     # higher estimate); else the estimate, labelled 'cluster' when a gauge
     # snap set it and nothing changed it since. NULL when neither exists.
-    # Percent = fuel_display_l / tank_capacity_l.
+    # fuel_display_pct is against fuel_full_l, the litres at which the car's
+    # own gauge reads full (its learned ceiling, else the tank size).
     fuel_display_l: float | None = None
+    fuel_display_pct: float | None = None
+    fuel_full_l: float | None = None
     fuel_display_source: Literal["cluster", "estimate"] | None = None
     fuel_display_at: datetime | None = None
     # Door-placard (manufacturer recommended, COLD) tire pressure per axle,

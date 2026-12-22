@@ -1034,7 +1034,11 @@ const rangeEstimate = computed<{
   }
   // tank1_capacity is in the vehicle's fuel unit; → US gal for mpg math.
   const tankGal = convVolume(convVolume(tankL, volSrc.value, "metric"), "L", "imperial");
-  const remainingGal = tankGal * (fuelLevel / 100);
+  // Percent is against the gauge's full mark, not the tank, so range comes
+  // from the litres when the server has them.
+  const remainingGal = display
+    ? convVolume(display.liters, "L", "imperial")
+    : tankGal * (fuelLevel / 100);
   const miles = remainingGal * mpg;
   return { miles, fuelLevel, rollingMpg: mpg, fuelLabel };
 });

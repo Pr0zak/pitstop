@@ -100,6 +100,14 @@ object RangeMath {
     }
 
     /**
+     * The litres shown as 100 %: where the car's own gauge reads full
+     * (69.5 L in the Pilot's 73.8 L tank), else the tank size. For percent
+     * only; gallons and range use the real quantity.
+     */
+    fun fullMarkL(v: VehicleDto): Double? =
+        v.fuelFullL?.takeIf { it > 0 } ?: v.tankCapacityL?.takeIf { it > 0 }
+
+    /**
      * Fuel state from a vehicle row: the hybrid estimator when it has been
      * seeded, else the smoothed sensor reading from `latest.fuel_level`.
      */
@@ -117,7 +125,7 @@ object RangeMath {
         }
         if (displayL != null && displaySource != null) {
             return FuelSnapshot(
-                pct = tankL?.let { (displayL / it * 100.0).coerceIn(0.0, 100.0) },
+                pct = fullMarkL(v)?.let { (displayL / it * 100.0).coerceIn(0.0, 100.0) },
                 usGallons = (displayL * L_TO_US_GAL).coerceAtLeast(0.0),
                 tankUsGallons = tankGal,
                 readingAtMs = v.fuelDisplayAt?.let(::isoToMs),
@@ -129,7 +137,7 @@ object RangeMath {
         // 3) Nothing server-picked: the raw-sensor path.
         if (estimateL != null && tankL != null) {
             return FuelSnapshot(
-                pct = (estimateL / tankL * 100.0).coerceIn(0.0, 100.0),
+                pct = (estimateL / (fullMarkL(v) ?: tankL) * 100.0).coerceIn(0.0, 100.0),
                 usGallons = (estimateL * L_TO_US_GAL).coerceAtLeast(0.0),
                 tankUsGallons = tankGal,
                 readingAtMs = v.fuelLevelEstimateUpdatedAt?.let(::isoToMs),

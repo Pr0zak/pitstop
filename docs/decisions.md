@@ -736,6 +736,8 @@ which is later than the reading, so ten minutes on the display said "estimate".
 3. **Pre-fill readings.** A cluster reading taken before the last fill-up is ignored by the
    display (for ten minutes after logging a fill it used to show the near-empty reading).
 
+**Amendment (2026-12-22): 100 % is where the car's gauge reads full.** The cluster tops out at 69.5 L in a 73.8 L tank, so dividing by the tank size showed 94 % beside a full dash. The API now sends `fuel_full_l` (the learned `fuel_cluster_max_l`, else the tank size) and `fuel_display_pct`, and every client divides by `fuel_full_l`. Litres, range and fill-up arithmetic still use the real tank size. The Android Auto Fuel tile uses the cluster's litres when they are current; the raw sensor it used before stops at 91 %.
+
 ## ADR-026 — Live nearby fuel prices come from Google Places, behind a server-side key and a hard monthly cap
 
 **Context.** pitstop only knew what the user had paid, at stations they had already used

@@ -209,7 +209,7 @@ const fuelLitresLive = computed(() => num("fuel_level_l"));
 // phone show. Clients never re-derive the server's pick.
 const fuelView = computed<{ liters: number; pct: number | null; caption: string } | null>(() => {
   const v = vehicles.selectedVehicle;
-  const tank = v?.tank_capacity_l ?? null;
+  const tank = v?.fuel_full_l ?? v?.tank_capacity_l ?? null;
   if (liveNow.value && fuelLitresLive.value != null) {
     const l = fuelLitresLive.value;
     return { liters: l, pct: tank && tank > 0 ? Math.min(100, (l / tank) * 100) : null, caption: "from cluster, live" };

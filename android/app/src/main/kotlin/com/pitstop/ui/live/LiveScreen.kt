@@ -112,7 +112,7 @@ fun LiveScreen(
     val odometerOffsetKm by viewModel.odometerOffsetKm.collectAsStateWithLifecycle()
     val placards by viewModel.placards.collectAsStateWithLifecycle()
     val fuelDisplay by viewModel.fuelDisplay.collectAsStateWithLifecycle()
-    val tankCapacityL by viewModel.tankCapacityL.collectAsStateWithLifecycle()
+    val fuelFullL by viewModel.fuelFullL.collectAsStateWithLifecycle()
 
     val view = LocalView.current
     DisposableEffect(view) {
@@ -139,7 +139,7 @@ fun LiveScreen(
         placardRearKpa = placards.second,
         battery = battery,
         fuelDisplay = fuelDisplay,
-        tankCapacityL = tankCapacityL,
+        fuelFullL = fuelFullL,
     )
 }
 
@@ -169,14 +169,14 @@ internal fun LiveContent(
     battery: List<BatteryDay>? = null,
     /** The server's fuel pick (cluster or estimate); null = none. */
     fuelDisplay: com.pitstop.domain.FuelSnapshot? = null,
-    tankCapacityL: Double? = null,
+    fuelFullL: Double? = null,
     nowMs: Long = System.currentTimeMillis(),
 ) {
     // Stale guard: once OBD has been quiet >10 s the numbers are the last
     // reading, not the current one — say so and dim them.
     val stale = metrics.isNotEmpty() && (obdAgeS == null || obdAgeS > 10)
     if (driveMode) {
-        DriveModeContent(withFuelDisplay(metrics, live = true, fuelDisplay, tankCapacityL).first, unitSystem, obdAgeS, stale)
+        DriveModeContent(withFuelDisplay(metrics, live = true, fuelDisplay, fuelFullL).first, unitSystem, obdAgeS, stale)
         return
     }
     // contentWindowInsets is zeroed because MainActivity's outer Scaffold
@@ -346,7 +346,7 @@ internal fun LiveContent(
             // server's fuel_display_l (web parity, LiveView.vue fuelView).
             // The raw PCM sender sloshes and reads below the dash, so it is
             // its own "Fuel sensor" tile.
-            val (fuelShown, fuelCaption) = withFuelDisplay(shown, live = !parked, fuelDisplay, tankCapacityL)
+            val (fuelShown, fuelCaption) = withFuelDisplay(shown, live = !parked, fuelDisplay, fuelFullL)
             LiveSection(
                 title = "Fuel system",
                 tiles = listOf(
@@ -1000,12 +1000,12 @@ private fun withFuelDisplay(
     metrics: Map<String, MetricSample>,
     live: Boolean,
     display: com.pitstop.domain.FuelSnapshot?,
-    tankL: Double?,
+    fullL: Double?,
 ): Pair<Map<String, MetricSample>, String?> {
     // A WiCAN MQTT value may be a replayed frozen frame (ADR-025): not live.
     val cluster = if (live) metrics[VehicleSignals.FUEL_LEVEL_L]?.takeIf { !it.fromWicanMqtt } else null
     if (cluster != null) {
-        val pct = tankL?.takeIf { it > 0 }?.let { (cluster.value / it * 100.0).coerceIn(0.0, 100.0) }
+        val pct = fullL?.takeIf { it > 0 }?.let { (cluster.value / it * 100.0).coerceIn(0.0, 100.0) }
         val extra = buildMap {
             put(FUEL_L_KEY, cluster.copy(name = FUEL_L_KEY))
             pct?.let { put(FUEL_PCT_KEY, cluster.copy(name = FUEL_PCT_KEY, value = it)) }

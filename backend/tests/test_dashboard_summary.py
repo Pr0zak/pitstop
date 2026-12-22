@@ -58,6 +58,19 @@ def test_units_and_fuel() -> None:
     assert s["last_fillup"]["days_ago"] == 3
 
 
+def test_fuel_percent_is_against_the_gauges_full_mark() -> None:
+    v = _vehicle(fuel_display_l=69.5, tank_capacity_l=73.8, fuel_cluster_max_l=69.5)
+    assert _build(vehicle=v)["fuel"]["pct"] == 100
+    assert _build(vehicle=v)["fuel"]["litres"] == 69.5
+    # A fresh fill-up above the gauge's ceiling is full, not 106 %.
+    v = _vehicle(fuel_display_l=73.8, tank_capacity_l=73.8, fuel_cluster_max_l=69.5)
+    assert _build(vehicle=v)["fuel"]["pct"] == 100
+    # No ceiling, or an implausible one: the tank size.
+    for ceiling in (None, 20.0):
+        v = _vehicle(fuel_display_l=36.9, tank_capacity_l=73.8, fuel_cluster_max_l=ceiling)
+        assert _build(vehicle=v)["fuel"]["pct"] == 50
+
+
 def test_tires_low_and_absent_is_none() -> None:
     s = _build()
     t = s["tires"]

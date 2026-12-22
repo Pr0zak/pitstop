@@ -545,6 +545,33 @@ def cluster_pinned(cluster_l: float | None, cluster_max_l: float | None) -> bool
     return cluster_l >= cluster_max_l - CLUSTER_PIN_MARGIN_L
 
 
+def full_mark_l(
+    tank_capacity_l: float | None, cluster_max_l: float | None
+) -> float | None:
+    """The litres shown as 100 %: where the car's own gauge reads full.
+
+    The gauge stops at ``cluster_max_l`` (69.5 L in the Pilot's 73.8 L
+    tank), so dividing by the tank size showed 94 % beside a full dash.
+    Tank size when no plausible ceiling is known. Percent only: litres and
+    range stay on the real quantity.
+    """
+    if tank_capacity_l is None or tank_capacity_l <= 0:
+        return None
+    if (
+        cluster_max_l is not None
+        and tank_capacity_l * CLUSTER_MAX_MIN_FRACTION <= cluster_max_l <= tank_capacity_l
+    ):
+        return cluster_max_l
+    return tank_capacity_l
+
+
+def full_mark_pct(liters: float | None, full_l: float | None) -> float | None:
+    """``liters`` as a percent of the full mark, held to 0..100."""
+    if liters is None or not full_l:
+        return None
+    return max(0.0, min(100.0, liters / full_l * 100.0))
+
+
 def learn_cluster_max(
     *,
     current_max_l: float | None,

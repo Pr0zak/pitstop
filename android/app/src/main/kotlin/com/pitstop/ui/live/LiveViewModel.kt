@@ -49,13 +49,13 @@ class LiveViewModel @Inject constructor(
 
     /**
      * The server's fuel display pick (cluster or estimate, `fuel_display_l`)
-     * and the tank size, so the Live Fuel tiles show the same level as Home
+     * and the litres shown as 100 %, so the Live Fuel tiles show the same level as Home
      * and the web instead of the raw sender. Null = the server has no pick.
      */
     private val _fuelDisplay = MutableStateFlow<com.pitstop.domain.FuelSnapshot?>(null)
     val fuelDisplay: StateFlow<com.pitstop.domain.FuelSnapshot?> = _fuelDisplay.asStateFlow()
-    private val _tankCapacityL = MutableStateFlow<Double?>(null)
-    val tankCapacityL: StateFlow<Double?> = _tankCapacityL.asStateFlow()
+    private val _fuelFullL = MutableStateFlow<Double?>(null)
+    val fuelFullL: StateFlow<Double?> = _fuelFullL.asStateFlow()
 
     /** Pull the parked snapshot + battery history. Best-effort: a failure leaves the empty state. */
     fun loadServerSide() {
@@ -65,7 +65,7 @@ class LiveViewModel @Inject constructor(
                 ?: runCatching { directory.refresh() }.getOrNull()?.firstOrNull { it.slug == slug }
             _odometerOffsetKm.value = vehicle?.odometerOffsetKm
             _placards.value = vehicle?.tirePlacardFrontKpa to vehicle?.tirePlacardRearKpa
-            _tankCapacityL.value = vehicle?.tankCapacityL
+            _fuelFullL.value = vehicle?.let(com.pitstop.domain.RangeMath::fullMarkL)
             _fuelDisplay.value = vehicle?.let { com.pitstop.domain.RangeMath.fuelSnapshot(it) }
                 ?.takeIf { it.source != com.pitstop.domain.FuelSource.Sensor }
             val id = vehicle?.id ?: return@launch

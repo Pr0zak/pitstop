@@ -99,11 +99,13 @@ data class VehicleDto(
     @SerialName("fuel_level_estimate_updated_at") val fuelLevelEstimateUpdatedAt: String? = null,
     // Instrument-cluster litres (Mode 22 7029) and the server-picked "fuel in
     // tank" every client shows (ADR-025 amendment). The phone never re-derives
-    // the cluster-vs-estimate rule: it renders fuel_display_l / tank_capacity_l
+    // the cluster-vs-estimate rule: it renders fuel_display_l / fuel_full_l
     // with the source as the caption. All absent on an older server.
     @SerialName("fuel_cluster_l") val fuelClusterL: Double? = null,
     @SerialName("fuel_cluster_at") val fuelClusterAt: String? = null,
     @SerialName("fuel_display_l") val fuelDisplayL: Double? = null,
+    /** Litres at which the car's own gauge reads full: the 100 % mark. */
+    @SerialName("fuel_full_l") val fuelFullL: Double? = null,
     /** "cluster" | "estimate" | null */
     @SerialName("fuel_display_source") val fuelDisplaySource: String? = null,
     @SerialName("fuel_display_at") val fuelDisplayAt: String? = null,

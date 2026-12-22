@@ -20,6 +20,8 @@ data class RangeInputs(
     val slug: String,
     val tankUsGallons: Double?,
     val basis: RangeBasis?,
+    /** Litres shown as 100 % ([RangeMath.fullMarkL]). */
+    val fuelFullL: Double? = null,
 )
 
 /**
@@ -41,7 +43,7 @@ class RangeRepository @Inject constructor(
 
     suspend fun publish(vehicle: VehicleDto, basis: RangeBasis?) {
         val tank = RangeMath.tankUsGallons(vehicle.tank1Capacity, vehicle.fuelUnit, vehicle.tankCapacityL)
-        _inputs.value = RangeInputs(vehicle.slug, tank, basis)
+        _inputs.value = RangeInputs(vehicle.slug, tank, basis, RangeMath.fullMarkL(vehicle))
         if (basis != null) {
             prefs.setRangeBasis(
                 CachedRangeBasis(vehicle.slug, basis.mpg, basis.source.name, tank, System.currentTimeMillis()),
@@ -57,7 +59,7 @@ class RangeRepository @Inject constructor(
             val basis = RangeBasis(cached.mpg, runCatching { RangeBasisSource.valueOf(cached.source) }
                 .getOrDefault(RangeBasisSource.RecentTrips))
             if (_inputs.value?.slug != vehicle.slug) {
-                _inputs.value = RangeInputs(vehicle.slug, cached.tankUsGallons, basis)
+                _inputs.value = RangeInputs(vehicle.slug, cached.tankUsGallons, basis, RangeMath.fullMarkL(vehicle))
             }
             return basis
         }

@@ -35,6 +35,29 @@ class FuelDisplayTest {
     }
 
     @Test
+    fun `percent is against the gauge's full mark, gallons are not`() {
+        fun at(l: Double) = RangeMath.fuelSnapshot(v(displayL = l, source = "cluster").copy(fuelFullL = 69.5))
+        assertEquals(100.0, at(69.5).pct!!, 1e-9)
+        assertEquals(18.36, at(69.5).usGallons!!, 0.01)
+        assertEquals(50.0, at(34.75).pct!!, 1e-9)
+        assertEquals(100.0, at(73.8).pct!!, 1e-9) // fresh fill-up above the ceiling
+    }
+
+    @Test
+    fun `car tile shows the dash level, not the raw sensor`() {
+        fun s(name: String, value: Double, ts: Long, replay: Boolean = false) =
+            name to com.pitstop.service.MetricSample(name, value, ts, replay)
+        val raw = s("fuel_level", 91.4, now)
+        fun pct(m: Map<String, com.pitstop.service.MetricSample>, full: Double? = 69.5) =
+            com.pitstop.car.withDashFuelPct(m, full)["fuel_level"]!!.value
+        assertEquals(100.0, pct(mapOf(raw, s("fuel_level_l", 69.5, now - 30_000L))), 1e-9)
+        // Left over from before the fill-up, replayed, or no full mark: raw stays.
+        assertEquals(91.4, pct(mapOf(raw, s("fuel_level_l", 12.5, now - 600_000L))), 1e-9)
+        assertEquals(91.4, pct(mapOf(raw, s("fuel_level_l", 12.5, now, replay = true))), 1e-9)
+        assertEquals(91.4, pct(mapOf(raw, s("fuel_level_l", 69.5, now)), full = null), 1e-9)
+    }
+
+    @Test
     fun `estimate pick says estimated`() {
         val s = RangeMath.fuelSnapshot(v(displayL = 30.0, source = "estimate", displayAgoMs = 3 * 3_600_000L))
         assertEquals(FuelSource.Estimate, s.source)

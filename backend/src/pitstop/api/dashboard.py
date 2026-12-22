@@ -26,6 +26,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 
 from ..auth import require_query_token
 from ..db.deps import get_pool
+from ..services.fuel_state import full_mark_l, full_mark_pct
 from ..tires import (
     PSI_PER_KPA,
     TIRE_CORNERS,
@@ -109,7 +110,7 @@ def build_summary(
     fuel = {
         "gallons": _r(gal),
         "litres": _r(fuel_l),
-        "pct": _r(fuel_l / tank_l * 100, 0) if fuel_l is not None and tank_l else None,
+        "pct": _r(full_mark_pct(fuel_l, full_mark_l(tank_l, vehicle.get("fuel_cluster_max_l"))), 0),
         "tank_gallons": _r(tank_l / L_PER_GAL) if tank_l else None,
         "range_mi": _r(gal * avg_mpg, 0) if gal is not None and avg_mpg else None,
         "source": vehicle.get("fuel_display_source"),

@@ -51,6 +51,13 @@ describe("pickFuelDisplay", () => {
     expect(pickFuelDisplay(null)).toBeNull();
   });
 
+  it("reads 100 % where the car's own gauge reads full", () => {
+    const at = { fuel_full_l: 69.5, fuel_display_source: "cluster" as const, fuel_display_at: null };
+    expect(pickFuelDisplay({ ...base, ...at, fuel_display_l: 69.5 })?.pct).toBe(100);
+    expect(pickFuelDisplay({ ...base, ...at, fuel_display_l: 34.75 })?.pct).toBe(50);
+    expect(pickFuelDisplay({ ...base, ...at, fuel_display_l: 73.8 })?.pct).toBe(100);
+  });
+
   it("clamps the percentage", () => {
     const d = pickFuelDisplay({
       ...base,

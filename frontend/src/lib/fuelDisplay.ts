@@ -42,6 +42,7 @@ export function pickFuelDisplay(
   v: Pick<
     Vehicle,
     | "tank_capacity_l"
+    | "fuel_full_l"
     | "fuel_display_l"
     | "fuel_display_source"
     | "fuel_display_at"
@@ -69,7 +70,7 @@ export function pickFuelDisplay(
   if (liters == null || !Number.isFinite(liters)) return null;
   return {
     liters,
-    pct: Math.max(0, Math.min(100, (liters / tank) * 100)),
+    pct: Math.max(0, Math.min(100, (liters / (v.fuel_full_l || tank)) * 100)),
     source,
     at: at ?? null,
     label: fuelSourceLabel(source),

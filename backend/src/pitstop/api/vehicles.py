@@ -14,7 +14,13 @@ from fastapi import Path as FastAPIPath
 from ..auth import require_ingest_token, require_query_token
 from ..db.deps import get_pool
 from ..schemas import VehicleCreate, VehicleOut, VehicleUpdate
-from ..services.fuel_state import CLUSTER_METRIC, SNAP_SOURCES, fuel_display
+from ..services.fuel_state import (
+    CLUSTER_METRIC,
+    SNAP_SOURCES,
+    fuel_display,
+    full_mark_l,
+    full_mark_pct,
+)
 
 log = logging.getLogger(__name__)
 
@@ -255,7 +261,10 @@ async def _attach_fuel_display(
         )
         v["fuel_cluster_l"] = cluster_l
         v["fuel_cluster_at"] = cluster_at
+        full_l = full_mark_l(tank_l, v.get("fuel_cluster_max_l"))
+        v["fuel_full_l"] = full_l
         v["fuel_display_l"] = disp.liters
+        v["fuel_display_pct"] = full_mark_pct(disp.liters, full_l)
         v["fuel_display_source"] = disp.source
         v["fuel_display_at"] = disp.at
 

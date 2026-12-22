@@ -79,12 +79,10 @@ class LiveCarScreen(
     /** Live metrics plus the synthetic range and this-trip tiles. */
     private fun currentMetrics(): Map<String, MetricSample> {
         val now = System.currentTimeMillis()
+        // Tank size and mpg of another vehicle would give a wrong range.
+        val inputs = rangeRepository?.inputs?.value?.takeIf { bridgeSlug.isEmpty() || it.slug == bridgeSlug }
         return withTripTiles(
-            withRangeTile(
-                stateBus.latestByMetric.value,
-                // Tank size and mpg of another vehicle would give a wrong range.
-                rangeRepository?.inputs?.value?.takeIf { bridgeSlug.isEmpty() || it.slug == bridgeSlug },
-            ),
+            withDashFuelPct(withRangeTile(stateBus.latestByMetric.value, inputs), inputs?.fuelFullL),
             driveRecorder?.current()?.live?.snapshot(now),
             now,
         )

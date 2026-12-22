@@ -484,9 +484,34 @@ fun withTripTiles(
 /** Metric key of the synthetic range-to-empty tile. */
 const val RANGE_TILE_KEY = "range_km"
 
+/** Older than the raw sample by more than this, a dash fuel reading is left over from before. */
+private const val DASH_FUEL_MAX_LAG_MS = 120_000L
+
+/** The dash's own litres, unless replayed by the dongle or outlived by the raw sensor. */
+private fun dashFuel(metrics: Map<String, com.pitstop.service.MetricSample>): com.pitstop.service.MetricSample? {
+    val dash = metrics[com.pitstop.domain.VehicleSignals.FUEL_LEVEL_L]?.takeIf { !it.fromWicanMqtt } ?: return null
+    val raw = metrics["fuel_level"] ?: return dash
+    return dash.takeIf { raw.tsMs - it.tsMs <= DASH_FUEL_MAX_LAG_MS }
+}
+
 /**
- * Add the range tile's value to a live metric snapshot: the live fuel_level
- * gauge reading × tank × the cached mpg basis, in km. Carries the fuel
+ * Make the Fuel % tile agree with the dash: the dash's litres against its
+ * full mark, instead of the raw sensor, which stops at 91 % on a full
+ * tank. Unchanged when either is unknown. Apply after [withRangeTile].
+ */
+fun withDashFuelPct(
+    metrics: Map<String, com.pitstop.service.MetricSample>,
+    fuelFullL: Double?,
+): Map<String, com.pitstop.service.MetricSample> {
+    val full = fuelFullL?.takeIf { it > 0 } ?: return metrics
+    val dash = dashFuel(metrics) ?: return metrics
+    val pct = (dash.value / full * 100.0).coerceIn(0.0, 100.0)
+    return metrics + ("fuel_level" to dash.copy(name = "fuel_level", value = pct))
+}
+
+/**
+ * Add the range tile's value to a live metric snapshot: the dash's litres
+ * (else the raw fuel_level × tank) × the cached mpg basis, in km. Carries the fuel
  * sample's timestamp so the tile ages exactly like the fuel tile. Nothing is
  * added when any input is missing — the tile then shows "—".
  */
@@ -494,6 +519,12 @@ fun withRangeTile(
     metrics: Map<String, com.pitstop.service.MetricSample>,
     inputs: com.pitstop.data.RangeInputs?,
 ): Map<String, com.pitstop.service.MetricSample> {
+    val dash = dashFuel(metrics)
+    val mpg = inputs?.basis?.mpg
+    if (dash != null && mpg != null) {
+        val km = dash.value * 0.264172 * mpg * 1.609344
+        return metrics + (RANGE_TILE_KEY to com.pitstop.service.MetricSample(RANGE_TILE_KEY, km, dash.tsMs))
+    }
     val fuel = metrics["fuel_level"] ?: return metrics
     val miles = com.pitstop.domain.RangeMath.rangeFromPct(fuel.value, inputs?.tankUsGallons, inputs?.basis?.mpg)
         ?: return metrics

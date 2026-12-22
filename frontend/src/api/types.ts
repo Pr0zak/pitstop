@@ -74,7 +74,10 @@ export interface Vehicle {
   fuel_cluster_at?: string | null;
   // What to show as "fuel in tank", picked server-side: 'cluster' while
   // the cluster reading is < 10 min old or newer than the estimate, else
-  // 'estimate'. % = fuel_display_l / tank_capacity_l. See lib/fuelDisplay.
+  // 'estimate'. fuel_display_pct is against fuel_full_l, the litres at which
+  // the car's own gauge reads full. Absent on an older server.
+  fuel_display_pct?: number | null;
+  fuel_full_l?: number | null;
   fuel_display_l?: number | null;
   fuel_display_source?: "cluster" | "estimate" | null;
   fuel_display_at?: string | null;
