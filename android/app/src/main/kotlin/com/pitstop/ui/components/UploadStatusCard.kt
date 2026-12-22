@@ -162,7 +162,7 @@ private fun RunningBody(
     val phaseSeconds = ((nowMs - running.phaseSinceMs) / 1000L).coerceAtLeast(0L)
     Text(
         text = when (running.phase) {
-            UploadPhase.Reading -> "Reading the saved drive…"
+            UploadPhase.Reading -> "Reading drive…"
             UploadPhase.Sending ->
                 if (running.payloadBytes > 0L) {
                     "Sent ${formatBytes(running.bytesSent)} of " +
@@ -182,7 +182,7 @@ private fun RunningBody(
     )
     if (running.uploadedThisPass > 0) {
         Text(
-            text = "${running.uploadedThisPass} uploaded this sync",
+            text = "${running.uploadedThisPass} uploaded",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -204,10 +204,10 @@ private fun FinishedBody(
                 text = when (finished.outcome) {
                     UploadOutcome.Completed ->
                         "Uploaded ${plural(finished.uploaded, "drive")}"
-                    UploadOutcome.NothingQueued -> "Everything is already uploaded"
+                    UploadOutcome.NothingQueued -> "All drives uploaded"
                     UploadOutcome.NetworkStopped ->
                         (if (finished.detail?.startsWith("http 4") == true) {
-                            "The server refused the upload"
+                            "Upload refused"
                         } else {
                             "Couldn't reach the server"
                         }) +

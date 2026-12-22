@@ -476,21 +476,21 @@ private fun toastMessage(t: ConfigToast): String = when (t) {
     is ConfigToast.FlushedOk -> "Sent ${t.count} log${if (t.count == 1) "" else "s"}"
     ConfigToast.FlushedEmpty -> "Buffer empty"
     is ConfigToast.FlushedError -> "Couldn't send logs"
-    is ConfigToast.UpdateUpToDate -> "v${t.current} is the latest version"
-    is ConfigToast.UpdateAvailable -> "v${t.latest} available on Google Play"
+    is ConfigToast.UpdateUpToDate -> "Up to date (v${t.current})"
+    is ConfigToast.UpdateAvailable -> "v${t.latest} on Google Play"
     is ConfigToast.UpdateCheckError -> "Couldn't check for updates"
-    ConfigToast.CompanionPaired -> "Auto-start is on"
+    ConfigToast.CompanionPaired -> "Auto-start on"
     ConfigToast.BridgePausedForPairing -> "Stopping the bridge to find the WiCAN…"
-    ConfigToast.CompanionUnpaired -> "Auto-start link removed"
+    ConfigToast.CompanionUnpaired -> "WiCAN unlinked"
     is ConfigToast.CompanionError -> "Couldn't turn on auto-start: ${t.message}"
     ConfigToast.WicanBluetoothFailed ->
         "WiCAN Bluetooth connection failed"
     is ConfigToast.SetupImported ->
         if (t.fields.isEmpty()) "Setup link imported" else "Imported ${t.fields.joinToString(", ")}"
-    ConfigToast.SetupLinkInvalid -> "Clipboard isn't a Pitstop setup link"
-    ConfigToast.SetupLinkEmpty -> "Setup link has nothing to import"
+    ConfigToast.SetupLinkInvalid -> "Not a Pitstop setup link"
+    ConfigToast.SetupLinkEmpty -> "Setup link is empty"
     ConfigToast.SaveFailed -> "Couldn't save settings"
-    ConfigToast.PlacesKeySaved -> "Places API key saved on the server"
+    ConfigToast.PlacesKeySaved -> "Key saved"
     ConfigToast.PlacesKeyCleared -> "Places API key removed"
     is ConfigToast.PlacesKeyFailed -> "Couldn't update the key: ${t.message}"
 }
@@ -540,17 +540,17 @@ internal fun settingsRows(
         is ConnTest.Ok -> PillTone.Healthy to form.vehicleSlug.ifBlank { "Connected" }
         ConnTest.InProgress -> PillTone.Connecting to "Testing…"
         ConnTest.BadUrl -> PillTone.Offline to "URL not reachable"
-        ConnTest.BadToken -> PillTone.Offline to "QUERY token rejected"
+        ConnTest.BadToken -> PillTone.Offline to "Query token rejected"
         is ConnTest.Unreachable -> PillTone.Offline to "Unreachable"
-        is ConnTest.ServerError -> PillTone.Degraded to "Server ${c.code}"
+        is ConnTest.ServerError -> PillTone.Degraded to "Server error ${c.code}"
         ConnTest.Idle ->
             if (form.apiBaseUrl.isBlank()) PillTone.Neutral to "Not set"
             else PillTone.Neutral to "Not tested"
     }
     val (autoState, autoLabel) = when (autoStartStatus.verdict) {
         AutoStartVerdict.Armed -> PillTone.Healthy to "Armed"
-        AutoStartVerdict.NeedsPairing -> PillTone.Degraded to "Off"
-        AutoStartVerdict.Off -> PillTone.Neutral to "Switched off"
+        AutoStartVerdict.NeedsPairing -> PillTone.Degraded to "Not linked"
+        AutoStartVerdict.Off -> PillTone.Neutral to "Off"
     }
     val captureLabel = when {
         form.bridgeBleEnabled && form.bridgeGpsEnabled -> "OBD + GPS"
@@ -715,8 +715,7 @@ private fun CaptureCollectorsSection(
 ) {
     SettingsSection(
         title = "Collectors",
-        description = "Choose what the bridge captures during a drive. Manual-sync " +
-            "keeps drives queued until Sync.",
+        description = "What the bridge captures during a drive.",
     ) {
         // Plain-language summary of the resulting mode, derived from the two
         // collector toggles — so the consequence of "both off" (capturing
@@ -750,8 +749,8 @@ private fun CaptureCollectorsSection(
             Column(modifier = Modifier.weight(1f)) {
                 Text("OBD via BLE", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    if (bleEnabled) "Polls the WiCAN over BLE for OBD frames"
-                    else "Bridge skips BLE — OBD must reach the broker by another path",
+                    if (bleEnabled) "Reads OBD from the WiCAN over BLE"
+                    else "BLE off",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -762,8 +761,8 @@ private fun CaptureCollectorsSection(
             Column(modifier = Modifier.weight(1f)) {
                 Text("GPS capture", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    if (gpsEnabled) "Publishes location fixes during drives"
-                    else "Bridge does not request or publish GPS",
+                    if (gpsEnabled) "Records location during drives"
+                    else "GPS off",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -775,8 +774,8 @@ private fun CaptureCollectorsSection(
             Column(modifier = Modifier.weight(1f)) {
                 Text("Manual-sync mode", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    if (manualSyncOnly) "Captures locally; drives upload on Sync"
-                    else "Streams every metric to the broker during drives",
+                    if (manualSyncOnly) "Drives upload on Sync"
+                    else "Streams live to the broker",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -793,11 +792,11 @@ private fun CaptureCollectorsSection(
                 Text(
                     if (uploadOnWifi) {
                         if (uploadOnWifiSsids.isEmpty()) {
-                            "Uploads queued drives on any unmetered WiFi"
+                            "Uploads on any unmetered WiFi"
                         } else {
-                            "Uploads queued drives on ${uploadOnWifiSsids.joinToString(", ")}"
+                            "Uploads on ${uploadOnWifiSsids.joinToString(", ")}"
                         }
-                    } else "Off — queued drives wait for a manual sync",
+                    } else "Off",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -821,9 +820,9 @@ private fun CaptureCollectorsSection(
                 supportingText = {
                     Text(
                         if (!canReadSsid && uploadOnWifiSsids.isNotEmpty()) {
-                            "Comma-separated. Location permission is off; network names cannot be read."
+                            "Comma-separated. Location permission is off: network names can't be read."
                         } else {
-                            "Comma-separated. Blank uploads on any unmetered WiFi."
+                            "Comma-separated. Blank = any unmetered WiFi."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = if (!canReadSsid && uploadOnWifiSsids.isNotEmpty()) {
@@ -883,8 +882,7 @@ private fun AutoStartSection(
 ) {
     SettingsSection(
         title = "Auto-start",
-        description = "Starts the bridge when the phone detects " +
-            "the car (WiFi SSID, Android Auto or paired-car Bluetooth).",
+        description = "Starts logging on car WiFi, Android Auto or car Bluetooth.",
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(modifier = Modifier.weight(1f)) {
@@ -947,7 +945,7 @@ private fun AutoStartSection(
                     onAutoTriggerActivityEnabledChange(true)
                 } else {
                     onShowSnackbar(
-                        "Permission denied. Using WiFi and Bluetooth signals.",
+                        "Permission denied",
                     )
                     onAutoTriggerActivityEnabledChange(false)
                 }
@@ -959,7 +957,7 @@ private fun AutoStartSection(
                         style = MaterialTheme.typography.titleSmall,
                     )
                     Text(
-                        "Detects vehicle motion independent of WiFi",
+                        "Detects vehicle motion without WiFi",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1002,8 +1000,8 @@ private fun AutoStartStrip(
 ) {
     val (verdictState, verdictLabel) = when (status.verdict) {
         AutoStartVerdict.Armed -> PillTone.Healthy to "Armed"
-        AutoStartVerdict.NeedsPairing -> PillTone.Neutral to "Auto-start off"
-        AutoStartVerdict.Off -> PillTone.Neutral to "Switched off"
+        AutoStartVerdict.NeedsPairing -> PillTone.Neutral to "Not linked"
+        AutoStartVerdict.Off -> PillTone.Neutral to "Off"
     }
     val needsPairing = status.verdict == AutoStartVerdict.NeedsPairing
     Card(
@@ -1023,12 +1021,12 @@ private fun AutoStartStrip(
                 Text(
                     text = when (status.verdict) {
                         AutoStartVerdict.Armed ->
-                            if (status.inCarNow) "In the car now — ready to log."
-                            else "Auto-start armed."
+                            if (status.inCarNow) "In the car now"
+                            else "Armed"
                         AutoStartVerdict.NeedsPairing ->
-                            "Not linked to the WiCAN."
+                            "WiCAN not linked"
                         AutoStartVerdict.Off ->
-                            "Off."
+                            "Off"
                     },
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
@@ -1226,8 +1224,7 @@ private fun ExtendedPidsSection(enabled: Boolean, onChange: (Boolean) -> Unit) {
             Column(modifier = Modifier.weight(1f)) {
                 Text("Poll Mode 22 over BLE", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Brake pressure every second; gear and active cylinders every 2 s; ATF temp, dash odometer, fuel liters, " +
-                        "outside temperature and tire pressures every 30 s; misfires every 60 s.",
+                    "Every 1 s: brake pressure. 2 s: gear, cylinders. 30 s: ATF, odometer, fuel, outside temperature, tires. 60 s: misfires.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1251,14 +1248,13 @@ private fun MqttBrokerSection(
 ) {
     SettingsSection(
         title = "MQTT broker",
-        description = "Live telemetry transport for the OBD bridge.",
+        description = "Live telemetry.",
     ) {
         // MQTT is never used in manual-sync mode (drives ship over HTTP), so
         // hide the whole credential surface + its scary "Offline" pill.
         if (form.manualSyncOnly) {
             Text(
-                "Not used in manual-sync mode — drives upload over HTTP. " +
-                    "Turn off manual-sync to stream live telemetry.",
+                "Not used in manual-sync mode.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1286,7 +1282,7 @@ private fun MqttBrokerSection(
         val derivedBroker = form.apiBaseUrl.toHttpUrlOrNull()?.host?.let { "tcp://$it:1883" }
         if (form.brokerUrl.isBlank() && derivedBroker != null) {
             Text(
-                "Blank uses $derivedBroker, the Pitstop server host.",
+                "Blank uses $derivedBroker.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1317,7 +1313,7 @@ private fun BrokerStatusRow(brokerTest: BrokerTest, onTest: () -> Unit) {
         BrokerTest.InProgress -> PillTone.Connecting to "Testing…"
         BrokerTest.Ok -> PillTone.Healthy to "Broker reachable"
         BrokerTest.BadUrl -> PillTone.Offline to "Broker URL not reachable"
-        BrokerTest.BadAuth -> PillTone.Offline to "Broker rejected the username or password"
+        BrokerTest.BadAuth -> PillTone.Offline to "Broker login rejected"
         is BrokerTest.Unreachable -> PillTone.Offline to "Can't reach the broker"
     }
     Row(
@@ -1385,7 +1381,7 @@ private fun VehicleSection(slug: String, connTest: ConnTest, onSlugChange: (Stri
                 modifier = Modifier.fillMaxWidth(),
             )
             Text(
-                "Test connection reads the vehicle list.",
+                "Reads the vehicle list. Nothing is written.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp),
@@ -1410,7 +1406,7 @@ private fun ConnStatusRow(connTest: ConnTest, onTest: () -> Unit) {
             "Connected · ${c.vehicles.size} vehicle${if (c.vehicles.size == 1) "" else "s"}" +
             if (c.tokensRequired) "" else " · no token needed"
         ConnTest.BadUrl -> PillTone.Offline to "URL not reachable"
-        ConnTest.BadToken -> PillTone.Offline to "QUERY token rejected (401)"
+        ConnTest.BadToken -> PillTone.Offline to "Query token rejected"
         is ConnTest.Unreachable -> PillTone.Offline to "Can't reach the server"
         is ConnTest.ServerError -> PillTone.Degraded to "Server error ${c.code}"
     }
@@ -1443,7 +1439,7 @@ private fun PitstopServerSection(
 ) {
     SettingsSection(
         title = "Pitstop server",
-        description = "Reads use the Query token, writes use the Ingest token.",
+        description = "Query token reads, Ingest token writes.",
     ) {
         // One-tap credential handoff: paste a pitstop://setup?… link and it
         // fills the URL + both tokens (+ vehicle/MQTT if present) at once, so
@@ -1453,12 +1449,7 @@ private fun PitstopServerSection(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Text(
-                "Have a setup link?",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
+            Spacer(Modifier.weight(1f))
             OutlinedButton(onClick = onImportLink) {
                 Icon(
                     imageVector = Icons.Filled.ContentPaste,
@@ -1542,8 +1533,7 @@ internal fun PlacesKeySection(
     var confirmClear by remember { mutableStateOf(false) }
     SettingsSection(
         title = "Live fuel prices",
-        description = "Google Places API key for live prices at nearby stations. " +
-            "Stored on the Pitstop server.",
+        description = "Google Places API key for nearby station prices. Stored on the server.",
         modifier = Modifier.bringIntoViewRequester(requester),
     ) {
         val loaded = state.status as? PlacesKeyStatus.Loaded
@@ -1639,13 +1629,11 @@ private fun NotificationsSection(
 ) {
     SettingsSection(
         title = "Notifications",
-        description = "The recording notification is required by Android and " +
-            "cannot be turned off.",
+        description = "Android requires the recording notification.",
     ) {
         NotifToggle(
             title = "Drive summaries",
-            body = "Distance, economy and comparison with usual after a drive uploads. " +
-                "A backlog sync sends one summary.",
+            body = "After a drive uploads: distance, economy and comparison with usual. A backlog sync sends one.",
             checked = driveSummary,
             onChange = onDriveSummaryChange,
         )
@@ -1659,7 +1647,7 @@ private fun NotificationsSection(
         Spacer(Modifier.size(12.dp))
         NotifToggle(
             title = "Vehicle alerts",
-            body = "A new trouble code, what it means and whether the car is safe to drive.",
+            body = "New trouble code, with whether the car is safe to drive.",
             checked = vehicleAlerts,
             onChange = onVehicleAlertsChange,
         )
@@ -1668,7 +1656,7 @@ private fun NotificationsSection(
             Column(modifier = Modifier.weight(1f)) {
                 Text("OBD data stopped", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Alert when engine data stops while GPS shows the car moving.",
+                    "Engine data stops while the car is moving.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1692,7 +1680,7 @@ private fun LogsSection(
             Column(modifier = Modifier.weight(1f)) {
                 Text("Verbose logging", style = MaterialTheme.typography.titleSmall)
                 Text(
-                    "Includes debug-level entries when shipping logs to the depot.",
+                    "Includes debug entries in sent logs.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1728,8 +1716,7 @@ private fun DisplaySection(
 ) {
     SettingsSection(
         title = "Units",
-        description = "Used in the app and on the car screen. " +
-            "Imperial: mi, mph, gal, mpg, °F, psi. Metric: km, km/h, L, L/100km, °C, kPa.",
+        description = "Imperial: mi, mph, gal, mpg, °F, psi. Metric: km, km/h, L, L/100km, °C, kPa.",
     ) {
         val options = listOf("imperial" to "Imperial", "metric" to "Metric")
         SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
@@ -1770,8 +1757,7 @@ private fun CarTilesSection(
     val effectiveTabs = tabs.ifEmpty { CarScreenKind.DEFAULT_TABS }
     SettingsSection(
         title = "Android Auto tabs",
-        description = "Up to ${com.pitstop.car.CarTileCatalog.MAX_TILES} tiles per tab, one row " +
-            "on the car screen.",
+        description = "Up to ${com.pitstop.car.CarTileCatalog.MAX_TILES} tiles per tab.",
     ) {
         // Which screens occupy the four tabs. There are more screens than
         // tabs on purpose — the head unit takes at most four, so the SET is
@@ -1812,7 +1798,7 @@ private fun CarTabPicker(
     Column {
         Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                "Tabs on the head unit",
+                "Car screen tabs",
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f),
             )
@@ -1958,8 +1944,7 @@ private fun AppSection(
                 }
                 if (latestVersionFound != null) {
                     Text(
-                        if (latestIsNewer) "Latest on GitHub: v$latestVersionFound (newer)"
-                        else "Latest on GitHub: v$latestVersionFound",
+                        "Latest: v$latestVersionFound",
                         style = MaterialTheme.typography.bodySmall,
                         color = if (latestIsNewer) MaterialTheme.colorScheme.tertiary
                         else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1990,7 +1975,7 @@ private fun AppSection(
             // installer are gone; this hands off to the store listing.
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "v$latestVersionFound is available on Google Play.",
+                    "v$latestVersionFound available",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),

@@ -95,7 +95,7 @@ fun OilLifeCard(oil: OilLife, nowMs: Long, modifier: Modifier = Modifier) {
                 )
             }
             Text(
-                "From the car's Maintenance Minder. Due soon at 15%, due now at 5%.",
+                "Maintenance Minder. Due soon at 15%, due now at 5%.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
