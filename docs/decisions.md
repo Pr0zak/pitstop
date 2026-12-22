@@ -829,7 +829,7 @@ station. Adding a card means adding a builder and a test; the clients need no ch
 
 ## ADR-028 — A fill-up can be filled in from a photo, read on the phone by Gemini Nano
 
-**Status:** Test build 2026-12-22, not released.
+**Status:** Shipped in v0.1.292 (2026-12-22).
 
 **Decision.** The quick "Log fill-up" sheet can take or pick a photo of the pump or receipt. Gemini Nano (AICore, through ML Kit's Prompt API, `com.google.mlkit:genai-prompt`) transcribes total, volume, price and unit as JSON. The user reviews the fields and saves as before.
 
