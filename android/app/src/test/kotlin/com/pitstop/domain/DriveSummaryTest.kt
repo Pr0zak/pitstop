@@ -58,6 +58,6 @@ class DriveSummaryTest {
     }
 
     @Test fun `title carries distance and economy`() {
-        assertEquals("17.0 mi · 23.5 mpg", DriveSummary.title(t("a", 27.4).copy(fuelUsedL = 2.74), "imperial"))
+        assertEquals("Drive: 17.0 mi · 23.5 mpg", DriveSummary.title(t("a", 27.4).copy(fuelUsedL = 2.74), "imperial"))
     }
 }

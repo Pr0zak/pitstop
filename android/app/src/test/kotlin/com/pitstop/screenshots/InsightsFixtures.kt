@@ -22,17 +22,17 @@ object InsightsFixtures {
     private fun daily(n: Int, f: (Int) -> Double) = List(n) { i -> listOf<Double?>(T0 + i * DAY, f(i)) }
 
     val groups = listOf(
-        InsightGroupDto("fuel", "Fuel economy", "What moves your MPG"),
-        InsightGroupDto("engine", "Engine health", "Early warnings from the sensors"),
-        InsightGroupDto("tires", "Tires & brakes", "Pressure, wear and braking"),
-        InsightGroupDto("cost", "Cost", "What you pay and when"),
+        InsightGroupDto("fuel", "Fuel economy"),
+        InsightGroupDto("engine", "Engine health"),
+        InsightGroupDto("tires", "Tires & brakes"),
+        InsightGroupDto("cost", "Cost"),
     )
 
     val shortTrips = InsightCardDto(
         window = "All data",
         id = "short_trips", group = "fuel", title = "Short trips", status = "watch",
-        headline = "Trips under 10 minutes average 15 mpg, 20% worse than trips over 20 minutes (19).",
-        detail = "A cold engine runs rich until it warms up, so short hops cost the most per mile.",
+        headline = "Under 10 min: 15.2 MPG. Over 20 min: 19.0.",
+        detail = "56% of trips are under 10 min.",
         value = 20.0, valueUnit = "% worse",
         chart = InsightChartDto(
             kind = "bars", yUnit = "mpg",
@@ -42,14 +42,13 @@ object InsightsFixtures {
             ),
         ),
         how = "Each trip's MPG from the engine's fuel-rate sensor, grouped by trip length and weighted by distance.",
-        tip = "Combine errands into one trip so the engine stays warm.",
         sample = "Based on 120 trips",
     )
 
     val bestSpeed = InsightCardDto(
         window = "All data",
         id = "best_speed", group = "fuel", title = "Most efficient speed", status = "info",
-        headline = "Your car is most efficient at 55–60 mph (25 mpg).",
+        headline = "55–60 mph: 25 MPG.",
         value = 25.0, valueUnit = "mpg",
         chart = InsightChartDto(
             kind = "bars", yUnit = "mpg",
@@ -59,13 +58,12 @@ object InsightsFixtures {
             },
         ),
         how = "Seconds of steady driving grouped into 5 mph bands.",
-        tip = "On the highway, a few mph slower saves the most.",
     )
 
     val fillDay = InsightCardDto(
         window = "Last 12 months",
-        id = "fill_day", group = "cost", title = "Cheapest day to fill up", status = "info",
-        headline = "Tuesday has been your cheapest day, 8¢/gal below your usual.",
+        id = "fill_day", group = "cost", title = "Best day to fill up", status = "info",
+        headline = "Tuesday is cheapest, 8¢/gal below usual.",
         value = 12.0, valueUnit = "¢ spread",
         chart = InsightChartDto(
             kind = "bars", yUnit = "¢ vs usual",
@@ -81,8 +79,8 @@ object InsightsFixtures {
 
     val trimSplit = InsightCardDto(
         window = "Last 30 days",
-        id = "fuel_trim_split", group = "engine", title = "Fuel correction", status = "good",
-        headline = "Both sides of the engine need very little fuel correction. Healthy.",
+        id = "fuel_trim_split", group = "engine", title = "Fuel mixture", status = "good",
+        headline = "Fuel trim is normal.",
         value = 3.1, valueUnit = "% max correction",
         chart = InsightChartDto(
             kind = "bars", yUnit = "%",
@@ -96,23 +94,22 @@ object InsightsFixtures {
     val battery = InsightCardDto(
         window = "Last 30 days",
         id = "battery", group = "engine", title = "Battery", status = "watch",
-        headline = "Your battery rests at 12.3 V, about half charged.",
-        detail = "Resting voltage is read before each start, after the car has sat for a few hours.",
+        headline = "12.28 V at rest, about half charged.",
+        detail = "Trend: -0.03 V a month. 14.0 V while driving.",
         value = 12.3, valueUnit = "V",
         chart = InsightChartDto(
             kind = "lines", xType = "time", yUnit = "V",
             series = listOf(InsightSeriesDto("Resting voltage", daily(90) { i -> 12.65 - i * 0.004 + 0.05 * sin(i / 3.0) })),
             band = InsightBandDto(12.4, 12.8, "Healthy"),
         ),
-        how = "The lowest voltage in the minute before each engine start.",
-        tip = "A long drive or a trickle charger will top it up. Test it if it stays under 12.4 V.",
+        how = "Voltage while parked, last 14 days. 12.6 V is full, 12.4 V about 75%, 12.2 V about half.",
         sample = "90 days",
     )
 
     val warmup = InsightCardDto(
         window = "Last 12 months",
-        id = "warmup", group = "engine", title = "Warm-up", status = "good",
-        headline = "The engine warms up in about 4 minutes and runs at 190 °F once warm. Normal.",
+        id = "warmup", group = "engine", title = "Warm-up & cooling", status = "good",
+        headline = "Warms up in about 4 min, runs at 190 °F.",
         value = 4.0, valueUnit = "min warm-up",
         chart = InsightChartDto(
             kind = "points", xUnit = "°F outside", yUnit = "min to warm",
@@ -124,7 +121,7 @@ object InsightsFixtures {
 
     val misfires = InsightCardDto(
         id = "misfires", group = "engine", title = "Misfires", status = "learning",
-        headline = "Collecting misfire counts. Needs a few more days of driving.",
+        headline = "Not enough data yet.",
         how = "Per-cylinder misfire counters, compared day to day.",
         progress = InsightProgressDto(2.0, 7.0, "days"),
     )
@@ -132,7 +129,7 @@ object InsightsFixtures {
     val tireLeak = InsightCardDto(
         window = "Last 14 days",
         id = "tire_leak", group = "tires", title = "Slow leak", status = "bad",
-        headline = "Front right is losing 1.5 psi a day (temperature-corrected). Check it for a nail.",
+        headline = "Front right lost 1.5 psi a day. Air added Dec 21.",
         value = -1.5, valueUnit = "psi/day",
         chart = InsightChartDto(
             kind = "lines", xType = "time", yUnit = "psi at 68°F",
@@ -144,15 +141,14 @@ object InsightsFixtures {
             ),
             ref = InsightRefDto(35.0, "Door placard"),
         ),
-        how = "Each tire's pressure corrected to 68 °F, then a straight-line fit over the last week.",
-        tip = "Check the tire for a nail or a leaking valve stem before it goes flat.",
+        how = "Pressure corrected to 68 °F, about 1 psi per 10 °F. The rate is measured between times air was added.",
         sample = "6 days of readings",
     )
 
     val priceVsMarket = InsightCardDto(
         window = "Last 12 months",
-        id = "price_vs_market", group = "cost", title = "Price vs the market", status = "good",
-        headline = "Price paid 20¢/gal below the US average, about $90 saved.",
+        id = "price_vs_market", group = "cost", title = "Price vs US average", status = "good",
+        headline = "20¢/gal below US average. $90 saved.",
         value = -20.0, valueUnit = "¢/gal vs average",
         chart = InsightChartDto(
             kind = "lines", xType = "time", yUnit = "$/gal",

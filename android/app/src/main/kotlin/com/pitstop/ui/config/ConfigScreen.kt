@@ -572,7 +572,7 @@ internal fun settingsRows(
     return listOf(
         SettingsRow(ROUTE_CONNECTION, "Connection", "Server, vehicle and MQTT broker",
             Icons.Outlined.Cloud, connState, connLabel),
-        SettingsRow(ROUTE_AUTOSTART, "Auto-start", "Start logging when you get in the car",
+        SettingsRow(ROUTE_AUTOSTART, "Auto-start", "Starts logging in the car",
             Icons.Outlined.DirectionsCar, autoState, autoLabel),
         SettingsRow(ROUTE_DEVICES, "Devices & capture", "OBD dongle, GPS and uploads",
             Icons.Outlined.Bluetooth, captureState, captureLabel),
@@ -1019,15 +1019,7 @@ private fun AutoStartStrip(
             ) {
                 StatusPill(tone = verdictState, label = verdictLabel, subject = "Auto-start")
                 Text(
-                    text = when (status.verdict) {
-                        AutoStartVerdict.Armed ->
-                            if (status.inCarNow) "In the car now"
-                            else "Armed"
-                        AutoStartVerdict.NeedsPairing ->
-                            "WiCAN not linked"
-                        AutoStartVerdict.Off ->
-                            "Off"
-                    },
+                    text = if (status.verdict == AutoStartVerdict.Armed && status.inCarNow) "Auto-start · in the car now" else "Auto-start",
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f),
                 )
@@ -1633,7 +1625,7 @@ private fun NotificationsSection(
     ) {
         NotifToggle(
             title = "Drive summaries",
-            body = "After a drive uploads: distance, economy and comparison with usual. A backlog sync sends one.",
+            body = "After a drive uploads: distance, economy and comparison with usual. A backlog sync sends one summary.",
             checked = driveSummary,
             onChange = onDriveSummaryChange,
         )
@@ -1975,7 +1967,7 @@ private fun AppSection(
             // installer are gone; this hands off to the store listing.
             Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "v$latestVersionFound available",
+                    "v$latestVersionFound on Google Play",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.weight(1f),

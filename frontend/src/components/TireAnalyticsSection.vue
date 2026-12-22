@@ -279,7 +279,7 @@ const parkHours = computed(() => q.data.value?.cold_park_hours ?? 3);
             <dt>Trend</dt>
             <dd class="num">
               <template v-if="c.samples >= minSamples">{{ c.slope }}</template>
-              <span v-else class="muted">needs {{ minSamples }} cold readings{{ c.airedUp ? " since air was added" : "" }} ({{ c.samples }})</span>
+              <span v-else class="muted">{{ minSamples }} cold readings needed{{ c.airedUp ? " since air was added" : "" }}, {{ c.samples }} so far</span>
             </dd>
             <dt>Spread</dt>
             <dd class="num">{{ c.spread ?? "—" }}</dd>
@@ -301,7 +301,7 @@ const parkHours = computed(() => q.data.value?.cold_park_hours ?? 3);
         <span v-if="coldChart?.hasOutside"><i class="sw outside"></i>Outside temp ({{ tempUnitLabel() }}, right axis)</span>
         <span v-if="placardText"><i class="sw outside"></i>{{ placardText }}</span>
       </div>
-      <StateCard v-if="!coldChart" state="empty" bare title="No cold readings yet." message="A tire is read cold after the car has been parked a few hours." />
+      <StateCard v-if="!coldChart" state="empty" bare title="No cold readings yet." />
       <InsightChart
         v-else
         :data="coldChart.data"

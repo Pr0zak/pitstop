@@ -36,11 +36,11 @@ object DriveSummary {
             .map { DriveSummaryPlan.Single(it) }
     }
 
-    /** "17.0 mi · 24.8 mpg" */
+    /** "Drive: 17.0 mi · 24.8 mpg" */
     fun title(trip: TripDto, system: String): String {
         val parts = mutableListOf(UnitFormat.distanceKm(trip.distanceKm, system))
         UnitFormat.mpgFrom(trip.distanceKm, trip.fuelUsedL)?.let { parts += UnitFormat.economy(it, system) }
-        return parts.joinToString(" · ")
+        return "Drive: " + parts.joinToString(" · ")
     }
 
     /** "31 min · +17% vs usual for 10–30 mi" — the comparison only with a real baseline. */

@@ -12,7 +12,7 @@ class FuelTypeLabelTest {
     }
 
     @Test fun `unknown codes read Type N`() {
-        assertEquals("Type 0", fuelTypeLabel(0))
+        assertEquals("Not set", fuelTypeLabel(0))
         assertEquals("Type 2", fuelTypeLabel(2))
     }
 }

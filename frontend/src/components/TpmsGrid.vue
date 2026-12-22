@@ -46,9 +46,11 @@ const tires = computed(() =>
 );
 const by = computed(() => Object.fromEntries(tires.value.map((t) => [t.corner, t])) as Record<TireCorner, (typeof tires.value)[number]>);
 const headline = computed(() => tireHeadline(readings.value, props.placard ?? null));
-// The verdict is only as new as its oldest reading, so an old one carries its
-// age: "Tires OK · 12h ago".
+// "Tires OK" is only as new as its oldest reading, so an old one carries its
+// age: "Tires OK · 12h ago". A warning names its tire, whose own age shows
+// beside it.
 const headlineAge = computed(() => {
+  if (headline.value?.status !== "good") return null;
   const old = tires.value.filter((t) => t.last).map((t) => props.tsMs?.[t.corner] as number);
   return old.length ? agoLabel(Math.min(...old), props.nowMs ?? Date.now()) : null;
 });

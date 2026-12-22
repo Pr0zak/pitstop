@@ -200,7 +200,7 @@ export const WMO_CODE: Record<number, { label: string; icon: string }> = {
   85: { label: "snow showers", icon: "🌨" },
   86: { label: "snow showers", icon: "❄️" },
   95: { label: "thunderstorm", icon: "⛈" },
-  96: { label: "thunder + hail", icon: "⛈" },
+  96: { label: "thunderstorm with hail", icon: "⛈" },
   99: { label: "severe thunder", icon: "⛈" },
 };
 

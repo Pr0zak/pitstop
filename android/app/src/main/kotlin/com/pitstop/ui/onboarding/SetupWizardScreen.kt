@@ -388,7 +388,7 @@ private fun VehicleStep(
     onTest: () -> Unit,
 ) {
     Text(
-        "This phone logs as this vehicle.",
+        "Vehicle this phone logs as.",
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )

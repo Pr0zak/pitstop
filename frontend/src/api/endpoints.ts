@@ -807,12 +807,13 @@ export async function getFuelGradeBreakdown(
 
 /**
  * Fuelio's `fuel_type` numeric codes — best-effort label table.
+ * 0 is what Fuelio writes when no type was picked.
  * Codes vary by region/version of the Fuelio export. Any code not
  * in this table is shown as "Grade <N>". 100 is the most common
  * default in modern exports.
  */
 export const FUEL_GRADE_LABELS: Record<number, string> = {
-  0: "Diesel",
+  0: "Not set",
   1: "Regular (87)",
   2: "Mid-grade (89)",
   3: "Premium (91)",

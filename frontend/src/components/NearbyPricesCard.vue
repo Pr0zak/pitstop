@@ -139,7 +139,7 @@ const rows = computed(() =>
         v-else-if="res.status === 'quota_reached'"
         bare
         state="empty"
-        title="Monthly lookup limit reached — resets on the 1st"
+        title="Monthly lookup limit reached. Resets on the 1st."
         :message="`${res.usage.month_calls}/${res.usage.monthly_cap} lookups this month`"
       />
       <StateCard

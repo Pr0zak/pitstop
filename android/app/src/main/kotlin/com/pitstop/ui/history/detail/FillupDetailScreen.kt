@@ -238,7 +238,7 @@ internal fun FillupDetailContent(
                     add("Odometer" to UnitFormat.odometerMi(fillup.odo, system))
                     add("Tank" to if (fillup.isFull) "Full" else "Partial")
                     if (fillup.isMissed) add("Note" to "Previous fill-up missed")
-                    fillup.fuelType?.let {
+                    fillup.fuelType?.takeIf { it != 0 }?.let {
                         add("Fuel type" to fuelTypeLabel(it))
                     }
                     if (fillup.weatherTempC != null) {

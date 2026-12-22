@@ -190,7 +190,7 @@ private fun MpgOverTimeBody(
     val m = series.months.getOrNull(selected)
     Text(
         text = if (m == null) {
-            "Tap a point for details"
+            "Tap a point"
         } else {
             "${m.period.format(MONTH_YEAR)} · ${"%.1f".format(disp(m.mpg))} $unit · " +
                 "${m.fills} fill-up${if (m.fills == 1) "" else "s"}\n3-mo median ${"%.1f".format(disp(m.median3))}"

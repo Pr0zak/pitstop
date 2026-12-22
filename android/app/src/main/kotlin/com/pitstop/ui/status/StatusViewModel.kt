@@ -344,7 +344,7 @@ class StatusViewModel @Inject constructor(
             )
             loadProblem.value = when {
                 exc is retrofit2.HttpException && (exc.code() == 401 || exc.code() == 403) ->
-                    "The server rejected the Query token"
+                    "Query token rejected"
                 exc is retrofit2.HttpException -> "The server answered with error ${exc.code()}"
                 else -> "Can't reach the server"
             }
@@ -356,7 +356,7 @@ class StatusViewModel @Inject constructor(
                 "home refresh: configured slug not found",
                 mapOf("slug" to slug, "available" to vehicles.map { it.slug }),
             )
-            loadProblem.value = "Vehicle \"$slug\" isn't on the server"
+            loadProblem.value = "Vehicle \"$slug\" not on server"
             clearHomeData()
             return
         }

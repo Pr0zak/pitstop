@@ -110,6 +110,23 @@ class ScreenShots {
         }
     }
 
+    /** Parked overnight, all four fine: the green line carries the readings' age. */
+    @Test fun homeTiresOld() = shot("home_tires_old") {
+        androidx.compose.foundation.layout.Box(Modifier.padding(16.dp)) {
+            com.pitstop.ui.components.TiresCard(
+                tires = com.pitstop.domain.VehicleSignals.Corner.entries.map {
+                    com.pitstop.domain.VehicleSignals.Tire(it, 262.0, 22.0, low = false, tsMs = Fixtures.NOW - 12 * 3_600_000L)
+                },
+                newestMs = Fixtures.NOW - 12 * 3_600_000L,
+                nowMs = Fixtures.NOW,
+                system = "imperial",
+                placardFrontKpa = Fixtures.homeTires.placardFrontKpa,
+                placardRearKpa = Fixtures.homeTires.placardRearKpa,
+                onClick = {},
+            )
+        }
+    }
+
     /** Mid-drive: FL and FR have woken and reported; RL and RR still show last night's values, greyed. */
     @Test fun homeTiresLast() = shot("home_tires_last") {
         val fresh = Fixtures.NOW - 30_000L
@@ -371,7 +388,7 @@ class ScreenShots {
 
     /**
      * Home's one Needs attention card with insights merged in: red findings
-     * as rows (one, then three), the amber-only "Insights · N to watch" row
+     * as rows (one, then three), the amber-only "N insights" row
      * on its own, and nothing at all when all is clear.
      */
     @Test fun homeInsights() = shot("home_insights") {

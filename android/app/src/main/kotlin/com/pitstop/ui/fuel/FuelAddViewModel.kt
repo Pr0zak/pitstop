@@ -168,9 +168,10 @@ val FUEL_TYPES: List<FuelTypeOption> = listOf(
     FuelTypeOption(400, "LPG"),
 )
 
-/** Label for a stored fuel-type code; codes outside [FUEL_TYPES] read "Type N". */
+/** Label for a stored fuel-type code. Fuelio writes 0 for "unknown"; other
+ *  codes outside [FUEL_TYPES] read "Type N". */
 fun fuelTypeLabel(code: Int): String =
-    FUEL_TYPES.firstOrNull { it.code == code }?.label ?: "Type $code"
+    if (code == 0) "Not set" else FUEL_TYPES.firstOrNull { it.code == code }?.label ?: "Type $code"
 
 private const val MI_TO_KM = 1.609344
 private const val GAL_TO_L = 3.785411784
