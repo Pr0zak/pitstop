@@ -826,3 +826,14 @@ both clients would break the parity rule (ADR-013) and duplicate thresholds.
 are also shorter; the "best speed" bands include acceleration) — each card's `how` says what
 was compared so the reader can judge. Station-level MPG is not offered: fill-ups carry no
 station. Adding a card means adding a builder and a test; the clients need no change.
+
+## ADR-028 — A fill-up can be filled in from a photo, read on the phone by Gemini Nano
+
+**Status:** Test build 2026-12-22, not released.
+
+**Decision.** The quick "Log fill-up" sheet can take or pick a photo of the pump or receipt. Gemini Nano (AICore, through ML Kit's Prompt API, `com.google.mlkit:genai-prompt`) transcribes total, volume, price and unit as JSON. The user reviews the fields and saves as before.
+
+- **The model only transcribes.** `domain/FillupPhoto` decides what is usable: total must equal volume × price within 2 cents. Numbers that disagree are shown as read, with a warning. A dropped 9/10 cent is restored only when that makes the photo's own numbers agree.
+- **On the phone only.** The photo goes to no server, and a photo taken from the sheet is deleted after the read. ML Kit does report device information and usage metrics to Google; the Play Data safety form has to cover that.
+- **Phone-only feature, by necessity.** The web has no equivalent, an exception to ADR-013. Phones without the model never see the buttons. A Pixel 9a reports `FEATURE_NOT_FOUND` for the Prompt API, so the model's reading can only be tested on a supported phone (Pixel 10 or later among Pixels, plus the other Pixel 9 models).
+- **Structured output is not used.** ML Kit still marks it experimental; the reply is parsed leniently instead.
