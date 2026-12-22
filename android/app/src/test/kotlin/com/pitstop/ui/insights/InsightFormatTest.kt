@@ -43,10 +43,8 @@ class InsightFormatTest {
     }
 
     @Test fun `attention line counts bad only and watch separately`() {
-        assertEquals("1 needs attention · 2 to watch", InsightFormat.attentionLine(1, 2))
-        assertEquals("Nothing needs attention · 2 to watch", InsightFormat.attentionLine(0, 2))
-        assertEquals("3 need attention", InsightFormat.attentionLine(3, 0))
-        assertEquals("Nothing needs attention", InsightFormat.attentionLine(0, 0))
+        assertEquals("4 to check", InsightFormat.checkLine(4))
+        assertEquals("Nothing to check", InsightFormat.checkLine(0))
     }
 
     @Test fun `progress reads as have of need`() {

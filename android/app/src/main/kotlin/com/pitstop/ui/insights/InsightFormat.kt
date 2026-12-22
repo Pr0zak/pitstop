@@ -74,19 +74,10 @@ internal object InsightFormat {
     }
 
     /**
-     * The one attention rule shared by Home, the Car tab and Insights:
-     * "needs attention" counts red (bad) findings only; amber (watch)
-     * findings are "to watch". "1 needs attention · 2 to watch",
-     * "Nothing needs attention · 2 to watch", "Nothing needs attention".
+     * The one line Insights and the Car tab lead with: how many findings are
+     * red (bad) or amber (watch). "4 to check", "Nothing to check".
      */
-    fun attentionLine(bad: Int, watch: Int): String {
-        val head = when (bad) {
-            0 -> "Nothing needs attention"
-            1 -> "1 needs attention"
-            else -> "$bad need attention"
-        }
-        return if (watch > 0) "$head · $watch to watch" else head
-    }
+    fun checkLine(count: Int): String = if (count > 0) "$count to check" else "Nothing to check"
 
     /** "2 of 7 days". */
     fun progress(have: Double, need: Double, unit: String?): String =

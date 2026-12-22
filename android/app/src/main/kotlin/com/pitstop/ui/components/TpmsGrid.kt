@@ -72,6 +72,10 @@ fun TpmsGrid(
     Column(modifier.fillMaxWidth().semantics { contentDescription = "Tire pressures" }) {
         VehicleSignals.tireHeadline(tires, placardFrontKpa, placardRearKpa)?.let { (st, text) ->
             val c = statusColor(st, strong = true)
+            // The verdict is only as new as its oldest reading, so an old one
+            // carries its age: "Tires OK · 12h ago".
+            val oldest = tires.filter { VehicleSignals.tireIsLast(it.tsMs, nowMs) }.mapNotNull { it.tsMs }.minOrNull()
+            val line = if (oldest != null && nowMs != null) "$text · ${VehicleSignals.ageLabel(oldest, nowMs)}" else text
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -80,7 +84,7 @@ fun TpmsGrid(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.size(8.dp).background(c, CircleShape))
-                Text(text, style = MaterialTheme.typography.labelLarge, color = c, modifier = Modifier.padding(start = 8.dp))
+                Text(line, style = MaterialTheme.typography.labelLarge, color = c, modifier = Modifier.padding(start = 8.dp))
             }
         }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {

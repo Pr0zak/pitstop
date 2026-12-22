@@ -136,7 +136,7 @@ class FuelWidgetProvider : AppWidgetProvider() {
             entry.appPrefs().viewVehicleSlug.first(),
             secrets.settings.vehicleSlug,
         )
-        if (slug.isEmpty()) return WidgetData(null, "set slug in app")
+        if (slug.isEmpty()) return WidgetData(null, "no vehicle set")
         val vehicles = entry.api().getVehicles()
         val vehicle = vehicles.firstOrNull { it.slug == slug }
             ?: return WidgetData(null, "no vehicle")

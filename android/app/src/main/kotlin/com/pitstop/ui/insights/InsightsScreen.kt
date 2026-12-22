@@ -288,11 +288,6 @@ internal fun InsightsContent(
 @Composable
 private fun Intro(data: InsightsResponseDto?, refreshFailed: Boolean) {
     Column(Modifier.fillMaxWidth().padding(top = 4.dp, start = 4.dp, end = 4.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            "Relationship cards use all data. Health checks use recent days.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
         updatedLabel(data?.generatedAt)?.let {
             Text(it, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
@@ -309,7 +304,7 @@ private fun Intro(data: InsightsResponseDto?, refreshFailed: Boolean) {
                 CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp, color = MaterialTheme.ext.info)
                 Spacer(Modifier.width(10.dp))
                 Text(
-                    "Still analysing ${if (pending == 1) "1 trip" else "$pending trips"}. Some cards are not complete yet.",
+                    "Analysing ${if (pending == 1) "1 trip" else "$pending trips"}…",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -317,7 +312,7 @@ private fun Intro(data: InsightsResponseDto?, refreshFailed: Boolean) {
         }
         if (refreshFailed) {
             Text(
-                "Couldn't refresh. Showing the last result.",
+                "Couldn't refresh",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.ext.warn,
             )
@@ -345,9 +340,9 @@ internal fun statusLook(status: String): StatusLook {
     val cs = MaterialTheme.colorScheme
     return when (status) {
         "good" -> StatusLook("Good", ext.good, ext.goodContainer)
-        "watch" -> StatusLook("Keep an eye on", ext.warn, ext.warnContainer)
-        "bad" -> StatusLook("Needs attention", ext.bad, ext.badContainer)
-        "learning" -> StatusLook("Learning", cs.onSurfaceVariant, cs.onSurfaceVariant.copy(alpha = 0.12f))
+        "watch" -> StatusLook("Watch", ext.warn, ext.warnContainer)
+        "bad" -> StatusLook("Check", ext.bad, ext.badContainer)
+        "learning" -> StatusLook("Collecting data", cs.onSurfaceVariant, cs.onSurfaceVariant.copy(alpha = 0.12f))
         else -> StatusLook("Insight", ext.info, ext.infoContainer)
     }
 }
@@ -382,20 +377,13 @@ private fun AttentionPanel(cards: List<InsightCardDto>, onJump: (String) -> Unit
             Row(Modifier.fillMaxWidth().padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = tint, modifier = Modifier.size(28.dp))
                 Spacer(Modifier.width(12.dp))
-                Column {
-                    Text("Nothing needs attention", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                    Text(
-                        "All checks normal for this period.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                Text(InsightFormat.checkLine(0), style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
             }
             return@Card
         }
         Column(Modifier.fillMaxWidth().padding(top = 14.dp, bottom = 6.dp)) {
             Text(
-                InsightFormat.attentionLine(cards.count { it.status == "bad" }, cards.count { it.status == "watch" }),
+                InsightFormat.checkLine(cards.size),
                 style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier.padding(horizontal = 16.dp).semantics { heading() },
             )
@@ -563,7 +551,7 @@ internal fun InsightCard(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(
-                                "How this is calculated",
+                                "Method",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.weight(1f),
@@ -604,13 +592,13 @@ internal fun InsightsEntryCard(ui: InsightsUi, onOpen: () -> Unit, modifier: Mod
     val (line, color) = when {
         data == null && ui.loading -> "Loading insights…" to MaterialTheme.colorScheme.onSurfaceVariant
         data == null -> "Insights" to MaterialTheme.colorScheme.onSurfaceVariant
-        attention.isEmpty() -> "Nothing needs attention" to ext.good
-        else -> InsightFormat.attentionLine(attention.count { it.status == "bad" }, attention.count { it.status == "watch" }) to
+        attention.isEmpty() -> InsightFormat.checkLine(0) to ext.good
+        else -> InsightFormat.checkLine(attention.size) to
             (if (attention.any { it.status == "bad" }) ext.bad else ext.warn)
     }
     val detail = when {
         attention.isNotEmpty() -> attention.joinToString(", ") { it.title }
-        data != null -> "${data.insights.count { it.status != "learning" }} findings, none needing attention"
+        data != null -> "${data.insights.count { it.status != "learning" }} insights"
         else -> null
     }
     Card(
@@ -660,6 +648,6 @@ internal fun criticalInsights(data: InsightsResponseDto?): List<InsightCardDto> 
     return data.insights.filter { it.status == "bad" }.sortedBy { rank[it.id] ?: Int.MAX_VALUE }
 }
 
-/** How many amber ("watch") findings there are: Home's "Insights · N to watch" row. */
+/** How many amber ("watch") findings there are: Home's "N insights" row. */
 internal fun watchInsightCount(data: InsightsResponseDto?): Int =
     data?.insights?.count { it.status == "watch" } ?: 0

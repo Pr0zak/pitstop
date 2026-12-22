@@ -37,7 +37,7 @@ def test_cold_weather_needs_enough_trips_then_compares_bins() -> None:
     assert card["value"] == 25
     labels = [b["label"] for b in card["chart"]["bars"]]
     assert labels == ["Below 32°F", "50–70°F"]
-    assert "on days below 32 °F (15.0)" in card["headline"]
+    assert "Days below 32 °F: 15.0." in card["headline"]
 
 
 def test_short_trips_compares_under_10_with_over_20() -> None:
@@ -45,7 +45,7 @@ def test_short_trips_compares_under_10_with_over_20() -> None:
     trips += [_trip(50 + i, minutes=30, miles=20, mpg=24) for i in range(10)]
     card = ins.short_trips(trips)
     assert card["value"] == 50
-    assert "50% of all trips" in card["detail"]
+    assert "50% of trips" in card["detail"]
 
 
 def test_fuel_rate_is_grams_per_second() -> None:
@@ -91,8 +91,7 @@ def test_tire_leak_detects_loss_before_air_up() -> None:
     steady = _hourly([(0, 33), (12, 33), (24, 33), (26, 33)])
     card = ins.tire_leak({"fl": steady, "fr": fr, "rl": steady, "rr": steady}, 241.3, -0.5)
     assert card["status"] == "bad"
-    assert card["headline"].startswith("Front right was losing 4.0 psi a day")
-    assert "before air was added" in card["headline"]
+    assert card["headline"].startswith("Front right lost 4.0 psi a day. Air added ")
     assert card["value_unit"] == "psi/day"
 
 
@@ -110,7 +109,7 @@ def test_leaking_corners_is_the_card_rule_and_names_every_tire() -> None:
     assert leaks["fr"][1] is None  # no air added since
     card = ins.tire_leak(hourly, None, -0.5)
     assert card["headline"].startswith("Front right is losing 2.0 psi a day")
-    assert card["headline"].endswith("Also slipping: RR (1.4 psi a week).")
+    assert card["headline"].endswith("Also RR (1.4 psi a week).")
     assert ins.leaking_corners({"fl": steady}, -0.5)[0] == {}
 
 
@@ -171,3 +170,15 @@ def test_order_cards_attention_worst_first() -> None:
     assert out["attention"] == ["c", "a"]
     assert all("window" in c for c in out["insights"])
     assert [g["id"] for g in out["groups"]] == ["fuel", "engine", "tires", "cost"]
+
+
+def test_trend_never_compares_a_day_with_itself() -> None:
+    # 14 days of data used to be both the "first month" and the "last 14 days",
+    # so the card always read "unchanged".
+    days = [f"2026-11-{d:02d}" for d in range(1, 26)]
+    card = ins.airflow({d: 90.0 for d in days[:14]})
+    assert card["status"] == "learning"
+    assert card["progress"] == {"have": 14, "need": ins.TREND_MIN_DAYS, "unit": "days"}
+    # 5 days at 90, then 14 at 72: a 20% drop, not diluted by shared days.
+    daily = {d: 90.0 if i < 5 else 72.0 for i, d in enumerate(days[:19])}
+    assert ins.airflow(daily)["headline"] == "Airflow is 20% lower than at first."

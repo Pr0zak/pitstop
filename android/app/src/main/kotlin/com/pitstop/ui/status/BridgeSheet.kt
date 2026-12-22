@@ -217,7 +217,7 @@ internal fun BridgeControlCard(
                     ((System.currentTimeMillis() - it) / 1000L).coerceAtLeast(0L)
                 }
                 val (obdText, obdColor) = when (ageS) {
-                    null -> "OBD: no frames yet" to MaterialTheme.colorScheme.onSurfaceVariant
+                    null -> "OBD: no data yet" to MaterialTheme.colorScheme.onSurfaceVariant
                     in 0..9 -> "OBD: healthy (${ageS}s)" to MaterialTheme.ext.good
                     in 10..59 -> "OBD: degraded (${ageS}s)" to MaterialTheme.colorScheme.onSurfaceVariant
                     else -> "OBD: offline (${ageS}s)" to MaterialTheme.colorScheme.error
@@ -253,10 +253,10 @@ private fun activeCollectorsLabel(status: com.pitstop.service.BridgeStatus): Str
     // "OBD active"; otherwise fall back to the device-presence hint.
     return when (status.phase) {
         com.pitstop.service.BridgePhase.Connected ->
-            if (status.lastObdFrameAtMs != null) "Capturing" else "Connected — waiting for frames"
-        com.pitstop.service.BridgePhase.Scanning -> "Looking for the WiCAN"
-        com.pitstop.service.BridgePhase.Connecting -> "Linking up"
-        com.pitstop.service.BridgePhase.Disconnected -> "Link dropped — retrying"
+            if (status.lastObdFrameAtMs != null) "Capturing" else "Connected, no data yet"
+        com.pitstop.service.BridgePhase.Scanning -> "Searching for WiCAN"
+        com.pitstop.service.BridgePhase.Connecting -> "Connecting"
+        com.pitstop.service.BridgePhase.Disconnected -> "Reconnecting"
         com.pitstop.service.BridgePhase.Error -> "Stopped"
         com.pitstop.service.BridgePhase.Idle -> "Not running"
     }

@@ -56,10 +56,10 @@ DISPLACEMENT_L = 3.471
 GASOLINE_G_PER_L = 749.9
 
 GROUPS: list[dict[str, str]] = [
-    {"id": "fuel", "title": "Fuel economy", "subtitle": "Fuel economy factors"},
-    {"id": "engine", "title": "Engine health", "subtitle": "Sensor checks"},
-    {"id": "tires", "title": "Tires & brakes", "subtitle": "Pressure, wear and braking"},
-    {"id": "cost", "title": "Cost", "subtitle": "Fuel prices and costs"},
+    {"id": "fuel", "title": "Fuel economy"},
+    {"id": "engine", "title": "Engine health"},
+    {"id": "tires", "title": "Tires & brakes"},
+    {"id": "cost", "title": "Cost"},
 ]
 
 STATUS_RANK = {"bad": 0, "watch": 1, "good": 2, "info": 3, "learning": 4}
@@ -273,6 +273,10 @@ _TEMP_BINS = [
 ]
 
 
+def _cap(t: str) -> str:
+    return t[:1].upper() + t[1:]
+
+
 def _temp_phrase(label: str) -> str:
     """'Below 32°F' -> 'days below 32 °F'; '50–70°F' -> '50–70 °F days'."""
     t = label.replace("°F", " °F")
@@ -283,9 +287,8 @@ def _temp_phrase(label: str) -> str:
 
 def cold_weather(trips: Sequence[Trip]) -> dict[str, Any]:
     how = (
-        "Each trip's MPG comes from the engine's own fuel-flow reading. Trips are "
-        "grouped by the outside temperature at the time, and each bar is total miles "
-        "divided by total gallons for that group."
+        "Trips grouped by outside temperature. MPG is total miles divided by total gallons, "
+        "from engine fuel flow."
     )
     title = "Outside temperature"
     usable = [t for t in trips if t.mpg is not None and t.temp_c is not None]
@@ -294,7 +297,7 @@ def cold_weather(trips: Sequence[Trip]) -> dict[str, Any]:
             "cold_weather",
             "fuel",
             title,
-            "Needs more trips with fuel data to compare temperatures.",
+            "Not enough data yet.",
             how=how,
             have=len(usable),
             need=15,
@@ -311,7 +314,7 @@ def cold_weather(trips: Sequence[Trip]) -> dict[str, Any]:
             "cold_weather",
             "fuel",
             title,
-            "All trips were in a similar temperature range.",
+            "Not enough data yet.",
             how=how,
             have=len(bars),
             need=2,
@@ -321,11 +324,11 @@ def cold_weather(trips: Sequence[Trip]) -> dict[str, Any]:
     worst = min(bars, key=lambda b: b["mpg"])
     drop = _pct(worst["mpg"], best["mpg"])
     if abs(drop) < 4:
-        headline = "Outside temperature barely changes fuel economy."
+        headline = "Little effect on MPG."
     else:
         headline = (
-            f"MPG is best on {_temp_phrase(best['label'])} ({best['mpg']:.1f}) and "
-            f"{abs(drop):.0f}% lower on {_temp_phrase(worst['label'])} ({worst['mpg']:.1f})."
+            f"Best on {_temp_phrase(best['label'])}: {best['mpg']:.1f} MPG. "
+            f"{_cap(_temp_phrase(worst['label']))}: {worst['mpg']:.1f}."
         )
     return _card(
         "cold_weather",
@@ -352,8 +355,7 @@ _DUR_BINS = [
 
 def short_trips(trips: Sequence[Trip]) -> dict[str, Any]:
     how = (
-        "Trips are grouped by how long the engine ran. Each bar is total miles "
-        "divided by total gallons for trips of that length."
+        "Trips grouped by engine run time. MPG is total miles divided by total gallons."
     )
     title = "Short trips"
     usable = [t for t in trips if t.mpg is not None]
@@ -362,7 +364,7 @@ def short_trips(trips: Sequence[Trip]) -> dict[str, Any]:
             "short_trips",
             "fuel",
             title,
-            "Needs more trips with fuel data to compare trip lengths.",
+            "Not enough data yet.",
             how=how,
             have=len(usable),
             need=15,
@@ -381,16 +383,12 @@ def short_trips(trips: Sequence[Trip]) -> dict[str, Any]:
         [_bar(lbl, m, n, best is not None and lbl == best[0]) for lbl, m, n in bars], "mpg"
     )
     if short_mpg is None or long_mpg is None or n_short < 3 or n_long < 3:
-        headline = f"{share:.0f}% of trips are under 10 minutes."
+        headline = f"{share:.0f}% of trips are under 10 min."
         value = None
     else:
         drop = _pct(short_mpg, long_mpg)
         value = _r(abs(drop), 0)
-        headline = (
-            f"Trips under 10 minutes average {short_mpg:.1f} MPG, "
-            f"{abs(drop):.0f}% {'worse' if drop < 0 else 'better'} than trips over 20 minutes "
-            f"({long_mpg:.1f})."
-        )
+        headline = f"Under 10 min: {short_mpg:.1f} MPG. Over 20 min: {long_mpg:.1f}."
     return _card(
         "short_trips",
         "fuel",
@@ -398,8 +396,8 @@ def short_trips(trips: Sequence[Trip]) -> dict[str, Any]:
         "watch" if share >= 50 else "info",
         headline,
         value=value,
-        value_unit="% worse" if value is not None else None,
-        detail=f"{share:.0f}% of all trips are under 10 minutes.",
+        value_unit=None if value is None else "% worse" if drop < 0 else "% better",
+        detail=None if value is None else f"{share:.0f}% of trips are under 10 min.",
         chart=chart,
         how=how,
         sample=f"{len(usable)} trips",
@@ -412,9 +410,8 @@ def idle_cost(
     """trips: the last 12 months. idle_gs: typical fuel flow while stopped
     with the engine running, grams per second."""
     how = (
-        "Idle time is how long the engine ran while the car stood still, summed over "
-        "all trips. The fuel it burned comes from the engine's measured fuel flow "
-        "while stopped, and the cost uses the latest fill-up price."
+        "Engine time while stopped, across all trips. Fuel is from measured fuel flow, cost "
+        "from the latest fill-up price."
     )
     title = "Idling"
     idle_trips = [t for t in trips if t.idle_s is not None]
@@ -423,7 +420,7 @@ def idle_cost(
             "idle_cost",
             "fuel",
             title,
-            "Needs fuel-flow readings while stopped to price your idle time.",
+            "Not enough data yet.",
             how=how,
             have=0,
             need=1,
@@ -440,18 +437,18 @@ def idle_cost(
         months[_month(t.start)] += (t.idle_s or 0) / 3600 * gal_h * (price_per_gal or 1)
     keys = sorted(months)[-12:]
     unit = "$" if price_per_gal else "gal"
-    money = f"${cost:,.0f} ({gal:.1f} gal)" if cost is not None else f"{gal:.1f} gal"
+    money = f"${cost:,.0f} of fuel ({gal:.1f} gal)" if cost is not None else f"{gal:.1f} gal"
     return _card(
         "idle_cost",
         "fuel",
         title,
         "watch" if share >= 25 else "info",
-        f"Idling burned {money} in the last 12 months.",
+        f"{money} burned idling.",
         value=_r(cost if cost is not None else gal, 0),
         value_unit="$" if cost is not None else "gal",
         detail=(
-            f"The engine idled {idle_h:.1f} hours, {share:.0f}% of its running time, "
-            f"burning about {gal_h:.2f} gal an hour while stopped."
+            f"{idle_h:.1f} hours idling, {share:.0f}% of engine time. "
+            f"About {gal_h:.2f} gal an hour."
         ),
         chart=_bars([_bar(_month_label(k), months[k]) for k in keys], unit),
         how=how,
@@ -463,8 +460,7 @@ def best_speed(bins: dict[int, Sequence[float]]) -> dict[str, Any]:
     """bins: 5-mph band floor -> [sum of mph, sum of fuel g/s, samples],
     summed over every trip's 2-second samples."""
     how = (
-        "Every two seconds of driving is filed by road speed. For each 5-mph band, "
-        "fuel economy is the average speed divided by the average fuel flow."
+        "Average speed divided by average fuel flow, in 5-mph bands."
     )
     title = "Most efficient speed"
     rows = []
@@ -477,7 +473,7 @@ def best_speed(bins: dict[int, Sequence[float]]) -> dict[str, Any]:
             "best_speed",
             "fuel",
             title,
-            "Needs more driving with fuel-flow readings across a range of speeds.",
+            "Not enough data yet.",
             how=how,
             have=len(rows),
             need=4,
@@ -502,7 +498,7 @@ def best_speed(bins: dict[int, Sequence[float]]) -> dict[str, Any]:
         "fuel",
         title,
         "info",
-        f"Most efficient speed: {label(best[0])} mph ({best[1]:.0f} MPG).",
+        f"{label(best[0])} mph: {best[1]:.0f} MPG.",
         value=_r(best[1], 0),
         value_unit="mpg",
         detail=detail,
@@ -514,9 +510,8 @@ def best_speed(bins: dict[int, Sequence[float]]) -> dict[str, Any]:
 
 def wind_rain(trips: Sequence[Trip]) -> dict[str, Any]:
     how = (
-        "Trips are split by the weather recorded for them: calm (wind under 9 mph) vs "
-        "windy (16 mph and up), and dry vs wet (any rain). Bars are total miles "
-        "divided by total gallons."
+        "Calm is wind under 9 mph, windy is 16 mph and up. Wet is any rain. MPG is total "
+        "miles divided by total gallons."
     )
     title = "Wind & rain"
     usable = [t for t in trips if t.mpg is not None]
@@ -527,8 +522,8 @@ def wind_rain(trips: Sequence[Trip]) -> dict[str, Any]:
     bars: list[dict[str, Any]] = []
     parts: list[str] = []
     for a_lbl, a, b_lbl, b, what in (
-        ("Calm", calm, "Windy", windy, "strong wind"),
-        ("Dry", dry, "Rain", wet, "rain"),
+        ("Calm", calm, "Windy", windy, "Strong wind"),
+        ("Dry", dry, "Rain", wet, "Rain"),
     ):
         am, an = _mpg_of(a)
         bm, bn = _mpg_of(b)
@@ -536,27 +531,25 @@ def wind_rain(trips: Sequence[Trip]) -> dict[str, Any]:
             bars += [_bar(a_lbl, am, an), _bar(b_lbl, bm, bn, True)]
             d = _pct(bm, am)
             parts.append(
-                f"{what} cost {abs(d):.0f}%" if d < -2 else f"{what} made no real difference"
+                f"{what}: {abs(d):.0f}% lower MPG." if d < -2 else f"{what}: no loss."
             )
     if not bars:
         return _learning(
             "wind_rain",
             "fuel",
             title,
-            "Needs at least 5 windy or rainy trips with fuel data.",
+            "Not enough data yet.",
             how=how,
             have=max(len(windy), len(wet)),
             need=5,
             unit="trips",
         )
-    joined = " and ".join(parts)
-    headline = joined[:1].upper() + joined[1:] + "."
     return _card(
         "wind_rain",
         "fuel",
         title,
         "info",
-        headline[0].upper() + headline[1:],
+        " ".join(parts),
         chart=_bars(bars, "mpg"),
         how=how,
         sample=f"{len(usable)} trips",
@@ -564,7 +557,9 @@ def wind_rain(trips: Sequence[Trip]) -> dict[str, Any]:
 
 
 def towing(trips: Sequence[Trip]) -> dict[str, Any]:
-    how = "Trips you marked as towing are compared with all other trips, by total miles divided by total gallons."
+    how = (
+        "Trips marked as towing vs all others. MPG is total miles divided by total gallons."
+    )
     title = "Towing"
     tow = [t for t in trips if t.towing]
     norm = [t for t in trips if not t.towing]
@@ -587,9 +582,9 @@ def towing(trips: Sequence[Trip]) -> dict[str, Any]:
         "fuel",
         title,
         "info",
-        f"Towing: {tm:.1f} MPG, {abs(d):.0f}% below normal ({nm:.1f}).",
+        f"{tm:.1f} MPG towing, {nm:.1f} normally.",
         value=_r(abs(d), 0),
-        value_unit="% worse",
+        value_unit="% worse" if d < 0 else "% better",
         chart=_bars([_bar("Normal", nm, nn), _bar("Towing", tm, tn, True)], "mpg"),
         how=how,
         sample=f"{tn} towing trips",
@@ -627,9 +622,8 @@ def hard_events(samples: Sequence[Sample]) -> tuple[int, int]:
 def driving_style(trips: Sequence[Trip], feats: Sequence[dict[str, Any] | None]) -> dict[str, Any]:
     """feats[i]: stored features of trips[i] (hard_acc, hard_brk, n)."""
     how = (
-        "Hard starts and hard stops (speed changing faster than "
-        "about a quarter of a g) are counted per 10 miles. Trips are ranked by that and split into "
-        "three equal groups; bars are each group's total miles divided by total gallons."
+        "Trips ranked by hard starts and stops (over about 0.25 g) per 10 miles, in three "
+        "equal groups. MPG is total miles divided by total gallons."
     )
     title = "Driving style"
     rows = []
@@ -642,7 +636,7 @@ def driving_style(trips: Sequence[Trip], feats: Sequence[dict[str, Any] | None])
             "driving_style",
             "fuel",
             title,
-            "Needs more trips with speed and fuel data to rank your driving.",
+            "Not enough data yet.",
             how=how,
             have=len(rows),
             need=15,
@@ -666,7 +660,7 @@ def driving_style(trips: Sequence[Trip], feats: Sequence[dict[str, Any] | None])
             "driving_style",
             "fuel",
             title,
-            "Not enough fuel data in each group yet.",
+            "Not enough data yet.",
             how=how,
             have=len(rows),
             need=15,
@@ -678,12 +672,12 @@ def driving_style(trips: Sequence[Trip], feats: Sequence[dict[str, Any] | None])
         "fuel",
         title,
         "info",
-        f"Gentle trips average {g:.1f} MPG; hard trips {h:.1f} MPG, {abs(d):.0f}% {'less' if d < 0 else 'more'}.",
+        f"Gentle trips: {g:.1f} MPG. Hard trips: {h:.1f}.",
         value=_r(abs(d), 0),
         value_unit="% gap",
         detail=(
-            f"Gentle trips have about {stats[0][2]:.1f} hard starts or stops per 10 mi; "
-            f"hard ones about {stats[2][2]:.1f}."
+            f"Hard starts and stops per 10 mi: {stats[0][2]:.1f} gentle, "
+            f"{stats[2][2]:.1f} hard."
         ),
         chart=_bars(bars, "mpg"),
         how=how,
@@ -694,8 +688,8 @@ def driving_style(trips: Sequence[Trip], feats: Sequence[dict[str, Any] | None])
 def cylinder_mode(trips: Sequence[Trip], feats: Sequence[dict[str, Any] | None]) -> dict[str, Any]:
     """feats[i]["cyl"]: {band: [moving samples, samples on 3 cylinders]}."""
     how = (
-        "The engine reports how many cylinders are firing. While the car is moving, we "
-        "measure how much of the time it ran on 3 instead of 6, by road type."
+        "Share of moving time on 3 of 6 cylinders, by road type. The engine shuts off half "
+        "its cylinders at light, steady load."
     )
     title = "3-cylinder cruising"
     bands: dict[str, list[int]] = {"City": [0, 0], "Suburban": [0, 0], "Highway": [0, 0]}
@@ -719,7 +713,7 @@ def cylinder_mode(trips: Sequence[Trip], feats: Sequence[dict[str, Any] | None])
             "cylinder_mode",
             "fuel",
             title,
-            "Needs about 10 minutes of driving with cylinder data.",
+            "Not enough data yet.",
             how=how,
             have=moving * 2 // 60,
             need=10,
@@ -727,27 +721,22 @@ def cylinder_mode(trips: Sequence[Trip], feats: Sequence[dict[str, Any] | None])
         )
     share = sum(v[1] for v in bands.values()) / moving * 100
     bars = [_bar(b, v[1] / v[0] * 100, v[0]) for b, v in bands.items() if v[0] >= 30]
-    detail = "Cylinder deactivation shuts off half the cylinders at light, steady load."
+    detail = None
     if len(pairs) >= 8:
         pairs.sort(key=lambda p: p[0])
         half = len(pairs) // 2
         lo_m, _ = _mpg_of(t for _, t in pairs[:half])
         hi_m, _ = _mpg_of(t for _, t in pairs[half:])
         if lo_m and hi_m:
-            detail += (
-                f" Trips with more 3-cylinder time averaged {hi_m:.1f} MPG vs "
-                f"{lo_m:.1f} for trips with less."
-            )
+            detail = f"More 3-cylinder time: {hi_m:.1f} MPG. Less: {lo_m:.1f}."
     else:
-        detail += (
-            f" The MPG comparison unlocks after 8 trips with cylinder data ({len(pairs)} so far)."
-        )
+        detail = f"MPG comparison: {len(pairs)} of 8 trips."
     return _card(
         "cylinder_mode",
         "fuel",
         title,
         "info",
-        f"The engine ran on 3 cylinders {share:.0f}% of the time while moving.",
+        f"On 3 cylinders {share:.0f}% of driving time.",
         value=_r(share, 0),
         value_unit="% of driving",
         detail=detail,
@@ -761,8 +750,8 @@ def tire_pressure_mpg(trips: Sequence[Trip], trip_psi_below: dict[int, float]) -
     """trip_psi_below: trip index -> average psi below the door placard
     during that trip (negative = above placard)."""
     how = (
-        "For each trip we take the average of the four tire pressures against the door "
-        "placard, then compare MPG on trips with softer tires with trips with firmer ones."
+        "Average of the four tires vs the door placard, per trip. MPG compared between softer "
+        "and firmer trips."
     )
     title = "Tire pressure vs MPG"
     pairs = [
@@ -775,7 +764,7 @@ def tire_pressure_mpg(trips: Sequence[Trip], trip_psi_below: dict[int, float]) -
             "tire_pressure_mpg",
             "fuel",
             title,
-            "Needs tire readings from drives.",
+            "Not enough data yet.",
             how=how,
             have=len(pairs),
             need=10,
@@ -793,7 +782,7 @@ def tire_pressure_mpg(trips: Sequence[Trip], trip_psi_below: dict[int, float]) -
             "fuel",
             title,
             "info",
-            "Tire pressure was steady; no MPG difference.",
+            "Pressure was steady, nothing to compare.",
             how=how,
             sample=f"{len(pairs)} trips",
         )
@@ -803,7 +792,7 @@ def tire_pressure_mpg(trips: Sequence[Trip], trip_psi_below: dict[int, float]) -
         "fuel",
         title,
         "info",
-        f"At {spread:.1f} psi lower tire pressure: {sm:.1f} MPG vs {fm:.1f}, {abs(d):.0f}% {'less' if d < 0 else 'more'}.",
+        f"Tires {spread:.1f} psi lower: {sm:.1f} MPG vs {fm:.1f}.",
         value=_r(abs(d), 0),
         value_unit="% gap",
         chart=_bars([_bar("Firmer", fm, fn), _bar("Softer", sm, sn, True)], "mpg"),
@@ -828,9 +817,8 @@ def _combine(meds: Iterable[Sequence[float] | None]) -> tuple[float, int] | None
 def fuel_trim_split(days: Sequence[dict[str, Any]]) -> dict[str, Any]:
     """days: stored day features for the window (last 30 days)."""
     how = (
-        "Fuel trim is how much fuel the computer adds (+) or removes (−) to hit the "
-        "right mixture. We add the short- and long-term trims for each bank of the engine "
-        "and compare idle (stopped, warm) with steady cruising. Within ±5% is healthy."
+        "Fuel the computer adds (+) or removes (−) to hold the right mixture. Short- plus "
+        "long-term trim, per bank, at warm idle and steady cruise. Within ±5% is healthy."
     )
     title = "Fuel mixture"
     keys = ["1idle", "1cruise", "2idle", "2cruise"]
@@ -841,7 +829,7 @@ def fuel_trim_split(days: Sequence[dict[str, Any]]) -> dict[str, Any]:
             "fuel_trim_split",
             "engine",
             title,
-            "Needs more warm-engine idle and cruise readings.",
+            "Not enough data yet.",
             how=how,
             have=have,
             need=50,
@@ -859,9 +847,9 @@ def fuel_trim_split(days: Sequence[dict[str, Any]]) -> dict[str, Any]:
     elif min(v.values()) < -5:
         headline = "Fuel trim is negative (running rich)."
     elif worst > 5:
-        headline = "Fuel trim is a little high."
+        headline = "Fuel trim is slightly high."
     else:
-        headline = "Fuel trim is small on both banks."
+        headline = "Fuel trim is normal."
     labels = {
         "1idle": "Left idle",
         "1cruise": "Left cruise",
@@ -877,7 +865,6 @@ def fuel_trim_split(days: Sequence[dict[str, Any]]) -> dict[str, Any]:
         headline,
         value=_r(worst, 1),
         value_unit="% max correction",
-        detail="Bank 1 is left, bank 2 is right.",
         chart=_bars(
             [_bar(labels[k], v[k], comb[k][1], abs(v[k]) == worst) for k in keys],
             "%",  # type: ignore[index]
@@ -892,9 +879,8 @@ def bank_balance(daily: dict[str, dict[str, float]]) -> dict[str, Any]:
     """daily: metric -> {YYYY-MM-DD: avg}. Uses ltft_b1/ltft_b2 and
     catalyst_temp_b1/catalyst_temp_b2."""
     how = (
-        "We compare the two banks of the engine: their long-term fuel trims and "
-        "their catalytic-converter temperatures, averaged per day. On a healthy engine "
-        "both sides track each other."
+        "Long-term fuel trim and catalytic-converter temperature of each bank, averaged per "
+        "day. Healthy banks match."
     )
     title = "Left vs right bank"
     b1, b2 = daily.get("ltft_b1", {}), daily.get("ltft_b2", {})
@@ -904,7 +890,7 @@ def bank_balance(daily: dict[str, dict[str, float]]) -> dict[str, Any]:
             "bank_balance",
             "engine",
             title,
-            "Needs a few more days of fuel-trim data.",
+            "Not enough data yet.",
             how=how,
             have=len(days),
             need=5,
@@ -922,15 +908,15 @@ def bank_balance(daily: dict[str, dict[str, float]]) -> dict[str, Any]:
         status = "watch"
     side = "left" if diff > 0 else "right"
     if status == "good":
-        headline = "Both sides of the engine are in step."
+        headline = "Both banks match."
     else:
         headline = (
             f"The {side} bank has {abs(diff):.1f}% more fuel correction."
         )
-    detail = f"Fuel trims differ by {abs(diff):.1f}%"
+    detail = f"Fuel trim {abs(diff):.1f}% apart"
     if cat_diff_f is not None:
-        detail += f" and the two catalytic converters by {abs(cat_diff_f):.0f} °F"
-    detail += " (last 14 days)."
+        detail += f", catalytic converters {abs(cat_diff_f):.0f} °F apart"
+    detail += "."
     return _card(
         "bank_balance",
         "engine",
@@ -949,9 +935,6 @@ def bank_balance(daily: dict[str, dict[str, float]]) -> dict[str, Any]:
             band={"lo": -5, "hi": 5, "label": "Healthy ±5%"},
         ),
         how=how,
-        tip=None
-        if status == "good"
-        else "A one-sided difference usually means an injector, an O2 sensor or an intake leak on that side.",
         sample=f"{len(days)} days",
     )
 
@@ -966,16 +949,26 @@ def volumetric_efficiency(s: Sample) -> float | None:
     return s.maf / theo_g_s * 100 if theo_g_s > 0 else None
 
 
+# 14 recent days plus 5 earlier ones to compare them with.
+TREND_MIN_DAYS = 19
+
+
 def _baseline_trend(
     daily: dict[str, float], *, base_days: int = 30, recent_days: int = 14
 ) -> tuple[float, float, float] | None:
     """(baseline, recent, change %) from a {day: value} series: median of the
     first base_days of data vs the last recent_days."""
     days = sorted(daily)
-    if len(days) < 10:
+    if len(days) < TREND_MIN_DAYS:
         return None
     t0 = datetime.strptime(days[0], "%Y-%m-%d")
-    base = [daily[d] for d in days if (datetime.strptime(d, "%Y-%m-%d") - t0).days < base_days]
+    # The two periods never share a day: a car with 14 days of data would
+    # otherwise be compared with itself and always read "unchanged".
+    base = [
+        daily[d]
+        for d in days[:-recent_days]
+        if (datetime.strptime(d, "%Y-%m-%d") - t0).days < base_days
+    ]
     recent = [daily[d] for d in days[-recent_days:]]
     b, r = statistics.median(base), statistics.median(recent)
     return b, r, _pct(r, b)
@@ -985,10 +978,8 @@ def airflow(daily: dict[str, float]) -> dict[str, Any]:
     """daily: day -> median breathing efficiency (%), all days with enough
     moderate-load samples."""
     how = (
-        "At moderate load (2,000–3,500 rpm, firm throttle, all cylinders firing) we compare "
-        "the air the engine actually drew in with what it should draw at that speed and "
-        "pressure. That ratio should stay constant; a slow fall is the signal. The first month "
-        "is compared with the last two weeks."
+        "Measured air vs expected air at moderate load (2,000–3,500 rpm, firm throttle, all "
+        "cylinders). First month vs last two weeks."
     )
     title = "Engine breathing"
     trend = _baseline_trend(daily)
@@ -997,18 +988,18 @@ def airflow(daily: dict[str, float]) -> dict[str, Any]:
             "airflow",
             "engine",
             title,
-            "Needs more days with moderate-load driving.",
+            "Not enough data yet.",
             how=how,
             have=len(daily),
-            need=10,
+            need=TREND_MIN_DAYS,
             unit="days",
         )
     base, recent, change = trend
     status = "good" if change > -6 else "watch" if change > -10 else "bad"
     headline = (
-        "Airflow is unchanged since tracking began."
+        "Airflow is unchanged."
         if abs(change) < 3
-        else f"Airflow is {abs(change):.0f}% {'lower' if change < 0 else 'higher'} than when tracking began."
+        else f"Airflow is {abs(change):.0f}% {'lower' if change < 0 else 'higher'} than at first."
     )
     days = sorted(daily)
     return _card(
@@ -1019,7 +1010,7 @@ def airflow(daily: dict[str, float]) -> dict[str, Any]:
         headline,
         value=_r(recent, 0),
         value_unit="% efficiency",
-        detail=f"Airflow efficiency: {base:.0f}% at first, {recent:.0f}% now.",
+        detail=f"{base:.0f}% at first, {recent:.0f}% now.",
         chart=_lines(
             [{"name": "Efficiency", "points": [[_day_ms(d), round(daily[d], 1)] for d in days]}],
             "%",
@@ -1033,9 +1024,8 @@ def airflow(daily: dict[str, float]) -> dict[str, Any]:
 def fuel_pressure(daily: dict[str, float]) -> dict[str, Any]:
     """daily: day -> median rail pressure (psi) at 60 %+ load."""
     how = (
-        "The direct-injection pump raises fuel to over a thousand psi under load. We take "
-        "the daily median rail pressure at 60% engine load or more and compare the last "
-        "two weeks with the first month."
+        "Daily median rail pressure at 60% engine load or more. First month vs last two "
+        "weeks."
     )
     title = "Fuel pump"
     trend = _baseline_trend(daily)
@@ -1044,10 +1034,10 @@ def fuel_pressure(daily: dict[str, float]) -> dict[str, Any]:
             "fuel_pressure",
             "engine",
             title,
-            "Needs more days with heavy-load driving.",
+            "Not enough data yet.",
             how=how,
             have=len(daily),
-            need=10,
+            need=TREND_MIN_DAYS,
             unit="days",
         )
     base, recent, change = trend
@@ -1059,9 +1049,10 @@ def fuel_pressure(daily: dict[str, float]) -> dict[str, Any]:
         title,
         status,
         (
-            f"Fuel pressure under load: {recent:,.0f} psi, unchanged since tracking began."
+            f"{recent:,.0f} psi under load, unchanged."
             if abs(change) < 5
-            else f"Fuel pressure under load is {abs(change):.0f}% {'lower' if change < 0 else 'higher'} than at first ({recent:,.0f} psi)."
+            else f"{recent:,.0f} psi under load, {abs(change):.0f}% "
+            f"{'lower' if change < 0 else 'higher'} than at first."
         ),
         value=_r(recent, 0),
         value_unit="psi",
@@ -1089,9 +1080,8 @@ def battery(per_day: dict[str, float], running_v: float | None) -> dict[str, Any
     """per_day: day -> median resting voltage (engine off). The verdict uses
     the last 14 days; the chart and trend use all of them."""
     how = (
-        "Resting voltage is read while the car is parked. 12.6 V is a full battery, "
-        "12.4 V about 75%, 12.2 V about half. The verdict uses the last 14 days; the "
-        "chart shows every day, and a slow slide over months means the battery is ageing."
+        "Voltage while parked, last 14 days. 12.6 V is full, 12.4 V about 75%, 12.2 V about "
+        "half."
     )
     title = "Battery"
     if len(per_day) < 5:
@@ -1099,7 +1089,7 @@ def battery(per_day: dict[str, float], running_v: float | None) -> dict[str, Any
             "battery",
             "engine",
             title,
-            "Needs a few more days of parked voltage readings.",
+            "Not enough data yet.",
             how=how,
             have=len(per_day),
             need=5,
@@ -1115,14 +1105,14 @@ def battery(per_day: dict[str, float], running_v: float | None) -> dict[str, Any
         detail = f"Trend: {per_month:+.2f} V a month."
     if running_v:
         detail = (detail + " " if detail else "") + (
-            f"Charging voltage while driving is {running_v:.1f} V."
+            f"{running_v:.1f} V while driving."
         )
     return _card(
         "battery",
         "engine",
         title,
         status,
-        f"Resting battery voltage is {recent:.2f} V, {_soc_label(recent)}.",
+        f"{recent:.2f} V at rest, {_soc_label(recent)}.",
         value=_r(recent, 2),
         value_unit="V",
         detail=detail,
@@ -1147,9 +1137,8 @@ def warmup(
     """Warm-up time from every cold start; running temperature (the
     verdict) from trips since ``recent_since`` (epoch s)."""
     how = (
-        "On every cold start (coolant under 104 °F) we time how long the engine takes "
-        "to reach 176 °F, and plot that against the outside temperature. The verdict "
-        "uses the coolant temperature during steady driving over the last 30 days."
+        "Time from a cold start (coolant under 104 °F) to 176 °F. Status uses coolant "
+        "temperature in steady driving, last 30 days."
     )
     title = "Warm-up & cooling"
     pts: list[list[float]] = []
@@ -1171,7 +1160,7 @@ def warmup(
             "warmup",
             "engine",
             title,
-            "Needs a few more cold starts and steady drives.",
+            "Not enough data yet.",
             how=how,
             have=len(mins),
             need=5,
@@ -1182,17 +1171,17 @@ def warmup(
     if run_f < 176:
         status, headline = (
             "watch",
-            f"Warm engine temperature is {run_f:.0f} °F, below 176 °F.",
+            f"Runs at {run_f:.0f} °F, below 176 °F.",
         )
     elif run_f > 220:
         status, headline = (
             "bad",
-            f"Engine temperature is high: {run_f:.0f} °F during steady driving.",
+            f"Runs hot: {run_f:.0f} °F in steady driving.",
         )
     else:
         status, headline = (
             "good",
-            f"Warm-up takes about {med:.0f} minutes; running temperature is {run_f:.0f} °F.",
+            f"Warms up in about {med:.0f} min, runs at {run_f:.0f} °F.",
         )
     return _card(
         "warmup",
@@ -1213,9 +1202,8 @@ def warmup(
 def misfires(daily_max: dict[int, dict[str, float]]) -> dict[str, Any]:
     """daily_max: cylinder (1-6) -> {day: max counter that day}."""
     how = (
-        "The engine counts misfires for each cylinder. We add up each day's count. A "
-        "few scattered misfires are normal; one cylinder with far more than the others "
-        "stands out."
+        "The engine's own misfire counts, added up per cylinder. A few scattered misfires are "
+        "normal."
     )
     title = "Misfires"
     days = {d for per in daily_max.values() for d in per}
@@ -1224,7 +1212,7 @@ def misfires(daily_max: dict[int, dict[str, float]]) -> dict[str, Any]:
             "misfires",
             "engine",
             title,
-            "Needs a few more days of misfire counts.",
+            "Not enough data yet.",
             how=how,
             have=len(days),
             need=3,
@@ -1235,16 +1223,16 @@ def misfires(daily_max: dict[int, dict[str, float]]) -> dict[str, Any]:
     worst = max(totals, key=lambda c: totals[c])
     others = statistics.fmean(v for c, v in totals.items() if c != worst)
     if total == 0:
-        status, headline = "good", "No misfires recorded on any cylinder."
+        status, headline = "good", "No misfires."
     elif totals[worst] >= 20 and totals[worst] > 4 * max(others, 1):
         status, headline = (
             "watch",
-            f"Cylinder {worst} has {totals[worst]:.0f} misfires, far more than the others.",
+            f"Cylinder {worst} stands out: {totals[worst]:.0f} misfires.",
         )
     else:
         status, headline = (
             "good",
-            f"{total:.0f} misfires in total, spread across cylinders.",
+            f"{total:.0f} misfires, spread across cylinders.",
         )
     return _card(
         "misfires",
@@ -1275,8 +1263,7 @@ _ATF_BINS = [
 def transmission(peak_f: float | None, bins: Sequence[int]) -> dict[str, Any]:
     """bins: reading counts per _ATF_BINS range, summed over every day."""
     how = (
-        "We look at every transmission-fluid temperature reading and how the time "
-        "splits across temperature ranges. Fluid life halves for roughly every 20 °F "
+        "Share of time in each temperature range. Fluid life halves for roughly every 20 °F "
         "above 175 °F."
     )
     title = "Transmission fluid"
@@ -1286,7 +1273,7 @@ def transmission(peak_f: float | None, bins: Sequence[int]) -> dict[str, Any]:
             "transmission",
             "engine",
             title,
-            "Needs more transmission temperature readings.",
+            "Not enough data yet.",
             how=how,
             have=total,
             need=100,
@@ -1299,9 +1286,9 @@ def transmission(peak_f: float | None, bins: Sequence[int]) -> dict[str, Any]:
     ]
     status = "bad" if hot > 5 else "watch" if peak_f >= 230 else "good"
     headline = (
-        f"Transmission fluid peaked at {peak_f:.0f} °F."
+        f"Peaked at {peak_f:.0f} °F."
         if status == "good"
-        else f"Transmission fluid reached {peak_f:.0f} °F and spent {hot:.0f}% of the time above 220 °F."
+        else f"Peaked at {peak_f:.0f} °F, above 220 °F {hot:.0f}% of the time."
     )
     return _card(
         "transmission",
@@ -1406,19 +1393,17 @@ def tire_leak(
 ) -> dict[str, Any]:
     """hourly: corner -> [(epoch s, psi corrected to 68 °F)], the last 30 days."""
     how = (
-        "Tire pressure drops about 1 psi for every 10 °F colder, so a raw reading cannot "
-        "separate a leak from a temperature change. We correct every reading to what it would be at "
-        "68 °F using the tire's own temperature sensor, then measure how fast each tire "
-        "loses pressure between the times air was added."
+        "Pressure corrected to 68 °F, about 1 psi per 10 °F. The rate is measured between "
+        "times air was added."
     )
-    title = "Slow-leak check"
+    title = "Slow leak"
     hourly = {c: [(float(t), float(v)) for t, v in h] for c, h in hourly.items() if h}
     if not hourly:
         return _learning(
             "tire_leak",
             "tires",
             title,
-            "Needs tire pressure readings.",
+            "Not enough data yet.",
             how=how,
             have=0,
             need=7,
@@ -1442,7 +1427,7 @@ def tire_leak(
     )
     chart = _lines(series, "psi at 68°F", ref=ref)
     now_txt = ", ".join(f"{_CORNER_SHORT.get(c, c)} {h[-1][1]:.1f}" for c, h in hourly.items())
-    detail_now = f"Corrected to 68 °F, latest: {now_txt} psi."
+    detail_now = f"At 68 °F: {now_txt} psi."
     # Worst leak per corner: its most recent measurable segment, plus whether
     # air has been added since.
     found, any_seg = leaking_corners(hourly, leak_psi_week)
@@ -1456,18 +1441,16 @@ def tire_leak(
         if topped is not None:
             when = datetime.fromtimestamp(topped, UTC).strftime("%b %-d")
             headline = (
-                f"{_CORNER_NAMES[c]} was losing {_rate_txt(rate)} (temperature-corrected) "
-                f"before air was added on {when}."
+                f"{_CORNER_NAMES[c]} lost {_rate_txt(rate)}. Air added {when}."
             )
         else:
             headline = (
-                f"{_CORNER_NAMES[c]} is losing {_rate_txt(rate)} after correcting "
-                "for temperature."
+                f"{_CORNER_NAMES[c]} is losing {_rate_txt(rate)}."
             )
         # Name every flagged tire, the same set the web's tire tile lists.
         others = sorted((x for x in leaks if x[1] != c), key=lambda x: x[0])
         if others:
-            headline += " Also slipping: " + ", ".join(
+            headline += " Also " + ", ".join(
                 f"{_CORNER_SHORT.get(oc, oc)} ({_rate_txt(orate)})" for orate, oc, _ in others
             ) + "."
         return _card(
@@ -1488,7 +1471,7 @@ def tire_leak(
             "tire_leak",
             "tires",
             title,
-            "No leak so far. Needs a week of readings.",
+            "No leak so far.",
             how=how,
             have=span_days,
             need=7,
@@ -1501,7 +1484,7 @@ def tire_leak(
         "tires",
         title,
         "good",
-        "No slow leaks: corrected for temperature, all four tires are holding pressure.",
+        "No slow leaks.",
         detail=detail_now,
         chart=chart,
         how=how,
@@ -1512,10 +1495,8 @@ def tire_leak(
 def speedometer(monthly: dict[str, tuple[float, int]]) -> dict[str, Any]:
     """monthly: YYYY-MM -> (OBD speed / GPS speed ratio, paired samples)."""
     how = (
-        "We compare the speed the car reports (from wheel rotation) with GPS speed at "
-        "steady speeds over 30 mph, month by month. As tread wears the tires get "
-        "smaller, so the car's reading creeps up against GPS: new-to-bald is about "
-        "2–3%. The dash needle adds its own built-in margin on top of this reading."
+        "Car speed vs GPS at steady speeds over 30 mph, by month. Worn tires read higher: "
+        "about 2–3% from new to bald. This is not the dash needle."
     )
     title = "Wheel speed & tread"
     good = {m: r for m, (r, n) in monthly.items() if n >= 200}
@@ -1524,7 +1505,7 @@ def speedometer(monthly: dict[str, tuple[float, int]]) -> dict[str, Any]:
             "speedometer",
             "tires",
             title,
-            "Needs more highway driving with GPS.",
+            "Not enough data yet.",
             how=how,
             have=0,
             need=1,
@@ -1534,7 +1515,7 @@ def speedometer(monthly: dict[str, tuple[float, int]]) -> dict[str, Any]:
     now = good[months[-1]]
     err = (now - 1) * 100
     headline = (
-        f"The car's wheel-speed reading is {abs(err):.1f}% {'above' if err > 0 else 'below'} GPS"
+        f"Reads {abs(err):.1f}% {'above' if err > 0 else 'below'} GPS"
     )
     detail = None
     if len(months) >= 3:
@@ -1576,9 +1557,7 @@ def braking(
     odo_mi: float | None,
 ) -> dict[str, Any]:
     how = (
-        "From the speed stream we count hard stops (slowing faster than about a quarter "
-        "of a g) per 100 miles, month by month. Hard braking and stop-and-go driving "
-        "are what wear pads."
+        "Hard stops (over about 0.25 g) per 100 miles, by month."
     )
     title = "Braking"
     months: dict[str, list[float]] = defaultdict(lambda: [0.0, 0.0])
@@ -1597,7 +1576,7 @@ def braking(
             "braking",
             "tires",
             title,
-            "Needs more miles with speed data.",
+            "Not enough data yet.",
             how=how,
             have=total_mi,
             need=50,
@@ -1617,7 +1596,7 @@ def braking(
         "tires",
         title,
         "info",
-        f"Hard braking: {rate:.1f} per 100 miles.",
+        f"{rate:.1f} hard stops per 100 miles.",
         value=_r(rate, 1),
         value_unit="per 100 mi",
         detail=detail,
@@ -1642,8 +1621,8 @@ class Fill:
 
 def price_vs_market(fills: Sequence[Fill]) -> dict[str, Any]:
     how = (
-        "Each fill-up's price per gallon is compared with the US average for regular "
-        "that week (EIA). The total multiplies each difference by the gallons bought."
+        "Price per gallon vs the national average for regular that week (EIA), times gallons "
+        "bought."
     )
     title = "Price vs US average"
     rows = [f for f in fills if f.market]
@@ -1652,7 +1631,7 @@ def price_vs_market(fills: Sequence[Fill]) -> dict[str, Any]:
             "price_vs_market",
             "cost",
             title,
-            "Needs a few fill-ups with prices.",
+            "Not enough data yet.",
             how=how,
             have=len(rows),
             need=3,
@@ -1662,13 +1641,13 @@ def price_vs_market(fills: Sequence[Fill]) -> dict[str, Any]:
     total = sum((f.price - f.market) * f.gallons for f in rows)  # type: ignore[operator]
     cents = abs(diff) * 100
     if abs(diff) < 0.02:
-        headline = "Price is within 2¢/gal of the US average."
+        headline = "Within 2¢/gal of US average."
     elif diff < 0:
         headline = (
-            f"Paid {cents:.0f}¢/gal below the US average, ${abs(total):,.0f} saved."
+            f"{cents:.0f}¢/gal below US average. ${abs(total):,.0f} saved."
         )
     else:
-        headline = f"Paid {cents:.0f}¢/gal above the US average, ${total:,.0f} extra."
+        headline = f"{cents:.0f}¢/gal above US average. ${total:,.0f} extra."
     return _card(
         "price_vs_market",
         "cost",
@@ -1677,7 +1656,6 @@ def price_vs_market(fills: Sequence[Fill]) -> dict[str, Any]:
         headline,
         value=_r(diff * 100, 0),
         value_unit="¢/gal vs average",
-        detail="The US average is national, not local.",
         chart=_lines(
             [
                 {
@@ -1702,9 +1680,7 @@ _WEEKDAY_NAMES = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Satur
 
 def fill_day(fills: Sequence[Fill], tz: Any) -> dict[str, Any]:
     how = (
-        "Each fill-up's price is compared with that week's US average, which removes "
-        "the ups and downs of the market. What's left is grouped by weekday: below zero "
-        "means the price was below usual on that day."
+        "Price vs that week's US average, by weekday. Below zero is cheaper than usual."
     )
     title = "Best day to fill up"
     rows = [f for f in fills if f.market]
@@ -1713,7 +1689,7 @@ def fill_day(fills: Sequence[Fill], tz: Any) -> dict[str, Any]:
             "fill_day",
             "cost",
             title,
-            "Needs more fill-ups to compare weekdays.",
+            "Not enough data yet.",
             how=how,
             have=len(rows),
             need=15,
@@ -1729,7 +1705,7 @@ def fill_day(fills: Sequence[Fill], tz: Any) -> dict[str, Any]:
             "fill_day",
             "cost",
             title,
-            "Fill-ups cover too few weekdays to compare.",
+            "Not enough data yet.",
             how=how,
             have=len(days),
             need=3,
@@ -1739,7 +1715,7 @@ def fill_day(fills: Sequence[Fill], tz: Any) -> dict[str, Any]:
     worst = max(days, key=lambda r: r[1])
     spread = worst[1] - best[1]
     headline = (
-        f"{_WEEKDAY_NAMES[best[0]]} is the cheapest day, {abs(best[1]):.0f}¢/gal below usual."
+        f"{_WEEKDAY_NAMES[best[0]]} is cheapest, {abs(best[1]):.0f}¢/gal below usual."
         if spread >= 3
         else "No weekday is clearly cheaper."
     )
@@ -1762,9 +1738,8 @@ def fill_day(fills: Sequence[Fill], tz: Any) -> dict[str, Any]:
 
 def cost_per_mile(trips: Sequence[Trip], price_per_gal: float | None) -> dict[str, Any]:
     how = (
-        "Each trip type's fuel economy (total miles / total gallons) is converted to "
-        "fuel cost per mile at the latest fill-up price. City = average under 35 mph, "
-        "Highway = average 55 mph and up."
+        "MPG per trip type at the latest fill-up price. City averages under 35 mph, highway "
+        "55 mph and up."
     )
     title = "Fuel cost per mile"
     if not price_per_gal:
@@ -1772,7 +1747,7 @@ def cost_per_mile(trips: Sequence[Trip], price_per_gal: float | None) -> dict[st
             "cost_per_mile",
             "cost",
             title,
-            "Needs a fill-up with a price.",
+            "Not enough data yet.",
             how=how,
             have=0,
             need=1,
@@ -1795,7 +1770,7 @@ def cost_per_mile(trips: Sequence[Trip], price_per_gal: float | None) -> dict[st
             "cost_per_mile",
             "cost",
             title,
-            "Needs more trips of different kinds.",
+            "Not enough data yet.",
             how=how,
             have=len(rows),
             need=2,
@@ -1808,11 +1783,11 @@ def cost_per_mile(trips: Sequence[Trip], price_per_gal: float | None) -> dict[st
         "cost",
         title,
         "info",
-        f"A {dear[0].split(' ')[0].lower()} mile costs {dear[1]:.0f}¢ in fuel; a {cheap[0].lower()} mile costs {cheap[1]:.0f}¢.",
+        f"{dear[0].split(' ')[0]} trips: {dear[1]:.0f}¢ a mile. "
+        f"{cheap[0].split(' ')[0]}: {cheap[1]:.0f}¢.",
         value=_r(dear[1] - cheap[1], 0),
         value_unit="¢/mi gap",
-        detail=f"At ${price_per_gal:.2f}/gal. 1,000 {dear[0].split(' ')[0].lower()} miles cost ${dear[1] * 10:,.0f}; "
-        f"1,000 {cheap[0].lower()} miles ${cheap[1] * 10:,.0f}.",
+        detail=f"At ${price_per_gal:.2f}/gal.",
         chart=_bars([_bar(lbl, c, n, lbl == cheap[0]) for lbl, c, n in rows], "¢/mi"),
         how=how,
         sample=f"{len(usable)} trips",

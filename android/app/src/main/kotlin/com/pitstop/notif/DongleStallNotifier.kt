@@ -117,8 +117,7 @@ class DongleStallNotifier @Inject constructor(
         // Says what is still working, not just what broke. The drive is not
         // lost — GPS keeps recording route and distance — and knowing that is
         // the difference between "pull over now" and "sort it when I stop".
-        val body = "No engine data for ${obdAgeS}s while moving at $speedMph mph. " +
-            "GPS is still recording this drive."
+        val body = "No engine data for ${obdAgeS}s at $speedMph mph. GPS is still recording."
 
         val builder = NotificationCompat.Builder(context, PitstopApp.DEVICE_ALERT_CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_stat_bluetooth)

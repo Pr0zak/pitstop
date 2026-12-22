@@ -45,14 +45,14 @@ enum class BlePairing {
         Failed ->
             "WiCAN Bluetooth connection failed"
         Rejected ->
-            "The WiCAN no longer accepts this phone's saved Bluetooth connection."
+            "WiCAN rejected the saved Bluetooth connection"
     }
 
     /** Short foreground-notification text; null keeps the current one. */
     fun notificationText(): String? = when (this) {
         None -> null
-        InProgress -> "Connecting the WiCAN — enter its passkey"
-        Required -> "Connect WiCAN — Bluetooth passkey needed"
+        InProgress -> "Enter the WiCAN passkey"
+        Required -> "WiCAN passkey needed"
         Failed -> "WiCAN Bluetooth connection failed"
         Rejected -> "WiCAN rejected the saved Bluetooth connection"
     }

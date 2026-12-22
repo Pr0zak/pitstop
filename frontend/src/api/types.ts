@@ -668,7 +668,6 @@ export interface InsightCard {
 export interface InsightGroup {
   id: string;
   title: string;
-  subtitle: string;
 }
 
 export interface InsightsResponse {

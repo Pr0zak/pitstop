@@ -342,10 +342,8 @@ const parkHours = computed(() => q.data.value?.cold_park_hours ?? 3);
         </template>
       </InsightChart>
       <p class="muted small foot">
-        Cold pressure moves about 1 psi per 10 °F (≈5.6 °C) of outside temperature, so all
-        four falling together with the weather is normal; one tire falling alone is the tell. The slow-leak flag
-        is the Slow-leak check's: pressure corrected to 68 °F, measured since air was last added, at
-        {{ fmtPsiPerDay(q.data.value!.slow_leak_psi_per_week) }} or faster. It is provisional. Days are UTC.
+        "Possible slow leak": falling {{ fmtPsiPerDay(q.data.value!.slow_leak_psi_per_week) }} or faster since air was
+        last added, corrected to 68 °F.
       </p>
     </template>
   </section>

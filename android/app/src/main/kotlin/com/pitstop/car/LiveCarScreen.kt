@@ -611,7 +611,7 @@ class LiveCarScreen(
         val obdAge = status.lastObdFrameAtMs?.let { ageBucketS(((now - it) / 1000L).coerceAtLeast(0L)) }
         val link = when (status.phase) {
             BridgePhase.Connected -> "Connected" + (obdAge?.let { " · ${agoText(it)}" } ?: " · no data yet")
-            BridgePhase.Scanning -> "Searching for the WiCAN"
+            BridgePhase.Scanning -> "Searching for WiCAN"
             BridgePhase.Connecting -> "Connecting…"
             BridgePhase.Disconnected -> "Reconnecting" + (obdAge?.let { " · last data ${agoText(it)}" } ?: "")
             BridgePhase.Idle -> "Bridge off"
@@ -624,7 +624,7 @@ class LiveCarScreen(
         }
         val queued = status.offlineBufferBytes.takeIf { it > 0 }?.let { " · ${humanBytes(it)} queued" }.orEmpty()
         val upload = when {
-            settings.manualSyncOnly -> "Local-only (manual sync)$queued"
+            settings.manualSyncOnly -> "Manual sync$queued"
             status.brokerConnected -> "Live$queued"
             else -> "Offline$queued"
         }

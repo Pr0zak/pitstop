@@ -110,12 +110,6 @@ async function jumpTo(id: string) {
     <header class="head">
       <div class="titles">
         <h1>Insights</h1>
-        <p class="explainer">
-          Insights from trips, fill-ups and sensors. Items that need attention are listed first.
-        </p>
-        <p class="explainer sub-ex">
-          Relationships use all data; health checks use recent days.
-        </p>
       </div>
       <div class="controls">
         <button
@@ -134,7 +128,7 @@ async function jumpTo(id: string) {
 
     <p v-if="pending > 0" class="pending" role="status">
       <Loader2 :size="14" class="spin" aria-hidden="true" />
-      Still analysing {{ pending.toLocaleString() }} {{ pending === 1 ? "trip" : "trips" }}.
+      Analysing {{ pending.toLocaleString() }} {{ pending === 1 ? "trip" : "trips" }}.
     </p>
 
     <StateCard v-if="!vehicleId" state="empty" title="Select a vehicle." />
@@ -163,7 +157,7 @@ async function jumpTo(id: string) {
       <div class="body" :class="{ stale: q.loading.value }" :aria-busy="q.loading.value">
         <section v-if="attention.length" class="card attention" aria-labelledby="att-h">
           <h2 id="att-h" class="att-h">
-            Needs attention <span class="count">{{ attention.length }}</span>
+            {{ attention.length }} to check
           </h2>
           <ul>
             <li v-for="c in attention" :key="c.id">
@@ -177,7 +171,7 @@ async function jumpTo(id: string) {
         </section>
         <div v-else class="calm" role="status">
           <CheckCircle2 :size="16" aria-hidden="true" />
-          Nothing needs attention right now.
+          Nothing to check
         </div>
 
         <WindowChips
@@ -196,7 +190,6 @@ async function jumpTo(id: string) {
         >
           <header class="group-head">
             <h2 :id="`grp-${s.id}`">{{ s.title }}</h2>
-            <span class="sub">{{ s.subtitle }}</span>
           </header>
           <div class="cards">
             <InsightCardView
@@ -228,16 +221,6 @@ async function jumpTo(id: string) {
 }
 .titles h1 {
   margin: 0 0 0.2rem;
-}
-.explainer {
-  margin: 0;
-  max-width: 60ch;
-  color: var(--c-ink2);
-}
-.sub-ex {
-  margin-top: 0.2rem;
-  font-size: var(--fs-sm);
-  color: var(--c-ink3);
 }
 .pending {
   display: flex;
@@ -304,15 +287,6 @@ async function jumpTo(id: string) {
   display: flex;
   align-items: center;
   gap: 0.4rem;
-}
-.count {
-  font-family: "Geist Mono", ui-monospace, monospace;
-  font-size: 11px;
-  padding: 0 0.4rem;
-  border-radius: 999px;
-  background: var(--c-bg4);
-  color: var(--c-ink1);
-  letter-spacing: 0;
 }
 .attention ul {
   list-style: none;
@@ -400,10 +374,6 @@ async function jumpTo(id: string) {
 .group-head h2 {
   margin: 0;
   font-size: 1.15rem;
-}
-.sub {
-  color: var(--c-ink3);
-  font-size: 0.9rem;
 }
 .cards {
   display: grid;

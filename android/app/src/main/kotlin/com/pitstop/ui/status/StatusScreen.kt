@@ -312,7 +312,7 @@ internal fun StatusContent(
                         HomeSkeleton()
                     } else {
                         HomeLoadProblem(
-                            reason = problem ?: "The server is taking a while to answer",
+                            reason = problem ?: "Slow server response",
                             onRetry = { coroutineScope.launch { onRefresh() } },
                             onOpenSettings = onOpenSettings,
                         )
@@ -482,7 +482,7 @@ private fun RangeHeroCard(range: RangeEstimate, nowMs: Long, stale: Boolean) {
             RangeGauge(range, barColor, Modifier.align(Alignment.CenterHorizontally))
             val basis = RangeFormat.basisLine(range.basis, system)
             Text(
-                basis ?: "Range appears after a few drives with fuel data or a couple of fill-ups",
+                basis ?: "No range yet. Needs a few drives or fill-ups.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -499,7 +499,7 @@ private fun RangeHeroCard(range: RangeEstimate, nowMs: Long, stale: Boolean) {
             }
             if (stale) {
                 Text(
-                    "estimate may be stale",
+                    "old estimate",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.ext.warn,
                 )
@@ -514,7 +514,7 @@ private fun RangeHeroCard(range: RangeEstimate, nowMs: Long, stale: Boolean) {
  * Home's one warnings card: active trouble codes with their severity,
  * service that's due soon or overdue, then the red ("bad") insights, each
  * row tappable to its detail. Amber insights are not warnings: they add one
- * "Insights · N to watch" row (inside this card when it shows, or on its
+ * "N insights" row (inside this card when it shows, or on its
  * own when nothing else needs attention). Nothing at all → nothing.
  */
 @Composable
@@ -532,7 +532,7 @@ internal fun HomeAttention(
         .map { it to Maintenance.dueState(it, distInMiles) }
         .filter { it.second != DueState.Ok }
         .sortedBy { if (it.second == DueState.Overdue) 0 else 1 }
-    val watchLine = "Insights · $watchInsights to watch"
+    val watchLine = if (watchInsights == 1) "1 insight" else "$watchInsights insights"
     if (dtcs.isEmpty() && due.isEmpty() && badInsights.isEmpty()) {
         if (watchInsights > 0) {
             Card(
@@ -896,7 +896,7 @@ private fun SetupPromptCard(
             )
             Text(
                 if (serverIncomplete) {
-                    "Server or vehicle not set up. Fuel, MPG and trips are not loaded."
+                    "Server or vehicle not set up."
                 } else {
                     com.pitstop.domain.WicanSetup.message(wican).orEmpty()
                 },

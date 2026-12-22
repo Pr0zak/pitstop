@@ -46,6 +46,12 @@ const tires = computed(() =>
 );
 const by = computed(() => Object.fromEntries(tires.value.map((t) => [t.corner, t])) as Record<TireCorner, (typeof tires.value)[number]>);
 const headline = computed(() => tireHeadline(readings.value, props.placard ?? null));
+// The verdict is only as new as its oldest reading, so an old one carries its
+// age: "Tires OK · 12h ago".
+const headlineAge = computed(() => {
+  const old = tires.value.filter((t) => t.last).map((t) => props.tsMs?.[t.corner] as number);
+  return old.length ? agoLabel(Math.min(...old), props.nowMs ?? Date.now()) : null;
+});
 const caption = computed(() => placardCaption(props.placard ?? null));
 
 const STATUS_WORD = { none: "no reading", good: "", placard: ", below placard", low: ", low", under: ", under-inflated" };
@@ -54,7 +60,7 @@ const STATUS_WORD = { none: "no reading", good: "", placard: ", below placard", 
 <template>
   <div class="tpms" role="group" aria-label="Tire pressures">
     <div v-if="headline" class="verdict" :class="headline.status">
-      <span class="dot" aria-hidden="true" />{{ headline.text }}
+      <span class="dot" aria-hidden="true" />{{ headline.text }}{{ headlineAge ? ` · ${headlineAge}` : "" }}
     </div>
     <div class="layout">
       <div

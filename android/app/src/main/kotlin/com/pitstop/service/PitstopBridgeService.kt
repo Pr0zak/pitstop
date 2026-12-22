@@ -770,10 +770,10 @@ class PitstopBridgeService : Service() {
                 stateBus.update {
                     it.copy(
                         phase = BridgePhase.Error,
-                        errorMessage = "No BLE device configured. Open Pitstop and pick one.",
+                        errorMessage = "No WiCAN picked",
                     )
                 }
-                updateNotification("No BLE device configured")
+                updateNotification("No WiCAN picked")
                 // Wait for one to be picked instead of returning. The MQTT,
                 // drain and liveness children launched above keep this job
                 // active, so returning left pollJob "running" with no BLE
@@ -1025,7 +1025,7 @@ class PitstopBridgeService : Service() {
                 stateBus.update {
                     it.copy(
                         phase = BridgePhase.Error,
-                        errorMessage = "Missing BLUETOOTH_CONNECT permission",
+                        errorMessage = "Bluetooth permission is off",
                     )
                 }
                 return
@@ -1211,10 +1211,10 @@ class PitstopBridgeService : Service() {
                 ),
             )
             val msg = when {
-                inCar -> "Looking for OBD — phone is in the car"
+                inCar -> "Searching for WiCAN"
                 priorEngine == EngineState.Off ->
-                    "WiCAN asleep — will wake on engine start"
-                else -> "Disconnected — retrying in ${backoffSec}s"
+                    "WiCAN asleep until engine start"
+                else -> "Retrying in ${backoffSec}s"
             }
             updateNotification(msg)
             // Don't reset engineState here. BLE state is independent
