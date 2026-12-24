@@ -55,6 +55,9 @@ class WiCanSubscriber @Inject constructor(
     private val ownScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val json = Json { ignoreUnknownKeys = true; isLenient = true }
 
+    private val layoutGuard = WicanLayoutGuard()
+    @Volatile private var shiftLogged = false
+
     @Volatile private var started = false
     @Volatile private var msgCount: Long = 0L
     @Volatile private var retainedDropped: Long = 0L
@@ -124,9 +127,18 @@ class WiCanSubscriber @Inject constructor(
         } catch (_: Throwable) {
             return
         }
+        val readings = LinkedHashMap<String, Double>()
         for ((key, value) in obj) {
             val canonical = canonicalName(key) ?: continue
-            val num = numericValue(value) ?: continue
+            readings[canonical] = numericValue(value) ?: continue
+        }
+        val shifted = layoutGuard.shifted(readings)
+        if (shifted && !shiftLogged) {
+            logBuffer.warn("wican custom readings ignored: impossible values", mapOf("topic" to topic))
+        }
+        shiftLogged = shifted
+        for ((canonical, num) in readings) {
+            if (shifted && canonical in WicanLayoutGuard.CUSTOM_METRICS) continue
             stateBus.publishMetric(canonical, num, fromWicanMqtt = true)
             // Mirror to the home-screen widget so it doesn't sit stale
             // between Android's 30-min updatePeriodMillis ticks. Rate
@@ -234,12 +246,20 @@ class WiCanSubscriber @Inject constructor(
             // 4.x and the prefix-less firmware-6 spelling.
             "66-MAFSensorA" to "maf_air_flow",
             // Firmware 6 Mode 22 custom PIDs (atf_temp °C, gear_position,
-            // active_cylinders, misfire_count_1..6, odometer_dash, fuel_level_l,
+            // active_cylinders, odometer_dash, fuel_level_l,
             // ambient_air_temp_f, tire_pressure_*/tire_temp_*) are named with
             // their canonical names on the WiCAN and pass through unmapped.
             // The old `atf_temp -> atf_temp_f` alias is GONE: it dated from the
             // 136.4 °F false positive (ADR-018) and would now relabel a real °C
             // reading as °F. The backend has no ATF alias either.
+            // The phone's own poll is the only source of misfire counts, as on
+            // the backend.
+            "misfire_count_1" to "_drop_",
+            "misfire_count_2" to "_drop_",
+            "misfire_count_3" to "_drop_",
+            "misfire_count_4" to "_drop_",
+            "misfire_count_5" to "_drop_",
+            "misfire_count_6" to "_drop_",
             "timestamp" to "_drop_",
             "_hdr_reset" to "_drop_",
             // Firmware 6 event messages carry bookkeeping keys next to the

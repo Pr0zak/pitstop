@@ -227,6 +227,21 @@ detection (`POST /api/autopid/vehicles/detect`): it found ISO 15765-4 29-bit 500
 | Maintenance `7060` | `7F 22 31` | **not supported** by this cluster |
 | Oil temp `2666` on `0x10` | `7F 22 31` | **not supported** on the PCM; OBDb's `0x11` variant untried |
 
+### Byte numbering changed after beta.2 (found 2026-12-23)
+
+The offsets in this document index the bare payload (`payload[0]` = `62`), which is what a
+WiCAN AutoPID expression addressed on 6.0.0-beta.2. Later betas (seen on beta.15, meatpi
+issue #1014) index the reply as the chip prints it: every frame's bytes after the CAN id,
+ISO-TP framing included. To write a WiCAN expression for payload byte `i`:
+
+- one-frame reply: `B(i + 1)`
+- longer reply: `B(i + 2)` for `i` below 6, otherwise `B(9 + 8 * ((i - 6) / 7) + (i - 6) % 7)`
+  with integer division. A 16-bit value can straddle a frame counter: misfires on cylinder 6
+  (payload 47-48) are `B55*256+B57`.
+
+The device renumbers its standard rows by itself but not custom ones. The phone's own poll
+reassembles the frames and keeps using the payload offsets.
+
 ### Discovery pass on firmware 6 (2026-10-22, idling in Park)
 
 Every DID in OBDb's Pilot signalset (254 module/DID pairs) was read once at idle, then

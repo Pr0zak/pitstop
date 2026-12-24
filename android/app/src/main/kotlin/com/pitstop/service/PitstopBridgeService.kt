@@ -175,19 +175,11 @@ class PitstopBridgeService : Service() {
     private val recentCmds = ArrayDeque<String>()
 
     /**
-     * Extended (Mode 22) polling switched off for THIS session after
-     * repeated ELM desyncs (`STOPPED` / `?`), so standard capture heals by
-     * itself instead of staying broken until the user finds the toggle.
-     * Lifted again after [EXTENDED_RETRY_MS], on every new BLE link and on
-     * the next bridge start: a suspension used to last the whole session, so
-     * a WiCAN rebooted mid-drive (its own start-up queries collide with ours
-     * for the first seconds) lost TPMS, ATF, gear and cylinders for the rest
-     * of the drive (2026-10-23 19:05).
+     * Pauses Mode 22 polling after repeated ELM desyncs. Lifted after a
+     * cooldown, on every new BLE link and when the engine comes on; see
+     * [com.pitstop.obd.ExtendedSuspension].
      */
-    @Volatile private var extendedSuspended: Boolean = false
-    @Volatile private var extendedSuspendedAtMs: Long = 0L
-    @Volatile private var extendedSuspendCount: Int = 0
-    private val desyncTimesMs = ArrayDeque<Long>()
+    private val extendedPause = com.pitstop.obd.ExtendedSuspension()
     @Volatile private var pendingExtendedAtMs: Long = 0L
 
     /**
@@ -662,9 +654,7 @@ class PitstopBridgeService : Service() {
             extendedNrcLogged.clear()
             suppressedPids.clear()
             pendingExtended = null
-            extendedSuspended = false
-            extendedSuspendCount = 0
-            synchronized(desyncTimesMs) { desyncTimesMs.clear() }
+            extendedPause.startDrive()
 
             // Both collectors off → the bridge would do nothing useful.
             // Self-stop and surface a notification so the user sees why.
@@ -919,14 +909,15 @@ class PitstopBridgeService : Service() {
      * 17:45, suppression at 17:45-17:47, a whole drive from 17:49 without
      * tire pressure). [onNoDataForPid] no longer counts NO DATA while the
      * engine is off; this also clears what an earlier off-period left, and
-     * lifts the per-session desync suspension of extended polling.
+     * lifts a desync pause of extended polling and restarts its count.
      */
     private fun reprobeSuppressedPids() {
-        if (suppressedPids.isEmpty() && !extendedSuspended) return
+        val wasPaused = extendedPause.suspended
+        extendedPause.startDrive()
+        if (suppressedPids.isEmpty() && !wasPaused) return
         val dropped = suppressedPids.toList()
         suppressedPids.clear()
         noDataStreakByPid.clear()
-        extendedSuspended = false
         applyExtendedPidToggle()
         logBuffer.info(
             "obd suppressed pids re-probed on engine on",
@@ -1307,46 +1298,29 @@ class PitstopBridgeService : Service() {
 
     /** Record an ELM `STOPPED` / `?`; too many with Mode 22 on → suspend it. */
     private fun noteDesync() {
-        if (!extendedPidsEnabled || extendedSuspended) return
-        val now = System.currentTimeMillis()
-        synchronized(desyncTimesMs) {
-            desyncTimesMs.addLast(now)
-            while (desyncTimesMs.isNotEmpty() && now - desyncTimesMs.first() > EXTENDED_DESYNC_WINDOW_MS) {
-                desyncTimesMs.removeFirst()
-            }
-            if (desyncTimesMs.size < EXTENDED_DESYNC_LIMIT) return
-            desyncTimesMs.clear()
-        }
-        extendedSuspended = true
-        extendedSuspendedAtMs = now
-        extendedSuspendCount++
+        if (!extendedPidsEnabled) return
+        if (!extendedPause.noteDesync(System.currentTimeMillis())) return
         pendingExtended = null
         pidsToPoll = Pids.DEFAULT.filter { it.name !in suppressedPids }
         // The poll loop restores the header (paced) before its next PID.
         logBuffer.warn(
-            "obd: extended (mode 22) polling suspended for this session — ELM desync",
+            "obd: extended (mode 22) polling paused — ELM desync",
             mapOf(
-                "desyncs" to EXTENDED_DESYNC_LIMIT,
-                "window_s" to EXTENDED_DESYNC_WINDOW_MS / 1000,
-                "suspensions" to extendedSuspendCount,
+                "desyncs" to com.pitstop.obd.ExtendedSuspension.LIMIT,
+                "window_s" to com.pitstop.obd.ExtendedSuspension.WINDOW_MS / 1000,
+                "suspensions" to extendedPause.count,
+                "pause_s" to extendedPause.pauseMs / 1000,
             ),
         )
     }
 
-    /**
-     * Turn Mode 22 back on after a desync suspension. Gives up for the
-     * session after [EXTENDED_MAX_SUSPENDS] suspensions so a link that
-     * really can't carry extended traffic doesn't flap forever.
-     */
+    /** Turn Mode 22 back on after a desync pause. */
     private fun resumeExtendedIfSuspended(reason: String) {
-        if (!extendedSuspended || !extendedPidsEnabled) return
-        if (extendedSuspendCount >= EXTENDED_MAX_SUSPENDS) return
-        extendedSuspended = false
-        synchronized(desyncTimesMs) { desyncTimesMs.clear() }
+        if (!extendedPidsEnabled || !extendedPause.resume()) return
         applyExtendedPidToggle()
         logBuffer.info(
             "obd: extended (mode 22) polling resumed",
-            mapOf("reason" to reason, "suspensions" to extendedSuspendCount),
+            mapOf("reason" to reason, "suspensions" to extendedPause.count),
         )
     }
 
@@ -1377,9 +1351,7 @@ class PitstopBridgeService : Service() {
             // [expireStaleExtendedRequest]).
             expireStaleExtendedRequest()
 
-            if (extendedSuspended &&
-                System.currentTimeMillis() - extendedSuspendedAtMs >= EXTENDED_RETRY_MS
-            ) {
+            if (extendedPause.retryDue(System.currentTimeMillis())) {
                 resumeExtendedIfSuspended("cooldown")
             }
 
@@ -1448,7 +1420,7 @@ class PitstopBridgeService : Service() {
             var header: List<String>? = null
             for (pid in batch) {
                 if (stateBus.status.value.phase != BridgePhase.Connected) break
-                if (extendedSuspended || !extendedPidsEnabled) break
+                if (extendedPause.suspended || !extendedPidsEnabled) break
                 if (pid.initCommands != header) {
                     for (cmd in pid.initCommands) {
                         // Mark dirty BEFORE the write: if we die between the
@@ -1531,7 +1503,7 @@ class PitstopBridgeService : Service() {
      * ECU refuses doesn't come back just because an unrelated toggle moved.
      */
     private fun applyExtendedPidToggle() {
-        val on = extendedPidsEnabled && !extendedSuspended
+        val on = extendedPidsEnabled && !extendedPause.suspended
         val base = if (on) Pids.DEFAULT + Pids.EXTENDED else Pids.DEFAULT
         pidsToPoll = base.filter { it.name !in suppressedPids }
         if (!extendedPidsEnabled) {
@@ -2406,19 +2378,6 @@ class PitstopBridgeService : Service() {
 
         /** Ceiling on one standard Mode 01 answer (two ECUs answer on the Pilot). */
         private const val STANDARD_RESPONSE_TIMEOUT_MS = 1_500L
-
-        /**
-         * `STOPPED` / `?` answers within [EXTENDED_DESYNC_WINDOW_MS] that
-         * suspend Mode 22 polling for the session (see [noteDesync]).
-         */
-        private const val EXTENDED_DESYNC_LIMIT = 4
-        private const val EXTENDED_DESYNC_WINDOW_MS = 30_000L
-
-        /** How long a desync suspension lasts before Mode 22 is retried. */
-        private const val EXTENDED_RETRY_MS = 120_000L
-
-        /** Suspensions after which Mode 22 stays off for the session. */
-        private const val EXTENDED_MAX_SUSPENDS = 3
 
         /** Longest we wait for the `ATI` prompt that ends the rx sync. */
         private const val RX_SYNC_TIMEOUT_MS = 2_000L
