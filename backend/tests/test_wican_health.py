@@ -124,3 +124,16 @@ def test_unreachable_device_saves_nothing():
     c = wh.Collector(pool, "http://wican", transport=httpx.MockTransport(down))
     assert asyncio.run(c.poll_once(1_000.0)) is False
     assert pool.rows == []
+
+
+def test_nul_bytes_from_the_log_ring_are_stripped():
+    # 2026-12-23: a NUL in the ring failed every insert for the evening, and
+    # took the rest of that poll with it.
+    pool = _Pool()
+    c = wh.Collector(pool, "http://wican")
+    asyncio.run(c._insert("ring", "a\x00b", text="a\x00b", data={"k": ["x\x00y"]}))
+    args = pool.rows[0][1]
+    assert args[6] == "ab"
+    assert "\\u0000" not in args[5]
+    asyncio.run(c._note("wican crash report stored", {"report": "p\x00q"}))
+    assert "\\u0000" not in pool.rows[1][1][1]

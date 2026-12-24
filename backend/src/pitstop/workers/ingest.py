@@ -33,6 +33,7 @@ from ..tires import TpmsWakeGate
 from .bus import EventBus, TelemetryEvent
 from .bus import bus as default_bus
 from .wican_aliases import normalise
+from .wican_layout import CUSTOM_METRICS, WicanLayoutGuard
 
 log = logging.getLogger(__name__)
 
@@ -360,6 +361,8 @@ class MqttIngest:
         self._last_wican_snapshot: dict[UUID, str] = {}
         # WiCAN TPMS values stay out until the sensors wake; see tires.TpmsWakeGate.
         self._tpms_gate = TpmsWakeGate()
+        # WiCAN custom rows that read the wrong bytes; see wican_layout.
+        self._layout_guard = WicanLayoutGuard()
         # wican_lwt debounce state: per vehicle, last RECORDED (state, time).
         # WiCAN's LWT message conflates broker-connection state with
         # engine state. On flaky cellular, the broker can fire LWT
@@ -704,6 +707,10 @@ class MqttIngest:
                     )
                 ]
         if parsed.source == "wican":
+            if self._layout_guard.shifted(
+                vehicle_id, {r.metric: r.value_num for r in readings}
+            ):
+                readings = [r for r in readings if r.metric not in CUSTOM_METRICS]
             # Pressures before temps: a corner's temp follows its pressure.
             readings.sort(key=lambda r: not r.metric.startswith("tire_pressure_"))
             readings = [

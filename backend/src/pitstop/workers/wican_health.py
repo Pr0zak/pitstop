@@ -74,6 +74,26 @@ def _digest(body: str) -> str:
     return hashlib.sha256(body.encode("utf-8", "replace")).hexdigest()
 
 
+def _pg_text(value: str) -> str:
+    """Postgres text cannot hold NUL, and the WiCAN's log ring sometimes does."""
+    return value.replace("\x00", "")
+
+
+def _pg_json(value: Any) -> str:
+    """JSON for a jsonb column, which rejects an escaped NUL as well."""
+
+    def clean(v: Any) -> Any:
+        if isinstance(v, str):
+            return _pg_text(v)
+        if isinstance(v, dict):
+            return {_pg_text(str(k)): clean(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [clean(x) for x in v]
+        return v
+
+    return json.dumps(clean(value))
+
+
 def crash_summary(history: dict[str, Any]) -> str | None:
     """The newest record's crash summary, if the last boot followed a crash."""
     records = history.get("records") or []
@@ -117,7 +137,8 @@ class Collector:
                 "INSERT INTO wican_health (kind, boot_count, unexpected_resets, uptime_s, "
                 "temp_c, data, text, digest) VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$8)",
                 kind, boot, unexpected, uptime, temp,
-                json.dumps(data) if data is not None else None, text, _digest(body),
+                _pg_json(data) if data is not None else None,
+                _pg_text(text) if text is not None else None, _digest(body),
             )
         self._last_digest[kind] = _digest(body)
 
@@ -126,7 +147,7 @@ class Collector:
             await conn.execute(
                 "INSERT INTO client_logs (source, level, message, context) "
                 "VALUES ('wican', 'warn', $1, $2::jsonb)",
-                message, json.dumps(context),
+                message, _pg_json(context),
             )
 
     async def _get(self, client: httpx.AsyncClient, path: str) -> httpx.Response | None:
