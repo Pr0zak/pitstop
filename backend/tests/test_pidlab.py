@@ -137,3 +137,31 @@ def test_base_url_must_be_lan(url):
 @pytest.mark.parametrize("url", ["192.168.1.20", "http://172.16.0.9", "http://wican.lan"])
 def test_lan_base_urls_are_accepted(url):
     assert pidlab._resolve_base_url(url).startswith("http://")
+
+
+def _frames(p: bytes) -> bytes:
+    out = bytes([0x10 | len(p) >> 8, len(p) & 0xFF]) + p[:6]
+    for n, i in enumerate(range(6, len(p), 7), start=1):
+        out += bytes([0x20 | n & 0x0F]) + p[i : i + 7].ljust(7, b"\x00")
+    return out
+
+
+def test_unframe_handles_both_firmware_shapes() -> None:
+    from pitstop.api.pidlab import unframe
+
+    # Real ATF answer, 39 bytes.
+    bare = bytes.fromhex("623083FFFF8003000000000003025A0000617D760085F080001D00") + bytes(12)
+    assert unframe(bare) == bare
+    assert unframe(_frames(bare)) == bare
+    long = bytes([0x62]) + bytes(range(1, 130))  # sequence number wraps past 15
+    assert unframe(_frames(long)) == long
+    assert unframe(bytes.fromhex("037F2231")) == b"\x7f\x22\x31"
+    assert unframe(b"") == b""
+
+
+def test_unframe_refuses_a_missing_frame() -> None:
+    from pitstop.api.pidlab import unframe
+
+    framed = _frames(bytes([0x62]) + bytes(38))
+    assert unframe(framed[:8] + framed[16:]) == b""
+    assert unframe(framed[:24]) == b""

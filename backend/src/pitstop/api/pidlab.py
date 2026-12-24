@@ -300,6 +300,32 @@ def decode_response(probe: Probe, response: bytes) -> list[dict[str, Any]]:
     return out
 
 
+def unframe(payload: bytes) -> bytes:
+    """The bare UDS response from the test endpoint's ``payload``.
+
+    6.0.0-beta.2 returned the reassembled response. Later firmware returns the
+    reply as the chip prints it, with each CAN frame's ISO-TP byte in place
+    (meatpi issue #1014). A frame that is missing or out of order gives empty
+    bytes: guessing would shift every value after it.
+    """
+    if not payload or payload[0] in (0x62, 0x7F):
+        return payload
+    kind, low = payload[0] >> 4, payload[0] & 0x0F
+    if kind == 0:
+        return payload[1 : 1 + low] if len(payload) > low else b""
+    if kind != 1 or len(payload) < 8:
+        return b""
+    length = low << 8 | payload[1]
+    out = payload[2:8]
+    for n, i in enumerate(range(8, len(payload), 8), start=1):
+        if len(out) >= length:
+            break
+        if payload[i] != 0x20 | (n & 0x0F):
+            return b""
+        out += payload[i + 1 : i + 8]
+    return out[:length] if len(out) >= length else b""
+
+
 def _parse_hex(text: str) -> bytes:
     cleaned = text.replace(" ", "").replace(":", "")
     try:
@@ -422,7 +448,8 @@ async def run(req: RunRequest) -> dict[str, Any]:
         "elapsed_ms": elapsed_ms,
         "transcript": test.get("transcript"),
     }
-    response = _parse_hex(test.get("payload") or "")
+    raw = _parse_hex(test.get("payload") or "")
+    response = unframe(raw)
     if response:
         result["response"] = response.hex(" ").upper()
         result["length"] = len(response)
@@ -430,7 +457,9 @@ async def run(req: RunRequest) -> dict[str, Any]:
         result["error"] = NRC_NAMES.get(response[2], f"negative response 0x{response[2]:02X}")
         return result
     if r.status_code != 200 or not response:
-        result["error"] = test.get("error") or f"HTTP {r.status_code}"
+        result["error"] = test.get("error") or (
+            "incomplete response" if raw else f"HTTP {r.status_code}"
+        )
         return result
     if response[0] != 0x62 or response[1:3] != request[1:3]:
         result["error"] = "mismatched response"
