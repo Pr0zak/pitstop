@@ -1,4 +1,4 @@
-# Deployment plan — pitstop on pve5 CT 231
+# Deployment plan — pitstop on a Proxmox CT
 
 ## Goal
 
@@ -20,18 +20,18 @@ If any of the above is missing, deployment refuses to start and reports which.
 
 | Resource | Value | Why |
 |---|---|---|
-| **CT ID** | `231` | next available |
+| **CT ID** | `<CT_ID>` | next available |
 | **Hostname** | `pitstop` | matches app |
 | **OS template** | `debian-12-standard` | matches myvitals |
 | **CPU** | 2 cores | sufficient for FastAPI + Postgres + Mosquitto |
 | **RAM** | 6 GB | TimescaleDB likes RAM; 6 leaves room for backend + frontend + broker |
 | **Swap** | 2 GB | safety net |
-| **Disk** | **30 GB** on `local-lvm-2t` | tight but realistic for ~2–3 years; monitored, resizable non-destructively |
+| **Disk** | **30 GB** on `local-lvm` | tight but realistic for ~2–3 years; monitored, resizable non-destructively |
 | **Network** | `vmbr0`, DHCP, MTU 1500 | matches myvitals; pin a stable lease in pihole post-provision |
 | **Privileged?** | unprivileged | matches myvitals |
 | **Features** | `keyctl=1,nesting=1` | Docker-in-LXC requires both |
 | **Onboot** | yes (`onboot=1`) | start at host boot |
-| **Tailscale** | none | existing CT 444 subnet router covers off-net access |
+| **Tailscale** | none | existing subnet router covers off-net access |
 
 ### Disk math (why 30 GB)
 
@@ -42,7 +42,7 @@ If any of the above is missing, deployment refuses to start and reports which.
 - **Initial fill (after Fuelio import):** ~2 GB total.
 - **Year-1 projection:** ~5 GB. **Year-3 projection:** ~10 GB. 30 GB = ~2–3× headroom on the realistic curve.
 
-`local-lvm-2t` is LVM-thin, so allocated-but-unused space stays in the pool. Resize is one command, non-destructive.
+`local-lvm` is LVM-thin, so allocated-but-unused space stays in the pool. Resize is one command, non-destructive.
 
 ### Disk monitoring (defense in depth, 30 GB needs it)
 
@@ -52,8 +52,8 @@ Three layers, since 30 GB is on the snug side:
 2. **Daily cron in CT** — writes a disk-usage line to `/var/log/pitstop-disk.log` and POSTs a one-liner to `PITSTOP_DISK_ALERT_WEBHOOK` if usage > **70%** (lowered from 80% given the smaller disk — buys earlier warning).
 3. **Easy resize** when warning fires:
    ```
-   ssh root@pve5 "pct resize 231 rootfs +20G"
-   ssh root@pve5 "pct exec 231 -- resize2fs /dev/<rootfs>"
+   ssh root@<pve-host> "pct resize <CT_ID> rootfs +20G"
+   ssh root@<pve-host> "pct exec <CT_ID> -- resize2fs /dev/<rootfs>"
    ```
    No downtime, no container restart needed for ext4. Run once when monitoring shouts.
 
@@ -62,14 +62,14 @@ Three layers, since 30 GB is on the snug side:
 ### Phase 1 — Pre-flight (host-side, no CT changes yet)
 
 ```
-1.  SSH to pve5 reachable
-2.  CT 231 does not yet exist (pct status returns "does not exist")
-3.  local-lvm-2t free space >= 50 GB (headroom over 30 GB)
+1.  SSH to the Proxmox host reachable
+2.  CT <CT_ID> does not yet exist (pct status returns "does not exist")
+3.  local-lvm free space >= 50 GB (headroom over 30 GB)
 4.  vmbr0 is up
 5.  pihole reachable (for DHCP reservation step)
-6.  /home/spider/pitstop has docker-compose.yml + deploy/ + .env.example
+6.  The repo root has docker-compose.yml + deploy/ + .env.example
 7.  Required tools available locally: ssh, rsync, openssl, curl, jq, mosquitto_pub
-8.  No uncommitted changes in /home/spider/pitstop OR user has acknowledged
+8.  No uncommitted changes in the repo root OR user has acknowledged
 ```
 
 If any check fails → abort with explicit reason. **No user prompt** during the run; the script exits non-zero and reports.
@@ -77,11 +77,11 @@ If any check fails → abort with explicit reason. **No user prompt** during the
 ### Phase 2 — Provision
 
 ```
-ssh root@pve5 pct create 231 \
+ssh root@<pve-host> pct create <CT_ID> \
   /var/lib/vz/template/cache/debian-12-standard_*.tar.zst \
   --hostname pitstop \
   --cores 2 --memory 6144 --swap 2048 \
-  --rootfs local-lvm-2t:30 \
+  --rootfs local-lvm:30 \
   --net0 name=eth0,bridge=vmbr0,ip=dhcp \
   --features keyctl=1,nesting=1 \
   --unprivileged 1 \
@@ -92,10 +92,10 @@ ssh root@pve5 pct create 231 \
 Wait up to 60s for systemd to be ready (`systemctl is-system-running` returns `running` or `degraded`). Capture the DHCP-assigned IP:
 
 ```
-ssh root@pve5 "pct exec 231 -- ip -4 -o addr show eth0 | awk '{print \$4}' | cut -d/ -f1"
+ssh root@<pve-host> "pct exec <CT_ID> -- ip -4 -o addr show eth0 | awk '{print \$4}' | cut -d/ -f1"
 ```
 
-### Phase 3 — Bootstrap (`deploy/ct-bootstrap.sh` runs inside CT 231)
+### Phase 3 — Bootstrap (`deploy/ct-bootstrap.sh` runs inside CT <CT_ID>)
 
 ```
 1.  apt update && apt install -y curl ca-certificates gnupg lsb-release rsync git
@@ -120,8 +120,8 @@ ssh root@pve5 "pct exec 231 -- ip -4 -o addr show eth0 | awk '{print \$4}' | cut
       MQTT_USER        = pitstop
       MQTT_PASSWORD    = openssl rand -hex 24
 2.  Save secrets locally to ~/.pitstop-deploy-secrets.txt (gitignored), readable only by user
-3.  rsync /home/spider/pitstop/ → CT 231:/opt/pitstop/ (excluding .git, node_modules, .venv, data, .env)
-4.  scp local .env → CT 231:/opt/pitstop/.env (mode 0600)
+3.  rsync the repo root → CT <CT_ID>:/opt/pitstop/ (excluding .git, node_modules, .venv, data, .env)
+4.  scp local .env → CT <CT_ID>:/opt/pitstop/.env (mode 0600)
 5.  Generate Mosquitto password file from MQTT credentials
 6.  Bind Mosquitto port to LAN IP only via compose ports: "<CT_IP>:1883:1883"
 ```
@@ -129,7 +129,7 @@ ssh root@pve5 "pct exec 231 -- ip -4 -o addr show eth0 | awk '{print \$4}' | cut
 ### Phase 5 — Bring up the stack
 
 ```
-ssh root@pve5 "pct exec 231 -- bash -c 'cd /opt/pitstop && docker compose pull && docker compose up -d'"
+ssh root@<pve-host> "pct exec <CT_ID> -- bash -c 'cd /opt/pitstop && docker compose pull && docker compose up -d'"
 ```
 
 Wait until all four services report `healthy` (poll `docker compose ps --format json` every 5 s, max 180 s).
@@ -137,7 +137,7 @@ Wait until all four services report `healthy` (poll `docker compose ps --format 
 ### Phase 6 — Pihole DHCP reservation
 
 ```
-1.  Capture CT 231's eth0 MAC
+1.  Capture CT <CT_ID>'s eth0 MAC
 2.  POST to pihole admin API: reserve <CT_IP> for that MAC
 3.  Verify the lease sticks
 ```
@@ -213,7 +213,7 @@ If any tier fails, the deploy script:
 Printed to stdout, also written to `~/.pitstop-deploy-secrets.txt`:
 
 ```
-✅ pitstop deployed to CT 231 on pve5
+✅ pitstop deployed to CT <CT_ID> on <pve-host>
    IP:        <CT_IP>
    API:       http://<CT_IP>:8000
    Frontend:  http://<CT_IP>:8080
@@ -235,14 +235,14 @@ Manual steps:
 
 The CT is a clean fresh provision. Rollback = destroy and start over:
 ```
-ssh root@pve5 "pct stop 231 && pct destroy 231 --purge"
+ssh root@<pve-host> "pct stop <CT_ID> && pct destroy <CT_ID> --purge"
 ```
 
 No data loss because nothing real is in there yet on a failed deploy. Subsequent re-deploys re-mint secrets.
 
 If we need to roll back **after** real data is present (e.g. a bad upgrade), the path is:
-- PBS9000 covers nightly CT-level snapshot — restore from PBS
-- Or `pct snapshot 231 pre-upgrade` before risky changes; `pct rollback 231 pre-upgrade` if needed
+- Proxmox Backup Server covers nightly CT-level snapshot — restore from PBS
+- Or `pct snapshot <CT_ID> pre-upgrade` before risky changes; `pct rollback <CT_ID> pre-upgrade` if needed
 
 ## Manual steps that remain user-driven
 
@@ -267,23 +267,23 @@ The deploy script's final report tells the user exactly what to do.
 
 | Question | Default |
 |---|---|
-| CT ID | 231 |
+| CT ID | `<CT_ID>` |
 | Hostname | `pitstop` |
-| Disk size | 30 GB on `local-lvm-2t` (resizable) |
+| Disk size | 30 GB on `local-lvm` (resizable) |
 | RAM / cores / swap | 6 GB / 2 / 2 GB |
 | TZ | `America/Chicago` |
 | Static IP via | pihole DHCP reservation |
 | Mosquitto auth | auto-generated, written to `~/.pitstop-deploy-secrets.txt` |
-| Backup | rely on PBS9000 CT snapshots; no app-level dumps at launch |
+| Backup | rely on Proxmox Backup Server CT snapshots; no app-level dumps at launch |
 | Disk-alert webhook | none unless user provides one |
 
-If any default is wrong, override via env vars to the deploy script (e.g. `PITSTOP_CT_ID=232 PITSTOP_DISK_GB=200 ./deploy/run.sh`).
+If any default is wrong, override via env vars to the deploy script; `PITSTOP_CT_ID` and `PITSTOP_PVE` are required (e.g. `PITSTOP_PVE=<pve-host> PITSTOP_CT_ID=<CT_ID> PITSTOP_DISK_GB=200 ./deploy/run.sh`).
 
 ## Subagent usage
 
 | Subagent | Used for |
 |---|---|
-| **Explore** | Recon-style reads against pve5 (storage status, next CT ID, network, existing CTs). One-shot before deploy. |
+| **Explore** | Recon-style reads against the Proxmox host (storage status, next CT ID, network, existing CTs). One-shot before deploy. |
 | **general-purpose** | Authoring `ct-bootstrap.sh` (long script, validates against myvitals's version). Run in background; main thread continues planning. |
 | **general-purpose** | Authoring smoke + E2E test scripts. Independent of bootstrap, runs in parallel. |
 | **Plan** | Sanity-checking the deployment sequence end-to-end before execution. |

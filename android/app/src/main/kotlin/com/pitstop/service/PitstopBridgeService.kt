@@ -476,7 +476,7 @@ class PitstopBridgeService : Service() {
                 // Do NOT declare the engine off while GPS says we are still
                 // driving.
                 //
-                // Measured on the 2026-08-09 Stockton -> Overland Park run:
+                // Measured on a long highway drive:
                 // six "off" events, four of them followed by "on" 2-20 s
                 // later, while GPS held 74-78 mph continuously across every
                 // boundary. An engine does not stop and restart in two

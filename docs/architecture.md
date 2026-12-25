@@ -25,7 +25,7 @@ backend ingest worker also feeds:
 | Path | Source | Target | How |
 |---|---|---|---|
 | WiCAN driveway publish | WiCAN device on home WiFi | mosquitto on LAN IP | direct |
-| Phone bridge (cellular) publish | Android app | mosquitto on LAN IP | via existing Tailscale subnet router (CT 444) |
+| Phone bridge (cellular) publish | Android app | mosquitto on LAN IP | via existing Tailscale subnet router |
 | User browser | laptop / phone (anywhere with TS) | frontend :8080 | LAN or via subnet router |
 
 **No public ingress.** No port forwards, no Cloudflare tunnel, no public DNS, no TLS at launch (LAN + WireGuard from subnet router both encrypt their own traffic).
@@ -35,7 +35,7 @@ backend ingest worker also feeds:
 - **Hot:** `pid_readings` hypertable, partitioned by `time`. Auto chunked weekly.
 - **Rollups:** continuous aggregates `pid_hourly`, `pid_daily` per (vehicle_id, metric).
 - **Retention:** raw readings kept indefinitely at launch (~10–50 MB / week of driving estimated). Drop policy added later if needed.
-- **Volumes:** `db_data` named volume; backups are out of scope at launch (PBS9000 covers CT-level snapshots).
+- **Volumes:** `db_data` named volume; backups are out of scope at launch (Proxmox Backup Server covers CT-level snapshots).
 
 ## Topic conventions
 

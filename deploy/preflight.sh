@@ -3,9 +3,9 @@
 # Exits non-zero with explicit reason on failure.
 set -euo pipefail
 
-CT_ID="${PITSTOP_CT_ID:-231}"
+CT_ID="${PITSTOP_CT_ID:?set PITSTOP_CT_ID=<your-ct-id>}"
 PVE_HOST="${PITSTOP_PVE:?set PITSTOP_PVE=<your-pve-host>}"
-STORAGE="${PITSTOP_STORAGE:-local-lvm-2t}"
+STORAGE="${PITSTOP_STORAGE:-local-lvm}"
 MIN_FREE_GB="${PITSTOP_MIN_FREE_GB:-50}"
 PIHOLE_HOST="${PITSTOP_PIHOLE:-pihole.local}"
 REPO_DIR="${PITSTOP_REPO_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)}"

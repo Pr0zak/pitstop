@@ -9,7 +9,7 @@ Kotlin / Jetpack Compose / Material 3 phone app that:
 3. Lets you record a fuel fillup with auto-GPS that POSTs to the pitstop API.
 
 The broker IP is reachable from cellular through the user's existing Tailscale subnet
-router (CT 444). The phone needs Tailscale installed with "Use Tailscale subnets"
+router. The phone needs Tailscale installed with "Use Tailscale subnets"
 enabled — the app surfaces this on the Config screen.
 
 ## Build

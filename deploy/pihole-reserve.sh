@@ -3,7 +3,7 @@
 # configured. Never blocks the deploy.
 set -euo pipefail
 
-CT_ID="${PITSTOP_CT_ID:-231}"
+CT_ID="${PITSTOP_CT_ID:?set PITSTOP_CT_ID=<your-ct-id>}"
 PVE_HOST="${PITSTOP_PVE:?set PITSTOP_PVE=<your-pve-host>}"
 CT_IP="${1:?CT_IP required}"
 PIHOLE_HOST="${PITSTOP_PIHOLE:-pihole.local}"

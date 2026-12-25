@@ -18,7 +18,7 @@ ADR-style. Append-only. Each decision has Context → Decision → Consequence.
 
 **Context.** Phone bridge must reach the broker from cellular. Easy answer: put Tailscale on the CT.
 
-**Decision.** Skip it. Existing **CT 444 (`tailscale-subnet-router`)** advertises the home subnet to the tailnet. Phone (with TS enabled) reaches the pitstop CT's LAN IP from anywhere.
+**Decision.** Skip it. An existing Tailscale subnet router advertises the home subnet to the tailnet. Phone (with TS enabled) reaches the pitstop CT's LAN IP from anywhere.
 
 **Consequence.** One fewer daemon to maintain. No authkey to mint. No LAN-vs-TS-IP confusion. Phone user must enable "Use Tailscale subnets" in the TS Android app — one-time setting.
 

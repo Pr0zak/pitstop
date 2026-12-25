@@ -27,10 +27,10 @@ Multi-vehicle from day one. One Fuelio import populates everything.
    home WiFi (driveway)    phone BT bridge (cellular)
            │                      │
            │            ┌─────────┴─── reaches LAN via existing
-           │            │              subnet router CT 444 (Tailscale)
+           │            │              subnet router (Tailscale)       
            ▼            ▼
         ┌───────────────────────────────┐
-        │ pitstop CT on pve5            │
+        │ pitstop CT on Proxmox         │
         │ ┌───────────────────────────┐ │
         │ │ mosquitto :1883 (LAN-only)│ │
         │ └─────────────┬─────────────┘ │
@@ -69,10 +69,10 @@ Multi-vehicle from day one. One Fuelio import populates everything.
 | Auth | **shared INGEST/QUERY tokens** | matches myvitals |
 | Profile JSON | **WiCAN AutoPID format 1:1** | one file works as device upload + backend seed |
 | Sync key | **`fuelio_guid`** (not VIN) | VIN sparsely populated in real Fuelio data |
-| Tailscale | **none on pitstop CT** | existing subnet router (CT 444) advertises LAN |
+| Tailscale | **none on pitstop CT** | existing subnet router advertises LAN |
 | HA mirror | **built, default off** | plumbing ready; flip when desired |
 | Phone bridge | **native Kotlin** | BLE behaves better with platform APIs; matches zonik-app |
-| Deploy target | **new CT on pve5** | next to existing media/monitoring stack |
+| Deploy target | **new CT on Proxmox** | next to existing media/monitoring stack |
 | Repo | **[github.com/Pr0zak/pitstop](https://github.com/Pr0zak/pitstop)** (public) + public GHCR images | mirrors myvitals |
 | Units (default) | **USD / miles / US gallons / MPG** | per user preference |
 
@@ -107,7 +107,7 @@ Use [claude.ai/design](https://claude.ai/design) for visual mockup help.
 ### Phase C — Deploy + HA (Tasks 11, 19–27, 13)
 
 By the end:
-- Production CT provisioned on pve5 (30 GB rootfs, monitored)
+- Production CT provisioned on Proxmox (30 GB rootfs, monitored)
 - All four services healthy, smoke + E2E tests green
 - HA plumbing wired but toggle defaults off
 - Phone app pointed at deployed broker
@@ -126,13 +126,13 @@ The `Pr0zak/pitstop` repo is public-by-default. **Never commit:**
 - Real PID profile JSONs containing VIN, plate, or owner-identifying fields — ship a generic `honda-pilot-2019.json` profile only
 - `.env` files, tokens (`INGEST_TOKEN`, `QUERY_TOKEN`, `MQTT_PASSWORD`), keystore files, signing keys
 - DB dumps, backups, photo blobs
-- Internal infra details: CT IDs (104, 444, etc.), LAN IPs (`10.0.0.x`, `192.168.x.x`), real hostnames (`pve3`, `pve5`), the user's email/name
+- Internal infra details: CT IDs, LAN IPs, real hostnames, the user's email/name
 - WiCAN device serial numbers or MAC addresses
 
 The `.gitignore` excludes `data/`, `*.csv`, `*.zip`, `.env*`, `*.jks`, `keystore.properties`, `**/private/`, `pid_profiles/private-*.json`. The release skill runs a privacy grep before tagging.
 
 Sample data lives **only** at:
-- `/home/spider/pitstop/data/` (gitignored, on dev machine)
+- `data/` (gitignored, on dev machine)
 - `/opt/pitstop/data/` (CT, never committed)
 - `/tmp/fuelio-inspect/` (ephemeral inspection — clean up after use)
 

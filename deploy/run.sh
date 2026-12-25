@@ -7,7 +7,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_DIR="${PITSTOP_REPO_DIR:-$(cd "${HERE}/.." && pwd)}"
 SECRETS_FILE="${PITSTOP_SECRETS_FILE:-${HOME}/.pitstop-deploy-secrets.txt}"
-CT_ID="${PITSTOP_CT_ID:-231}"
+CT_ID="${PITSTOP_CT_ID:?set PITSTOP_CT_ID=<your-ct-id>}"
 PVE_HOST="${PITSTOP_PVE:?set PITSTOP_PVE=<your-pve-host>}"
 LOG_DIR_BASE="${HOME}/.pitstop-deploy-logs"
 

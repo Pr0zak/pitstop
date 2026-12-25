@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Inside-CT bootstrap. Idempotent. Run as root inside CT 231 (or whatever CT_ID).
+# Inside-CT bootstrap. Idempotent. Run as root inside the pitstop CT.
 # See docs/deployment.md Phase 3.
 set -euo pipefail
 
