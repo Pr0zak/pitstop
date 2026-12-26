@@ -542,6 +542,29 @@ class ScreenShots {
     // ── Trips ───────────────────────────────────────────────────────
     @Test fun trips() = shot("trips") { tripsList() }
 
+    @Test fun tripsLight() = shot("trips_light", dark = false) { tripsList() }
+
+    @Test fun tripsMetric() = shot("trips_metric", units = "metric") { tripsList() }
+
+    /** Ranked and narrowed: date ranges, full dates, and the note with Clear. */
+    @Test fun tripsFiltered() = shot("trips_filtered") {
+        tripsList(sort = TripSortOrder.FurthestFirst, filter = TripSourceFilter.Phone)
+    }
+
+    @Test fun tripsFilterSheet() = shot("trips_filter_sheet") {
+        com.pitstop.ui.history.TripFilterOptions(TripSortOrder.RecentFirst, TripSourceFilter.All, true, {}, {}, {})
+    }
+
+    /** Flags, idle and weather at 1.5x text. */
+    @Test fun tripsLargeText() = shot("trips_large_text") {
+        val d = androidx.compose.ui.platform.LocalDensity.current
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, 1.5f),
+        ) { tripsList() }
+    }
+
+    @Test fun homeOilDue() = shot("home_oil_due") { home(Fixtures.home.copy(oilLife = com.pitstop.ui.components.OilLife(5.0, Fixtures.NOW - 7_200_000))) }
+
     @Test fun tripsSelecting() = shot("trips_selecting") {
         tripsList(TripSelection(mode = true, ids = setOf("t2", "t3", "t5")))
     }
@@ -550,11 +573,11 @@ class ScreenShots {
     @Test fun tripsTagging() = shot("trips_tagging") { tripsList(tagging = "t2") }
 
     @Composable
-    private fun tripsList(selection: TripSelection = TripSelection(), tagging: String? = null) = TripsListContent(
+    private fun tripsList(selection: TripSelection = TripSelection(), tagging: String? = null, sort: TripSortOrder = TripSortOrder.RecentFirst, filter: TripSourceFilter = TripSourceFilter.All) = TripsListContent(
         subTab = HistorySubTab.Trips, onSubTab = {}, ui = Fixtures.historyUi, pendingCount = 2,
         uploadProgress = UploadProgress.Idle, onSync = {}, onCancelSync = {}, onRefresh = {},
         selection = selection, mergeState = MergeState.Idle, hiddenTripIds = emptySet(),
-        tripSort = TripSortOrder.RecentFirst, tripFilter = TripSourceFilter.All, towingOnly = false,
+        tripSort = sort, tripFilter = filter, towingOnly = false,
         onTripSort = {}, onTripFilter = {}, onTowingOnly = {}, onToggleSelect = {}, onLongPress = {},
         onCancelSelection = {}, onMerge = {}, onDelete = {}, onOpenTrip = {},
         taggingTripId = tagging,

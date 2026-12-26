@@ -87,9 +87,9 @@ fun tripGroupTotals(trips: List<TripDto>): TripGroupTotals = TripGroupTotals(
     fuelL = trips.sumOf { it.fuelUsedL?.takeIf { l -> l > 0 } ?: 0.0 },
 )
 
-/** "3 trips · 42.1 mi · 1.9 gal" — the fuel part only when some was measured. */
+/** "3 trips, 42.1 mi, 1.9 gal" — the fuel part only when some was measured. */
 fun tripGroupSummary(t: TripGroupTotals, system: String): String = buildList {
     add("${t.count} trip${if (t.count == 1) "" else "s"}")
     add(UnitFormat.distanceKm(t.distanceKm, system))
     if (t.fuelL > 0.0) add(UnitFormat.volumeL(t.fuelL, system, 1))
-}.joinToString(" · ")
+}.joinToString(", ")

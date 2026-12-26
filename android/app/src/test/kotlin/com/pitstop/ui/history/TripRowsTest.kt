@@ -50,10 +50,41 @@ class TripRowsTest {
 
     @Test fun `group summary sums the rows and hides unmeasured fuel`() {
         val withFuel = tripGroupTotals(listOf(t("a", 16.09344, 3.785411784), t("b", 16.09344, null)))
-        assertEquals("2 trips · 20.0 mi · 1.0 gal", tripGroupSummary(withFuel, "imperial"))
+        assertEquals("2 trips, 20.0 mi, 1.0 gal", tripGroupSummary(withFuel, "imperial"))
         val noFuel = tripGroupTotals(listOf(t("a", 1.609344)))
-        assertEquals("1 trip · 1.0 mi", tripGroupSummary(noFuel, "imperial"))
-        assertEquals("1 trip · 1.6 km", tripGroupSummary(noFuel, "metric"))
+        assertEquals("1 trip, 1.0 mi", tripGroupSummary(noFuel, "imperial"))
+        assertEquals("1 trip, 1.6 km", tripGroupSummary(noFuel, "metric"))
+    }
+
+    @Test fun `date order groups by local day, other orders by date range`() {
+        val zone = java.time.ZoneId.systemDefault()
+        val today = java.time.LocalDate.now(zone)
+        fun at(id: String, daysAgo: Long, hour: Int, km: Double) = t(id, km).copy(
+            startedAt = today.minusDays(daysAgo).atTime(hour, 0).atZone(zone).toOffsetDateTime().toString(),
+        )
+        val trips = listOf(at("a", 0, 8, 1.0), at("b", 3, 9, 5.0), at("c", 3, 7, 9.0), at("d", 4, 7, 2.0), t("x", 1.0).copy(startedAt = "?"))
+        val days = tripGroups(trips, TripSortOrder.RecentFirst, TripSourceFilter.All)
+        assertEquals(listOf(listOf("a"), listOf("b", "c"), listOf("d"), listOf("x")), days.map { g -> g.trips.map { it.id } })
+        assertEquals("Today", days.first().label)
+        assertEquals("No date", days.last().label)
+        val far = tripGroups(trips, TripSortOrder.FurthestFirst, TripSourceFilter.All, hidden = setOf("b"))
+        assertEquals("Past 7 days", far[1].label)
+        assertEquals(listOf("c", "d"), far[1].trips.map { it.id })
+    }
+
+    @Test fun `day labels`() {
+        val today = java.time.LocalDate.of(2026, 12, 25)
+        assertEquals("Yesterday", tripDayLabel(today.minusDays(1), today))
+        assertEquals("Wed, Dec 23", tripDayLabel(today.minusDays(2), today))
+        assertEquals("Thu, Dec 25, 2025", tripDayLabel(today.minusYears(1), today))
+    }
+
+    @Test fun `list note names every active choice`() {
+        assertNull(tripListNote(TripSortOrder.RecentFirst, TripSourceFilter.All, false))
+        assertEquals(
+            "Longest distance, merged trips, towing only",
+            tripListNote(TripSortOrder.FurthestFirst, TripSourceFilter.ManualMerge, true),
+        )
     }
 
     @Test fun `economy verdict`() {

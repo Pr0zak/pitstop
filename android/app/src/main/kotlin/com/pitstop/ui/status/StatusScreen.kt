@@ -40,6 +40,7 @@ import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudOff
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Navigation
+import androidx.compose.material.icons.outlined.OilBarrel
 import androidx.compose.material.icons.outlined.Place
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -109,6 +110,7 @@ import com.pitstop.ui.components.scrollToTop
 import com.pitstop.ui.fuel.MarketPriceCard
 import com.pitstop.ui.fuel.TankMpgCard
 import com.pitstop.domain.RouteShape
+import com.pitstop.domain.VehicleSignals
 import com.pitstop.ui.components.UploadStatusCard
 import com.pitstop.ui.components.is24HourClock
 import com.pitstop.ui.theme.LocalUnitSystem
@@ -355,6 +357,8 @@ internal fun StatusContent(
                         distInMiles = ui.distInMiles,
                         badInsights = criticalInsights(insightData),
                         watchInsights = watchInsightCount(insightData),
+                        oil = ui.oilLife,
+                        nowMs = nowMs,
                         onOpenDtc = onOpenDtc,
                         onOpenService = onOpenService,
                         onOpenInsight = onOpenInsight,
@@ -362,7 +366,8 @@ internal fun StatusContent(
 
                     ui.lastDrive?.let { LastDriveRow(it, onOpen = { onOpenTrip(it.trip.id) }); SheetLine() }
                     ui.parked?.let { ParkedRow(it, nowMs = nowMs, onNavigate = { onNavigate(it) }); SheetLine() }
-                    ui.oilLife?.let {
+                    // Due soon or due now is a row under "Needs attention" instead.
+                    ui.oilLife?.takeUnless(::oilNeedsAttention)?.let {
                         com.pitstop.ui.components.OilLifeCard(
                             it, nowMs = nowMs, modifier = Modifier.padding(horizontal = 4.dp),
                             containerColor = MaterialTheme.colorScheme.surface,
@@ -564,7 +569,7 @@ private fun RangeHero(range: RangeEstimate, nowMs: Long, stale: Boolean) {
 
 /**
  * Home's one warnings list: active trouble codes with their severity,
- * service that's due soon or overdue, then the red ("bad") insights, each
+ * an oil change the car asks for, service that's due soon or overdue, then the red ("bad") insights, each
  * row tappable to its detail. Amber insights are not warnings: they add one
  * "N insights" row, on its own when nothing else needs attention. Nothing at all → nothing.
  */
@@ -575,6 +580,8 @@ internal fun HomeAttention(
     distInMiles: Boolean,
     badInsights: List<InsightCardDto> = emptyList(),
     watchInsights: Int = 0,
+    oil: com.pitstop.ui.components.OilLife? = null,
+    nowMs: Long = System.currentTimeMillis(),
     onOpenDtc: (String, String) -> Unit = { _, _ -> },
     onOpenService: () -> Unit = {},
     onOpenInsight: (String?) -> Unit = {},
@@ -584,7 +591,9 @@ internal fun HomeAttention(
         .filter { it.second != DueState.Ok }
         .sortedBy { if (it.second == DueState.Overdue) 0 else 1 }
     val watchLine = if (watchInsights == 1) "1 insight" else "$watchInsights insights"
-    val alone = dtcs.isEmpty() && due.isEmpty() && badInsights.isEmpty()
+    val oilDue = oil?.takeIf(::oilNeedsAttention)
+    val oilNow = oilDue != null && VehicleSignals.oilLifeStatus(oilDue.pct) == VehicleSignals.OilStatus.DUE_NOW
+    val alone = dtcs.isEmpty() && due.isEmpty() && badInsights.isEmpty() && oilDue == null
     if (alone && watchInsights == 0) return
     val system = LocalUnitSystem.current
     Column(Modifier.fillMaxWidth()) {
@@ -608,6 +617,8 @@ internal fun HomeAttention(
                 state = g.severity.label,
             )
         }
+        // Due now goes above the service list, due soon below it.
+        if (oilDue != null && oilNow) OilRow(oilDue, nowMs, MaterialTheme.ext.bad, onOpenService)
         for ((r, state) in due) {
             val left = r.distanceRemaining?.let { d ->
                 val s = com.pitstop.ui.vehicle.vehicleDistance(abs(d), distInMiles, system)
@@ -622,6 +633,7 @@ internal fun HomeAttention(
                 state = if (state == DueState.Overdue) "Overdue" else "Due soon",
             )
         }
+        if (oilDue != null && !oilNow) OilRow(oilDue, nowMs, MaterialTheme.ext.warn, onOpenService)
         for (c in badInsights) {
             AttentionRow(
                 onClick = { onOpenInsight(c.id) },
@@ -643,6 +655,25 @@ internal fun HomeAttention(
             )
         }
     }
+}
+
+/** The car's own oil life is at "due soon" or "due now". */
+internal fun oilNeedsAttention(oil: com.pitstop.ui.components.OilLife): Boolean =
+    when (VehicleSignals.oilLifeStatus(oil.pct)) {
+        VehicleSignals.OilStatus.DUE_SOON, VehicleSignals.OilStatus.DUE_NOW -> true
+        else -> false
+    }
+
+@Composable
+private fun OilRow(oil: com.pitstop.ui.components.OilLife, nowMs: Long, color: Color, onOpen: () -> Unit) {
+    AttentionRow(
+        onClick = onOpen,
+        clickLabel = "Open service",
+        icon = Icons.Outlined.OilBarrel,
+        color = color,
+        title = "Oil life ${oil.pct.roundToInt()}%, read ${DateLabel.agoMs(nowMs - oil.atMs)}",
+        state = VehicleSignals.oilLifeHeadline(oil.pct),
+    )
 }
 
 /** One warning: a coloured icon, what it is, and its state in the same colour underneath. */

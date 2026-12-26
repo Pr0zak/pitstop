@@ -225,7 +225,7 @@ object Fixtures {
         trip("h2", iso(0, 20, 12), 70, 0.42, 21.0).copy(fuelUsedL = null),
         trip("h3", iso(0, 20, 21), 60, 0.18, 14.0).copy(fuelUsedL = null),
         trip("t2", iso(0, 22, 42), 1860, 27.4, 113.0).copy(category = "Commute", source = "phone_batch", fuelUsedL = 2.6),
-        trip("t3", iso(1, 12, 58), 1270, 19.6, 105.0).copy(source = "phone_batch"),
+        trip("t3", iso(1, 12, 58), 1270, 19.6, 105.0).copy(source = "phone_batch", idleS = 380, weatherTempC = 3.0, weatherCode = 61),
         trip("t4", iso(2, 17, 5), 5400, 96.3, 121.0).copy(isTowing = true, category = "Boat", fuelUsedL = 15.8),
         // GPS-only capture has no fuel figure: the row must read "— mpg", not 0.
         trip("t5", iso(3, 14, 20), 640, 4.1, 58.0).copy(gpsOnly = true, source = "phone_batch", fuelUsedL = null),
@@ -269,6 +269,7 @@ object Fixtures {
 
     val historyUi = HistoryUiState(
         trips = HistoryListState(data = trips),
+        recentTrips = trips,
         fillups = HistoryListState(data = fillups),
         dtcs = HistoryListState(data = dtcs),
         costPerMile = home.costPerMile.orEmpty(),

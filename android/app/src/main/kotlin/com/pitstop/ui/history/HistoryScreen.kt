@@ -1,8 +1,8 @@
 package com.pitstop.ui.history
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
-import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
-import androidx.compose.runtime.CompositionLocalProvider
 import kotlin.math.roundToInt
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
@@ -33,14 +32,10 @@ import androidx.compose.material.icons.automirrored.filled.Sort
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.FilterAltOff
-import androidx.compose.material.icons.outlined.LocalGasStation
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -49,20 +44,19 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.SwipeToDismissBox
 import androidx.compose.material3.SwipeToDismissBoxValue
 import androidx.compose.material3.rememberSwipeToDismissBoxState
 import androidx.compose.material.icons.automirrored.outlined.Label
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
-import androidx.compose.material3.Surface
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -92,7 +86,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -104,7 +97,6 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.pitstop.drive.UploadProgress
-import com.pitstop.http.DtcDto
 import com.pitstop.http.FillupDto
 import com.pitstop.http.TripDto
 import com.pitstop.ui.components.EmptyState
@@ -276,7 +268,7 @@ fun SectionHost(
 private const val ROUTE_LIST = "list"
 private const val ROUTE_INSIGHTS = "insights"
 
-/** The Trips tab: Trips | Map under the shared top bar. */
+/** The Trips tab: the timeline, with the map of all trips behind an icon. */
 @Composable
 fun TripsScreen(
     viewModel: HistoryViewModel = hiltViewModel(LocalContext.current.requireActivity()),
@@ -335,44 +327,46 @@ private fun TripsListRoute(
         )
     }
 
-    CompositionLocalProvider(LocalTripThumbs provides viewModel.tripThumbs) {
-        TripsListContent(
-            subTab = subTab,
-            onSubTab = viewModel::selectSubTab,
-            ui = ui,
-            pendingCount = pendingCount,
-            uploadProgress = uploadProgress,
-            onSync = viewModel::syncNow,
-            onCancelSync = viewModel::cancelSync,
-            onRefresh = { viewModel.refresh(forceNetwork = true) },
-            selection = selection,
-            mergeState = mergeState,
-            hiddenTripIds = pendingDelete?.ids.orEmpty(),
-            tripSort = tripSort,
-            tripFilter = tripFilter,
-            towingOnly = towingOnly,
-            onTripSort = viewModel::setTripSort,
-            onTripFilter = viewModel::setTripSourceFilter,
-            onTowingOnly = viewModel::setTowingOnly,
-            onToggleSelect = viewModel::toggleTripSelection,
-            onLongPress = viewModel::longPressTrip,
-            onCancelSelection = viewModel::exitTripSelection,
-            onMerge = viewModel::mergeSelectedTrips,
-            onDelete = viewModel::deleteSelection,
-            onOpenTrip = onOpenTrip,
-            taggingTripId = tagging,
-            onToggleTagging = viewModel::toggleTagging,
-            onTag = { id, category -> viewModel.tagTrip(id, category = category) },
-            onToggleTowing = { id -> viewModel.tagTrip(id, toggleTowing = true) },
-            snackbarHostState = snackbar,
-            mapContent = { com.pitstop.ui.history.heatmap.HeatmapTab() },
-        )
-    }
+    // Back leaves the map or a selection before it leaves the tab.
+    BackHandler(enabled = subTab == HistorySubTab.Map) { viewModel.selectSubTab(HistorySubTab.Trips) }
+    BackHandler(enabled = subTab == HistorySubTab.Trips && selection.mode) { viewModel.exitTripSelection() }
+
+    TripsListContent(
+        subTab = subTab,
+        onSubTab = viewModel::selectSubTab,
+        ui = ui,
+        pendingCount = pendingCount,
+        uploadProgress = uploadProgress,
+        onSync = viewModel::syncNow,
+        onCancelSync = viewModel::cancelSync,
+        onRefresh = { viewModel.refresh(forceNetwork = true) },
+        selection = selection,
+        mergeState = mergeState,
+        hiddenTripIds = pendingDelete?.ids.orEmpty(),
+        tripSort = tripSort,
+        tripFilter = tripFilter,
+        towingOnly = towingOnly,
+        onTripSort = viewModel::setTripSort,
+        onTripFilter = viewModel::setTripSourceFilter,
+        onTowingOnly = viewModel::setTowingOnly,
+        onToggleSelect = viewModel::toggleTripSelection,
+        onLongPress = viewModel::longPressTrip,
+        onCancelSelection = viewModel::exitTripSelection,
+        onMerge = viewModel::mergeSelectedTrips,
+        onDelete = viewModel::deleteSelection,
+        onOpenTrip = onOpenTrip,
+        taggingTripId = tagging,
+        onToggleTagging = viewModel::toggleTagging,
+        onTag = { id, category -> viewModel.tagTrip(id, category = category) },
+        onToggleTowing = { id -> viewModel.tagTrip(id, toggleTowing = true) },
+        snackbarHostState = snackbar,
+        mapContent = { com.pitstop.ui.history.heatmap.HeatmapTab() },
+    )
 }
 
 /**
- * Stateless body of the Trips tab — Trips | Map under one top bar. Split
- * out so screenshot tests can render it from fixtures; the Map sub-tab is a
+ * Stateless body of the Trips tab: the timeline, or the map. Split
+ * out so screenshot tests can render it from fixtures; the map is a
  * slot because MapLibre needs a live Android view.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -452,35 +446,21 @@ internal fun TripsListContent(
                 onlyActiveOrFailed = true,
                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
             )
-            SecondaryTabRow(selectedTabIndex = subTab.ordinal) {
-                for (t in HistorySubTab.entries) {
-                    Tab(
-                        selected = subTab == t,
-                        onClick = { onSubTab(t) },
-                        text = { Text(t.label) },
-                    )
-                }
-            }
             when (subTab) {
                 HistorySubTab.Trips -> TripsTab(
                     state = ui.trips,
                     listState = tripsListState,
-                    avgMpg = remember(ui.trips.data) {
-                        com.pitstop.domain.FuelCharts.thirtyDayMpg(ui.trips.data, System.currentTimeMillis())
-                    },
-                    header = {
-                        ListHeaderLine(
+                    recentTrips = ui.recentTrips,
+                    note = {
+                        TripsSyncNote(
                             info = ui.lastRefresh,
-                            loading = ui.trips.loading,
-                            failed = ui.trips.error != null,
-                            itemCount = ui.trips.data.size,
-                            noun = "trip",
-                            newCount = ui.lastRefresh?.newTrips ?: 0,
+                            failed = ui.trips.error != null && ui.trips.data.isNotEmpty(),
                             pendingDrives = pendingCount,
                             syncing = uploadProgress is UploadProgress.Running,
                             onSync = onSync,
                         )
                     },
+                    onMap = { onSubTab(HistorySubTab.Map) },
                     onRefresh = onRefresh,
                     selection = selection,
                     hidden = hiddenTripIds,
@@ -498,7 +478,10 @@ internal fun TripsListContent(
                     onTag = onTag,
                     onToggleTowing = onToggleTowing,
                 )
-                HistorySubTab.Map -> mapContent()
+                HistorySubTab.Map -> {
+                    TripsMapBar(onBack = { onSubTab(HistorySubTab.Trips) })
+                    mapContent()
+                }
             }
         }
     }
@@ -593,8 +576,7 @@ internal fun SyncConfirmDialog(
  * back from the server, how much it holds, and whether anything arrived.
  * Pull-to-refresh is the refresh gesture; this is the receipt that it did
  * something — the explicit "up to date" is the answer to "did that work?".
- * On Trips it also carries the queued-drive count with a Sync action,
- * since the upload card only appears here while a pass runs or failed.
+ * Trips shows [TripsSyncNote] instead.
  */
 @Composable
 internal fun ListHeaderLine(
@@ -659,9 +641,10 @@ internal fun ListHeaderLine(
 private fun TripsTab(
     state: HistoryListState<TripDto>,
     listState: androidx.compose.foundation.lazy.LazyListState,
-    /** The 30-day economy basis Home's range uses; the rows' bar tick. */
-    avgMpg: Double?,
-    header: @Composable () -> Unit,
+    /** Unfiltered newest trips, for the 7-day totals and the 30-day average. */
+    recentTrips: List<TripDto>,
+    note: @Composable () -> Unit,
+    onMap: () -> Unit,
     onRefresh: () -> Unit,
     selection: TripSelection,
     hidden: Set<String>,
@@ -680,7 +663,30 @@ private fun TripsTab(
     onToggleTowing: (String) -> Unit = {},
 ) {
     val groups = remember(state.data, sort, filter, towingOnly, hidden) {
-        groupAndSortTrips(state.data, sort, filter, towingOnly, hidden)
+        tripGroups(state.data, sort, filter, towingOnly, hidden)
+    }
+    val counted = remember(recentTrips, hidden) { recentTrips.filter { it.id !in hidden } }
+    // The 30-day economy basis Home's range uses; the mark on the rows' bars.
+    val avgMpg = remember(counted) {
+        com.pitstop.domain.FuelCharts.thirtyDayMpg(counted, System.currentTimeMillis())
+    }
+    val zone = ZoneId.systemDefault()
+    val today = java.time.LocalDate.now(zone)
+    val week = remember(counted, today, zone) { computeTripStats(counted, today, zone) }
+    val listNote = tripListNote(sort, filter, towingOnly)
+    val byDay = sort == TripSortOrder.RecentFirst
+    // The average's caption sits under the first day that has a bar to explain.
+    val captionAfter = remember(groups, avgMpg) {
+        if (avgMpg == null) null else groups.firstOrNull { g -> g.trips.any { tripMpg(it) != null } }?.key
+    }
+    var filtering by rememberSaveable { mutableStateOf(false) }
+    if (filtering) {
+        ModalBottomSheet(
+            onDismissRequest = { filtering = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            TripFilterOptions(sort, filter, towingOnly, onSort, onFilter, onTowingOnly)
+        }
     }
     // List key → "Sep 2026" (or "2023" when the list spans > 3 years) for
     // the fast scroller; only on the date-ordered list.
@@ -697,113 +703,96 @@ private fun TripsTab(
         LazyColumn(
             state = listState,
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
         ) {
-            // The stat header scrolls with the list — pinned, it cost a
+            // The totals scroll with the list: pinned, they would cost a
             // third of the screen before the first trip.
             if (!selection.mode) {
-                item(key = "stats") { TripStatsHeader(trips = state.data) }
+                item(key = "title") {
+                    TripsTitleRow(
+                        title = if (week.isEmpty) "Trips" else "Last 7 days",
+                        filtered = listNote != null,
+                        onMap = onMap,
+                        onFilter = { filtering = true },
+                    )
+                }
+                if (!week.isEmpty) item(key = "stats") { TripWeekHero(week) }
             }
-            item(key = "controls") {
-                ListControls(
-                    chips = {
-                        for (f in TripSourceFilter.entries) {
-                            item(key = f.name) {
-                                FilterChip(
-                                    selected = f == filter,
-                                    onClick = { onFilter(f) },
-                                    label = { Text(f.label) },
-                                )
-                            }
-                        }
-                        item(key = "tow") {
-                            FilterChip(
-                                selected = towingOnly,
-                                onClick = { onTowingOnly(!towingOnly) },
-                                label = { Text("Towing") },
-                            )
-                        }
-                    },
-                    sortOptions = TripSortOrder.entries.map { it.label },
-                    selectedSort = sort.ordinal,
-                    onSort = { onSort(TripSortOrder.entries[it]) },
-                )
+            item(key = "note") { note() }
+            if (listNote != null) {
+                item(key = "filters") {
+                    TripsNoteRow(listNote, MaterialTheme.colorScheme.onSurface, "Clear") {
+                        onSort(TripSortOrder.RecentFirst)
+                        onFilter(TripSourceFilter.All)
+                        onTowingOnly(false)
+                    }
+                }
             }
-            item(key = "header") { header() }
             listStates(
                 loading = state.loading,
                 error = state.error,
-                empty = state.data.isEmpty(),
+                // The server filters too, so an empty answer to a filter
+                // means "no matches", not "no trips yet".
+                empty = state.data.isEmpty() && (listNote == null || state.loading || state.error != null),
                 filteredEmpty = groups.isEmpty(),
                 what = "trips",
                 emptyIcon = Icons.Outlined.DirectionsCar,
                 emptyTitle = "No trips yet",
                 onRetry = onRefresh,
             )
-            for ((key, items) in groups) {
-                stickyHeader(key = "header-${key.name}") {
-                    GroupHeader(
-                        label = key.label,
-                        summary = tripGroupSummary(tripGroupTotals(items), system),
-                    )
+            for (group in groups) {
+                stickyHeader(key = "header-${group.key}") {
+                    TripDayHeader(group.label, tripGroupSummary(tripGroupTotals(group.trips), system))
                 }
                 // Short hops fold only on the chronological list (on a
                 // "longest first" list they are not consecutive in time)
                 // and never while selecting, where every trip must be
                 // tappable on its own.
-                val rows = if (sort == TripSortOrder.RecentFirst && !selection.mode) {
-                    foldShortHops(items)
-                } else {
-                    items.map { TripRow.Single(it) }
+                val rows = if (byDay && !selection.mode) foldShortHops(group.trips) else group.trips.map { TripRow.Single(it) }
+                // Unfolded hops follow their row, so the rail runs through them.
+                val shown = rows.flatMap { row ->
+                    if (row is TripRow.ShortHops && row.key in expandedHops) {
+                        listOf(row) + row.trips.map { TripRow.Single(it) }
+                    } else {
+                        listOf(row)
+                    }
                 }
-                for (row in rows) {
-                    when (row) {
-                        is TripRow.Single -> item(key = row.key) {
-                            TaggableTripRow(
-                                row.trip, is24h, selection, onOpen, onToggleSelect, onLongPress,
-                                avgMpg = avgMpg,
+                shown.forEachIndexed { i, row ->
+                    val first = i == 0
+                    val last = i == shown.lastIndex
+                    item(key = row.key) {
+                        when (row) {
+                            is TripRow.Single -> TaggableTripRow(
+                                trip = row.trip,
+                                selection = selection,
                                 tagging = taggingTripId == row.trip.id,
                                 onToggleTagging = onToggleTagging,
                                 onTag = onTag,
                                 onToggleTowing = onToggleTowing,
-                            )
-                        }
-                        is TripRow.ShortHops -> {
-                            val open = row.key in expandedHops
-                            item(key = row.key) {
-                                ShortHopsRow(
-                                    hops = row,
-                                    expanded = open,
-                                    onToggle = {
-                                        expandedHops = if (open) expandedHops - row.key else expandedHops + row.key
-                                    },
+                            ) {
+                                TripTimelineRow(
+                                    row.trip, is24h, selection, first, last, underDay = byDay, avgMpg = avgMpg,
+                                    onOpen = onOpen, onToggleSelect = onToggleSelect, onLongPress = onLongPress,
                                 )
                             }
-                            if (open) {
-                                items(row.trips, key = { it.id }) { trip ->
-                                    TaggableTripRow(
-                                        trip, is24h, selection, onOpen, onToggleSelect, onLongPress,
-                                        avgMpg = avgMpg,
-                                        tagging = taggingTripId == trip.id,
-                                        onToggleTagging = onToggleTagging,
-                                        onTag = onTag,
-                                        onToggleTowing = onToggleTowing,
-                                    )
+                            is TripRow.ShortHops -> {
+                                val open = row.key in expandedHops
+                                ShortHopsTimelineRow(row, open, first, last) {
+                                    expandedHops = if (open) expandedHops - row.key else expandedHops + row.key
                                 }
                             }
                         }
                     }
                 }
-            }
-            if (avgMpg != null && groups.isNotEmpty()) {
-                item(key = "mpg-caption") {
-                    Text(
-                        mpgBarCaption(avgMpg, system),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
-                    )
+                if (avgMpg != null && group.key == captionAfter) {
+                    item(key = "mpg-caption") {
+                        Text(
+                            mpgBarCaption(avgMpg, system),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 12.dp),
+                        )
+                    }
                 }
             }
         }
@@ -963,152 +952,10 @@ internal fun GroupHeader(label: String, summary: String) {
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
-@Composable
-private fun TripCard(
-    trip: TripDto,
-    is24h: Boolean,
-    selection: TripSelection,
-    onOpen: (String) -> Unit,
-    onToggleSelect: (String) -> Unit,
-    onLongPress: (String) -> Unit,
-    avgMpg: Double? = null,
-) {
-    val system = LocalUnitSystem.current
-    val isSelected = trip.id in selection.ids
-    Card(
-        colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) {
-                MaterialTheme.colorScheme.secondaryContainer
-            } else {
-                MaterialTheme.colorScheme.surface
-            },
-        ),
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(
-                onClickLabel = if (selection.mode) "Toggle selection" else "Open trip",
-                onLongClickLabel = "Select",
-                onClick = {
-                    if (selection.mode) onToggleSelect(trip.id) else onOpen(trip.id)
-                },
-                onLongClick = {
-                    // In selection mode, long-press still toggles to
-                    // preserve the fast-select flow. Out of selection
-                    // mode, long-press enters multi-select seeded with
-                    // this trip; the contextual bar then offers Merge
-                    // (≥2) or Delete (≥1).
-                    if (selection.mode) onToggleSelect(trip.id) else onLongPress(trip.id)
-                },
-            ),
-    ) {
-        Row(
-            modifier = Modifier.padding(
-                start = if (selection.mode) 4.dp else 16.dp,
-                end = 16.dp,
-                top = 12.dp,
-                bottom = 12.dp,
-            ),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (selection.mode) {
-                Checkbox(checked = isSelected, onCheckedChange = { onToggleSelect(trip.id) })
-            }
-            TripThumb(trip)
-            Spacer(Modifier.width(12.dp))
-            Column(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                // Economy first: what the drive covered and what it cost
-                // in fuel. The date is context — the group header already
-                // says which day.
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "${UnitFormat.distanceKm(trip.distanceKm, system)} · ${tripEconomyLabel(trip, system)}",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text(
-                        text = DateLabel.list(trip.startedAt, withTime = true, grouped = true, is24h = is24h),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                TripMpgBar(mpg = tripMpg(trip), avgMpg = avgMpg)
-                val parts = buildList {
-                    trip.durationS?.let { add(fmtTripDuration(it)) }
-                    trip.maxSpeedKph?.let {
-                        add("max ${UnitFormat.Quantity.SpeedKph.format(it, system, 0)}")
-                    }
-                }
-                val idle = idleShare(trip)
-                val weather = trip.weatherTempC?.let { t ->
-                    listOfNotNull(UnitFormat.temp(t, system).replace(" °", "°"), weatherWord(trip.weatherCode)).joinToString(" ")
-                }
-                if (parts.isNotEmpty() || idle != null || weather != null) {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        if (parts.isNotEmpty()) {
-                            Text(
-                                text = parts.joinToString(" · "),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        if (idle != null) {
-                            val high = idle > 0.2
-                            TagChip(
-                                "idle ${trip.idleS?.let { fmtTripDuration(it) } ?: "—"} · ${(idle * 100).roundToInt()} %",
-                                if (high) MaterialTheme.ext.warn else MaterialTheme.colorScheme.onSurfaceVariant,
-                                if (high) MaterialTheme.ext.warnContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            )
-                        }
-                        if (weather != null) {
-                            TagChip(
-                                weather,
-                                MaterialTheme.colorScheme.onSurfaceVariant,
-                                MaterialTheme.colorScheme.surfaceContainerHigh,
-                            )
-                        }
-                    }
-                }
-                // Chips only when set, on their own line: they explain a
-                // number above (why this trip's economy looks bad) rather
-                // than competing with it.
-                val category = trip.category?.takeIf { it.isNotBlank() }
-                if (category != null || trip.gpsOnly || trip.isTowing || trip.dtcCount > 0) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        category?.let {
-                            TagChip(it, MaterialTheme.colorScheme.onSecondaryContainer, MaterialTheme.colorScheme.secondaryContainer)
-                        }
-                        if (trip.gpsOnly) {
-                            TagChip("GPS only", MaterialTheme.ext.gps, MaterialTheme.ext.infoContainer)
-                        }
-                        if (trip.isTowing) {
-                            TagChip("Tow", MaterialTheme.ext.tow, MaterialTheme.ext.warnContainer)
-                        }
-                        if (trip.dtcCount > 0) {
-                            TagChip(
-                                "${trip.dtcCount} trouble code${if (trip.dtcCount == 1) "" else "s"}",
-                                MaterialTheme.colorScheme.onErrorContainer,
-                                MaterialTheme.colorScheme.errorContainer,
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
 /**
- * A trip card that reveals quick-tag chips when swiped either way. Swipe,
+ * A trip row that reveals quick-tag chips when swiped either way. Swipe,
  * not long-press: long-press already enters multi-select. The swipe never
- * dismisses — it snaps back and toggles the chip row under the card. While
+ * dismisses — it snaps back and toggles the chip row under it. While
  * selecting, rows don't swipe (every gesture there means "select").
  * TalkBack users get the same toggle as a custom action.
  */
@@ -1116,20 +963,16 @@ private fun TripCard(
 @Composable
 private fun TaggableTripRow(
     trip: TripDto,
-    is24h: Boolean,
     selection: TripSelection,
-    onOpen: (String) -> Unit,
-    onToggleSelect: (String) -> Unit,
-    onLongPress: (String) -> Unit,
-    avgMpg: Double?,
     tagging: Boolean,
     onToggleTagging: (String) -> Unit,
     onTag: (id: String, category: String) -> Unit,
     onToggleTowing: (String) -> Unit,
+    row: @Composable () -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column {
         if (selection.mode) {
-            TripCard(trip, is24h, selection, onOpen, onToggleSelect, onLongPress, avgMpg)
+            row()
         } else {
             // confirmValueChange can fire more than once for one gesture on
             // this material3 version; the time gate makes one swipe = one toggle.
@@ -1159,7 +1002,7 @@ private fun TaggableTripRow(
                     )
                 },
             ) {
-                TripCard(trip, is24h, selection, onOpen, onToggleSelect, onLongPress, avgMpg)
+                row()
             }
         }
         if (tagging && !selection.mode) {
@@ -1173,7 +1016,7 @@ private fun TagSwipeBackground() {
     Row(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.secondaryContainer, RoundedCornerShape(12.dp))
+            .background(MaterialTheme.colorScheme.secondaryContainer)
             .padding(horizontal = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1206,7 +1049,7 @@ internal fun TripTagChips(
         state = rememberPitstopListState(),
         horizontalArrangement = Arrangement.spacedBy(6.dp),
         verticalAlignment = Alignment.CenterVertically,
-        contentPadding = PaddingValues(horizontal = 4.dp),
+        contentPadding = PaddingValues(horizontal = 20.dp),
         modifier = Modifier.weight(1f),
     ) {
         items(QUICK_TRIP_CATEGORIES) { c ->
@@ -1227,41 +1070,6 @@ internal fun TripTagChips(
     IconButton(onClick = onDone) {
         Icon(Icons.Filled.Close, contentDescription = "Close tags")
     }
-    }
-}
-
-/** "31m" / "1h 30m" / "45s". */
-private fun fmtTripDuration(s: Int): String = when {
-    s >= 3600 -> "${s / 3600}h ${(s % 3600) / 60}m"
-    s >= 60 -> "${s / 60}m"
-    else -> "${s}s"
-}
-
-/**
- * A run of consecutive short hops, folded: "▸ 3 short hops · 0.6 mi".
- * Tapping unfolds the trips beneath it. Deliberately quieter than a trip
- * card — these are the drives nobody wants to scroll past.
- */
-@Composable
-private fun ShortHopsRow(hops: TripRow.ShortHops, expanded: Boolean, onToggle: () -> Unit) {
-    val system = LocalUnitSystem.current
-    Surface(
-        onClick = onToggle,
-        shape = RoundedCornerShape(12.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        modifier = Modifier
-            .fillMaxWidth()
-            .semantics {
-                stateDescription = if (expanded) "Expanded" else "Collapsed"
-            },
-    ) {
-        Text(
-            text = "${if (expanded) "▾" else "▸"} ${hops.trips.size} short hops · " +
-                UnitFormat.distanceKm(hops.distanceKm, system),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp),
-        )
     }
 }
 

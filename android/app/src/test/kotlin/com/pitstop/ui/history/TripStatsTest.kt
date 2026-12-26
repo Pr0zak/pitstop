@@ -41,17 +41,17 @@ class TripStatsTest {
     }
 
     @Test
-    fun `trips older than the week window are excluded from totals but may still chart`() {
+    fun `trips older than the week window are excluded from the totals and the bars`() {
         val stats = computeTripStats(
             trips = listOf(
                 trip("2026-08-01T09:00:00-05:00"),
-                trip("2026-07-24T09:00:00-05:00"),   // 8 days back: chart yes, week no
+                trip("2026-07-24T09:00:00-05:00"),   // 8 days back
             ),
             today = TODAY,
             zone = CHICAGO,
         )
         assertEquals(10.0, stats.weekDistanceMi, 0.01)
-        assertEquals(10.0, stats.days.first { it.date == LocalDate.of(2026, 7, 24) }.distanceMi, 0.01)
+        assertEquals(10.0, stats.days.sumOf { it.distanceMi }, 0.01)
     }
 
     @Test
@@ -98,10 +98,10 @@ class TripStatsTest {
     }
 
     @Test
-    fun `chart always spans fourteen consecutive days ending today`() {
+    fun `the bars always span seven consecutive days ending today`() {
         val stats = computeTripStats(listOf(trip("2026-08-01T09:00:00-05:00")), TODAY, CHICAGO)
-        assertEquals(14, stats.days.size)
-        assertEquals(LocalDate.of(2026, 7, 19), stats.days.first().date)
+        assertEquals(7, stats.days.size)
+        assertEquals(LocalDate.of(2026, 7, 26), stats.days.first().date)
         assertEquals(TODAY, stats.days.last().date)
         // Strictly increasing, no gaps.
         stats.days.zipWithNext { a, b -> assertEquals(a.date.plusDays(1), b.date) }
@@ -124,13 +124,5 @@ class TripStatsTest {
     @Test
     fun `empty input is empty so the UI hides the card`() {
         assertTrue(computeTripStats(emptyList(), TODAY, CHICAGO).isEmpty)
-    }
-
-    @Test
-    fun `duration formats as hours and minutes`() {
-        assertEquals("0m", formatDuration(0))
-        assertEquals("9m", formatDuration(9 * 60))
-        assertEquals("1h 0m", formatDuration(3600))
-        assertEquals("9h 47m", formatDuration(9 * 3600 + 47 * 60))
     }
 }

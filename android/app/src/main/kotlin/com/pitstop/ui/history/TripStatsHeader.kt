@@ -1,199 +1,145 @@
 package com.pitstop.ui.history
 
-import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
+import com.pitstop.domain.DriveSummary
 import com.pitstop.http.TripDto
 import com.pitstop.ui.theme.LocalUnitSystem
 import com.pitstop.util.UnitFormat
 import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
+import java.time.format.TextStyle
+import java.util.Locale
 
-/** Days in the bar chart, and in the headline totals window. */
-private const val CHART_DAYS = 14
+/** Days in the headline totals and the bars. */
 private const val WEEK_DAYS = 7
 
-
 /**
- * Stat strip above the Trips list: distance, drive time and average
- * speed for the last 7 days, over a 14-day per-day distance chart.
+ * Distance for the last 7 days, big, with drive time and average speed
+ * beside it, over one labelled bar per day.
  *
  * Aggregation runs in miles (the unit-tested [computeTripStats]); the
- * render converts through [UnitFormat] so the strip follows the
- * imperial/metric toggle like every other number on the tab. The bar
- * chart labels its tallest day so a bar's height means something.
+ * render converts through [UnitFormat] so it follows the imperial/metric
+ * toggle like every other number on the tab.
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun TripStatsHeader(
-    trips: List<TripDto>,
-    modifier: Modifier = Modifier,
-    zone: ZoneId = ZoneId.systemDefault(),
-    today: LocalDate = LocalDate.now(zone),
-) {
-    val stats = remember(trips, today, zone) { computeTripStats(trips, today, zone) }
-    if (stats.isEmpty) return
+fun TripWeekHero(stats: TripStats, modifier: Modifier = Modifier) {
     val system = LocalUnitSystem.current
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val dist = UnitFormat.Quantity.DistanceMi
-    // mph → display speed: mph is miles-per-hour, so the distance
-    // conversion applies unchanged.
-    val speedDisplay = stats.weekAvgMph?.let { dist.convert(it, system) }
-    val speedUnit = UnitFormat.Quantity.SpeedKph.unit(system)
-    val maxDay = stats.days.maxOfOrNull { it.distanceMi } ?: 0.0
-
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ),
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                StatCell(fmt0(dist.convert(stats.weekDistanceMi, system)), dist.unit(system), "last 7 days")
-                StatCell(formatDuration(stats.weekDurationS), "", "drive time")
-                StatCell(
-                    speedDisplay?.let { fmt0(it) } ?: "—",
-                    if (speedDisplay != null) speedUnit else "",
-                    "avg",
+    Column(modifier.fillMaxWidth()) {
+        FlowRow(
+            Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+        ) {
+            Row {
+                Text(
+                    dist.number(stats.weekDistanceMi, system, 0),
+                    style = MaterialTheme.typography.displayLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.alignByBaseline(),
+                )
+                Text(
+                    " ${dist.unit(system)}",
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Normal,
+                    color = muted,
+                    modifier = Modifier.alignByBaseline(),
                 )
             }
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 12.dp, bottom = 4.dp),
-            ) {
-                Text(
-                    "Distance, last $CHART_DAYS days",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f),
-                )
-                if (maxDay > 0.0) {
+            Column(Modifier.align(Alignment.Bottom).padding(bottom = 6.dp), horizontalAlignment = Alignment.End) {
+                Text("${DriveSummary.durationLabel(stats.weekDurationS.toInt())} driving", style = MaterialTheme.typography.titleMedium)
+                // mph is miles per hour, so the distance conversion applies unchanged.
+                stats.weekAvgMph?.let {
                     Text(
-                        "max ${UnitFormat.Quantity.DistanceMi.format(maxDay, system, 0)}",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        "${dist.number(it, system, 0)} ${UnitFormat.Quantity.SpeedKph.unit(system)} average",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = muted,
                     )
                 }
             }
-            DayBars(
-                days = stats.days,
-                active = MaterialTheme.colorScheme.primary,
-                idle = MaterialTheme.colorScheme.surfaceContainerHighest,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(46.dp)
-                    .semantics {
-                        val driven = stats.days.count { it.distanceMi > 0.0 }
-                        contentDescription = "Daily distance, last $CHART_DAYS days: driven on " +
-                            "$driven days, longest ${dist.format(maxDay, system, 0)}"
-                    },
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(top = 3.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                AxisLabel(stats.days.firstOrNull()?.date?.let { dowLabel(it) } ?: "")
-                AxisLabel(stats.days.lastOrNull()?.date?.let { dowLabel(it) } ?: "")
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 12.dp, bottom = 16.dp),
+            verticalAlignment = Alignment.Bottom,
+        ) {
+            val max = stats.days.maxOfOrNull { it.distanceMi } ?: 0.0
+            stats.days.forEachIndexed { i, d ->
+                DayBar(d, max, today = i == stats.days.lastIndex, Modifier.weight(1f))
             }
         }
     }
 }
 
+/** One day: its distance, a bar, its weekday. Today is in the accent colour; a day without driving is a stub with a dash. */
 @Composable
-private fun StatCell(value: String, unit: String, caption: String) {
-    Column(horizontalAlignment = Alignment.Start) {
-        Row(verticalAlignment = Alignment.Bottom) {
-            Text(
-                value,
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
-            if (unit.isNotEmpty()) {
-                Text(
-                    " $unit",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 2.dp),
-                )
-            }
-        }
+private fun DayBar(d: DayDistance, max: Double, today: Boolean, modifier: Modifier = Modifier) {
+    val system = LocalUnitSystem.current
+    val driven = d.distanceMi > 0.0
+    val dist = UnitFormat.Quantity.DistanceMi
+    val color = if (today) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
+    val weight = if (today) FontWeight.SemiBold else FontWeight.Medium
+    val full = d.date.dayOfWeek.getDisplayName(TextStyle.FULL, Locale.US)
+    Column(
+        modifier.clearAndSetSemantics {
+            contentDescription = "$full: " + if (driven) dist.format(d.distanceMi, system, 0) else "no driving"
+        },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
         Text(
-            caption,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            when {
+                !driven -> "–"
+                // A short hop is not "0".
+                dist.convert(d.distanceMi, system) < 1 -> "<1"
+                else -> dist.number(d.distanceMi, system, 0)
+            },
+            style = MaterialTheme.typography.bodySmall, fontWeight = weight, color = color, maxLines = 1,
+        )
+        Box(
+            Modifier
+                .width(26.dp)
+                .height((BAR_MAX * (if (max > 0) d.distanceMi / max else 0.0).toFloat()).coerceAtLeast(3.dp))
+                .background(
+                    when {
+                        !driven -> MaterialTheme.colorScheme.outlineVariant
+                        today -> MaterialTheme.colorScheme.primary
+                        // Mixed with the background, not made see-through.
+                        else -> lerp(MaterialTheme.colorScheme.background, MaterialTheme.colorScheme.primary, 0.4f)
+                    },
+                    RoundedCornerShape(5.dp),
+                ),
+        )
+        Text(
+            d.date.dayOfWeek.getDisplayName(TextStyle.SHORT, Locale.US),
+            style = MaterialTheme.typography.bodySmall, fontWeight = weight, color = color, maxLines = 1,
         )
     }
 }
 
-@Composable
-private fun AxisLabel(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-    )
-}
-
-/** One bar per day. Zero-distance days still draw a faint stub so the
- *  gaps read as "no driving" rather than as missing data. */
-@Composable
-private fun DayBars(
-    days: List<DayDistance>,
-    active: Color,
-    idle: Color,
-    modifier: Modifier = Modifier,
-) {
-    Canvas(modifier = modifier) {
-        if (days.isEmpty()) return@Canvas
-        val maxV = days.maxOf { it.distanceMi }
-        val slot = size.width / days.size
-        val barW = slot * 0.62f
-        val gap = (slot - barW) / 2f
-        // The headline totals cover the last WEEK_DAYS; earlier bars are
-        // dimmed so the number and the chart visibly agree.
-        val recentFrom = days.size - WEEK_DAYS
-        days.forEachIndexed { i, d ->
-            val frac = if (maxV > 0.0) (d.distanceMi / maxV).toFloat() else 0f
-            // Floor of 2 px so an empty day is still visibly a day.
-            val h = (frac * size.height).coerceAtLeast(2f)
-            val base = if (d.distanceMi > 0.0) active else idle
-            drawRect(
-                color = if (i < recentFrom && d.distanceMi > 0.0) base.copy(alpha = 0.4f) else base,
-                topLeft = Offset(slot * i + gap, size.height - h),
-                size = Size(barW, h),
-            )
-        }
-    }
-}
+private val BAR_MAX = 72.dp
 
 // ── Stat computation (pure — unit-tested in TripStatsTest) ────────────
 
@@ -224,7 +170,6 @@ fun computeTripStats(
     today: LocalDate,
     zone: ZoneId,
 ): TripStats {
-    val chartStart = today.minusDays((CHART_DAYS - 1).toLong())
     val weekStart = today.minusDays((WEEK_DAYS - 1).toLong())
 
     val perDay = HashMap<LocalDate, Double>()
@@ -234,17 +179,15 @@ fun computeTripStats(
     for (t in trips) {
         val date = localDateOf(t.startedAt, zone) ?: continue
         val mi = UnitFormat.Quantity.DistanceKm.convert(t.distanceKm ?: 0.0, "imperial")
-        if (!date.isBefore(chartStart) && !date.isAfter(today)) {
-            perDay[date] = (perDay[date] ?: 0.0) + mi
-        }
         if (!date.isBefore(weekStart) && !date.isAfter(today)) {
+            perDay[date] = (perDay[date] ?: 0.0) + mi
             weekMi += mi
             weekDur += (t.durationS ?: 0).toLong()
         }
     }
 
-    val days = (0 until CHART_DAYS).map { i ->
-        val d = chartStart.plusDays(i.toLong())
+    val days = (0 until WEEK_DAYS).map { i ->
+        val d = weekStart.plusDays(i.toLong())
         DayDistance(d, perDay[d] ?: 0.0)
     }
 
@@ -266,15 +209,3 @@ fun computeTripStats(
 internal fun localDateOf(iso: String, zone: ZoneId): LocalDate? = runCatching {
     OffsetDateTime.parse(iso).atZoneSameInstant(zone).toLocalDate()
 }.getOrNull()
-
-internal fun formatDuration(seconds: Long): String {
-    if (seconds <= 0L) return "0m"
-    val h = seconds / 3600
-    val m = (seconds % 3600) / 60
-    return if (h > 0) "${h}h ${m}m" else "${m}m"
-}
-
-private fun dowLabel(d: LocalDate): String =
-    d.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, java.util.Locale.getDefault())
-
-private fun fmt0(v: Double): String = String.format("%.0f", v)

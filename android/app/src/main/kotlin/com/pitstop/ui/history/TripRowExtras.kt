@@ -7,82 +7,19 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
-import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.pitstop.domain.RouteShape
-import com.pitstop.http.PitstopApi
 import com.pitstop.http.TripDto
-import com.pitstop.ui.status.RouteSketch
 import com.pitstop.ui.theme.ext
 import com.pitstop.util.UnitFormat
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
-import kotlinx.coroutines.withContext
-import java.util.concurrent.ConcurrentHashMap
-
-/**
- * Route outlines for trip-row thumbnails, fetched on first sight and kept
- * for the process (by trip id). At most three fetches run at once, so a
- * fling down a long list doesn't fire a request per row; projection runs
- * on [Dispatchers.Default]. A trip with no GPS caches as "no shape".
- */
-class TripThumbs(private val api: PitstopApi) {
-    private class Entry(val shape: RouteShape?)
-
-    private val cache = ConcurrentHashMap<String, Entry>()
-    private val gate = Semaphore(3)
-
-    /** True once [id] is resolved; [peek] is then authoritative. */
-    fun known(id: String): Boolean = cache.containsKey(id)
-
-    fun peek(id: String): RouteShape? = cache[id]?.shape
-
-    suspend fun load(id: String): RouteShape? {
-        cache[id]?.let { return it.shape }
-        val shape = gate.withPermit {
-            cache[id]?.let { return@withPermit it.shape }
-            val pts = runCatching { api.getTripRoute(id).points }.getOrNull()
-            withContext(Dispatchers.Default) { pts?.let { p -> RouteShape.of(p.map { it.lat to it.lon }, max = 60) } }
-                .also { if (pts != null) cache[id] = Entry(it) }
-        }
-        return shape
-    }
-}
-
-/** Null in previews / screenshots: rows show the placeholder box. */
-val LocalTripThumbs = staticCompositionLocalOf<TripThumbs?> { null }
-
-/** 48 dp route outline; placeholder while loading or without GPS. */
-@Composable
-internal fun TripThumb(trip: TripDto, modifier: Modifier = Modifier) {
-    val thumbs = LocalTripThumbs.current
-    val shape by produceState(initialValue = thumbs?.peek(trip.id), trip.id, thumbs) {
-        if (thumbs != null && !thumbs.known(trip.id)) value = thumbs.load(trip.id)
-    }
-    if (shape == null) {
-        Box(
-            modifier
-                .size(48.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
-        )
-    } else {
-        RouteSketch(shape, modifier.size(48.dp), strokeWidth = 2f, padding = 6f)
-    }
-}
 
 /**
  * Thin economy bar: fill = trip mpg / (1.25 × the 30-day average), so the
@@ -95,11 +32,7 @@ internal fun TripThumb(trip: TripDto, modifier: Modifier = Modifier) {
 internal fun TripMpgBar(mpg: Double?, avgMpg: Double?, modifier: Modifier = Modifier) {
     val scale = avgMpg?.let { it * 1.25 } ?: MPG_BAR_MAX
     val frac = mpg?.let { (it / scale).toFloat().coerceIn(0f, 1f) } ?: 0f
-    val color = when {
-        mpg == null -> MaterialTheme.colorScheme.outline
-        avgMpg == null || mpg >= avgMpg -> MaterialTheme.ext.good
-        else -> MPG_BELOW_AVG // neutral grey, same hex as the web
-    }
+    val color = economyColor(mpg, avgMpg)
     val tick = MaterialTheme.colorScheme.onSurface
     BoxWithConstraints(
         modifier
@@ -116,10 +49,10 @@ internal fun TripMpgBar(mpg: Double?, avgMpg: Double?, modifier: Modifier = Modi
     ) {
         Box(
             Modifier
-                .offset(y = 4.dp)
+                .offset(y = 3.dp)
                 .fillMaxWidth()
-                .height(4.dp)
-                .clip(RoundedCornerShape(2.dp))
+                .height(6.dp)
+                .clip(RoundedCornerShape(3.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         ) {
             Box(
@@ -142,11 +75,19 @@ internal fun TripMpgBar(mpg: Double?, avgMpg: Double?, modifier: Modifier = Modi
     }
 }
 
+/** Green at or above the average, neutral grey below it (same hex as the web), outline without a figure. */
+@Composable
+internal fun economyColor(mpg: Double?, avgMpg: Double?): Color = when {
+    mpg == null -> MaterialTheme.colorScheme.outline
+    avgMpg == null || mpg >= avgMpg -> MaterialTheme.ext.good
+    else -> MPG_BELOW_AVG
+}
+
 internal const val MPG_BAR_MAX = 30.0
 
-/** "Tick = 30-day average, 23.6 mpg". */
+/** What the mark on every economy bar stands for. */
 internal fun mpgBarCaption(avgMpg: Double, system: String): String =
-    "Tick = 30-day average, ${UnitFormat.economy(avgMpg, system)}"
+    "Mark on the bars: your 30-day average, ${UnitFormat.economy(avgMpg, system)}"
 
 /** Idle share of the drive; null without both numbers. */
 internal fun idleShare(trip: TripDto): Double? {
@@ -173,9 +114,9 @@ internal fun weatherWord(code: Int?): String? = when {
  * short-hop row keyed by its first trip) → "Sep 2026", or just "2023"
  * when the list spans more than three years.
  */
-internal fun tripDateLabels(groups: List<Pair<TripGroupKey, List<TripDto>>>): Map<Any, String> {
+internal fun tripDateLabels(groups: List<TripGroup>): Map<Any, String> {
     val zone = java.time.ZoneId.systemDefault()
-    val dated = groups.flatMap { it.second }.mapNotNull { t ->
+    val dated = groups.flatMap { it.trips }.mapNotNull { t ->
         com.pitstop.domain.FuelCharts.localDate(t.startedAt, zone)?.let { t.id to it }
     }
     if (dated.isEmpty()) return emptyMap()

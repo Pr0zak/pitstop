@@ -67,6 +67,10 @@ data class RefreshInfo(
 
 data class HistoryUiState(
     val trips: HistoryListState<TripDto> = HistoryListState(),
+    /** The newest trips with no filter or other order applied: the 7-day
+     *  totals and the 30-day average describe the driving, not whatever the
+     *  list is narrowed to. */
+    val recentTrips: List<TripDto> = emptyList(),
     val fillups: HistoryListState<FillupDto> = HistoryListState(),
     val dtcs: HistoryListState<DtcDto> = HistoryListState(),
     /** Backs the Fillups-tab stat strip. Both are best-effort — a
@@ -103,12 +107,12 @@ enum class TripSortOrder(val label: String, val param: String) {
     MostFuel("Most fuel used", "fuel"),
 }
 
-/** Source-filter chips for the Trips list; [param] is the server's `source`. */
+/** Source filter for the Trips list; [param] is the server's `source`. */
 enum class TripSourceFilter(val label: String, val param: String?) {
-    All("All", null),
-    Phone("Phone", "phone_batch"),
-    ManualMerge("Merged", "manual_merge"),
-    Other("Other", "other"),
+    All("All trips", null),
+    Phone("Recorded by the phone", "phone_batch"),
+    ManualMerge("Merged trips", "manual_merge"),
+    Other("Other sources", "other"),
 }
 
 /** The Trips tab's two sub-tabs. Hoisted here (not `remember`ed in the
@@ -229,8 +233,6 @@ class HistoryViewModel @Inject constructor(
 
     private val _ui = MutableStateFlow(HistoryUiState())
 
-    /** Route thumbnails for the Trips rows; process-lifetime cache. */
-    val tripThumbs = TripThumbs(api)
     val ui: StateFlow<HistoryUiState> = _ui.asStateFlow()
 
     /**
@@ -384,15 +386,20 @@ class HistoryViewModel @Inject constructor(
             towing = if (_towingOnly.value) true else null,
         )
 
+    private fun plainTripList() = _tripSort.value == TripSortOrder.RecentFirst &&
+        _tripSourceFilter.value == TripSourceFilter.All && !_towingOnly.value
+
     /** Re-query only the trips page after a sort / filter change. */
     private fun refetchTrips() {
         val vehicleId = resolvedVehicleId ?: run { refresh(); return }
         tripsJob?.cancel()
         tripsJob = viewModelScope.launch {
             _ui.update { it.copy(trips = it.trips.copy(loading = true, error = null)) }
+            val plain = plainTripList()
             val result = runCatching { fetchTrips(vehicleId, null) }
             _ui.update {
                 it.copy(
+                    recentTrips = result.getOrNull()?.takeIf { plain } ?: it.recentTrips,
                     trips = HistoryListState(
                         data = result.getOrNull() ?: it.trips.data,
                         loading = false,
@@ -783,6 +790,7 @@ class HistoryViewModel @Inject constructor(
             // Fan out — three independent fetches.
             val freshnessBefore = networkFreshness.snapshot()
             resolvedVehicleId = vehicleId
+            val plain = plainTripList()
             val tripsDeferred = async {
                 runCatching { fetchTrips(vehicleId, cacheControl) }
             }
@@ -848,6 +856,7 @@ class HistoryViewModel @Inject constructor(
                 val known = current.trips.data.mapTo(HashSet()) { it.id }
                 current.copy(
                     vehicle = vehicle ?: current.vehicle,
+                    recentTrips = tripRows?.takeIf { plain } ?: current.recentTrips,
                     costPerMile = cpm.getOrNull()?.points ?: current.costPerMile,
                     monthlySpend = spend.getOrNull()?.months ?: current.monthlySpend,
                     marketCompare = if (market.isSuccess) market.getOrNull()?.first else current.marketCompare,
