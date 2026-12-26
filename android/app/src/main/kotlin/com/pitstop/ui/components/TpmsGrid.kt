@@ -1,9 +1,7 @@
 package com.pitstop.ui.components
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +20,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,20 +73,13 @@ fun TpmsGrid(
         VehicleSignals.tireHeadline(tires, placardFrontKpa, placardRearKpa)?.let { (st, text) ->
             val c = statusColor(st, strong = true)
             // "Tires OK" is only as new as its oldest reading, so an old one
-            // carries its age: "Tires OK · 12h ago". A warning names its tire,
+            // carries its age: "Tires OK, 12h ago". A warning names its tire,
             // whose own age shows beside it.
             val oldest = tires.takeIf { st == VehicleSignals.TireStatus.GOOD }.orEmpty().filter { VehicleSignals.tireIsLast(it.tsMs, nowMs) }.mapNotNull { it.tsMs }.minOrNull()
-            val line = if (oldest != null && nowMs != null) "$text · ${VehicleSignals.ageLabel(oldest, nowMs)}" else text
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .background(c.copy(alpha = 0.12f), RoundedCornerShape(10.dp))
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(8.dp).background(c, CircleShape))
-                Text(line, style = MaterialTheme.typography.labelLarge, color = c, modifier = Modifier.padding(start = 8.dp))
-            }
+            val line = if (oldest != null && nowMs != null) "$text, ${VehicleSignals.ageLabel(oldest, nowMs)}" else text
+            com.pitstop.ui.history.FlagWord(
+                if (st == VehicleSignals.TireStatus.GOOD) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline, line, c,
+            )
         }
         Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(36.dp)) {
@@ -140,7 +133,7 @@ private fun TireReadout(
     val last = VehicleSignals.tireIsLast(tire?.tsMs, nowMs)
     val lastAge = if (last) VehicleSignals.ageLabel(tire!!.tsMs!!, nowMs!!) else null
     // A last reading reads grey: still there, clearly not current.
-    val lastGrey = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+    val lastGrey = MaterialTheme.colorScheme.onSurfaceVariant
     // Whole psi in both unit systems (dash parity); only the temp converts.
     val pressure = VehicleSignals.tirePressure(tire?.pressureKpa)
     val unit = VehicleSignals.TIRE_PRESSURE_UNIT
@@ -324,62 +317,49 @@ fun TiresCard(
     }
 }
 
-/**
- * Six small boxes labelled 1–6 with whole misfire counts, amber when > 0.
- * Caption "per-cylinder counters". Web parity with LiveView's misfire row.
- */
+/** Six columns, one per cylinder: the misfire count over its number, amber when above 0. Web parity with LiveView's misfire row. */
 @Composable
-fun MisfireRow(counts: Map<Int, Double?>, modifier: Modifier = Modifier) {
+fun MisfireRow(
+    counts: Map<Int, Double?>,
+    modifier: Modifier = Modifier,
+    /** Parked or stale: counts in the muted text colour, except those above 0. */
+    muted: Boolean = false,
+) {
     Column(modifier.fillMaxWidth()) {
         Text(
-            "Misfires",
-            style = MaterialTheme.typography.labelSmall,
+            "Misfires by cylinder",
+            style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             for (cyl in VehicleSignals.MISFIRE_CYLINDERS) {
                 val v = counts[cyl]
                 val hot = v != null && v > 0.0
-                val shape = RoundedCornerShape(8.dp)
                 Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .border(
-                            BorderStroke(
-                                1.dp,
-                                if (hot) MaterialTheme.ext.warn.copy(alpha = 0.55f) else MaterialTheme.colorScheme.outlineVariant,
-                            ),
-                            shape,
-                        )
-                        .padding(vertical = 4.dp)
-                        .semantics(mergeDescendants = true) {
-                            contentDescription = "Cylinder $cyl misfires ${v?.toLong() ?: "no reading"}"
-                        },
+                    Modifier.weight(1f).semantics(mergeDescendants = true) {
+                        contentDescription = "Cylinder $cyl misfires ${v?.toLong() ?: "no reading"}"
+                    },
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        "$cyl",
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Text(
                         v?.let { "%.0f".format(it) } ?: "—",
-                        style = MaterialTheme.typography.titleSmall,
-                        color = if (hot) MaterialTheme.ext.warn else MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.SemiBold,
+                        color = when {
+                            hot -> MaterialTheme.ext.warn
+                            v == null || muted -> MaterialTheme.colorScheme.onSurfaceVariant
+                            else -> MaterialTheme.colorScheme.onSurface
+                        },
                     )
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(4.dp)
+                            .background(if (hot) MaterialTheme.ext.warn else MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(2.dp)),
+                    )
+                    Text("$cyl", style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
-        Text(
-            "per-cylinder counters",
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(top = 2.dp),
-        )
     }
 }

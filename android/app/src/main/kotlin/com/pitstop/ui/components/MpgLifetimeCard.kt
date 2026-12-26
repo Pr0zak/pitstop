@@ -203,6 +203,7 @@ private fun YearlyBarChart(
     val labelTextSizePx = with(density) { 11.sp.toPx() }
 
     Box(modifier) {
+        val chartFont = chartTypeface()
         Canvas(
             modifier = Modifier
                 .matchParentSize()
@@ -256,7 +257,7 @@ private fun YearlyBarChart(
                         this.textSize = labelTextSizePx
                         this.isAntiAlias = true
                         this.textAlign = android.graphics.Paint.Align.CENTER
-                        this.typeface = android.graphics.Typeface.MONOSPACE
+                        this.typeface = chartFont
                     }
                     drawContext.canvas.nativeCanvas.drawText(
                         "%.1f".format(v),

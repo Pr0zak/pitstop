@@ -4,6 +4,8 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,8 +40,8 @@ import kotlin.math.pow
 private const val SPARK_TANKS = 12
 
 /**
- * Stat strip above the Fillups list: last-tank MPG, $/mile and this
- * month's fuel spend, over a sparkline of recent per-tank MPG.
+ * Three figures under the tank: the average of the last tanks, what a mile
+ * costs and what this month's fuel came to.
  *
  * MPG stats deliberately skip `is_missed` fillups — a missed fill
  * breaks the odometer chain, so its computed MPG is meaningless. This
@@ -48,127 +50,62 @@ private const val SPARK_TANKS = 12
  * produced bogus MPG by omitting it).
  */
 @Composable
-fun FillupStatsHeader(
-    fillups: List<FillupDto>,
-    costPerMile: List<CostPerMilePointDto>,
-    monthlySpend: List<MonthlySpendPointDto>,
-    modifier: Modifier = Modifier,
-) {
-    val stats = remember(fillups, costPerMile, monthlySpend) {
-        computeFillupStats(fillups, costPerMile, monthlySpend)
-    }
+internal fun FillupStatsRow(stats: FillupStats, modifier: Modifier = Modifier) {
     if (stats.isEmpty) return
     val system = LocalUnitSystem.current
-    val good = MaterialTheme.ext.good
-    val bad = MaterialTheme.ext.bad
-    // Economy delta shown in DISPLAY units (L/100km falls when things get
-    // better) but coloured by the mpg delta, which is "better" either way.
-    val econDelta = stats.mpgDelta?.let { d ->
-        val last = UnitFormat.economyValue(stats.lastMpg, system)
-        val avg = UnitFormat.economyValue(stats.lastMpg?.minus(d), system)
-        if (last != null && avg != null) last - avg else null
-    }
-
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-        ),
+    val digits = UnitFormat.COST_PER_DISTANCE_DIGITS
+    Row(
+        modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp),
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                StatTile(
-                    value = UnitFormat.economyNumber(stats.lastMpg, system),
-                    unit = UnitFormat.economyUnit(system),
-                    caption = econDelta?.let { deltaText(it, "vs avg", 1) },
-                    captionColor = econDelta?.let { if (roundsToZero(it, 1)) null else if (it > 0) good else bad },
-                )
-                StatTile(
-                    value = UnitFormat.money(UnitFormat.costPerDistanceValue(stats.costPerMi, system), UnitFormat.COST_PER_DISTANCE_DIGITS),
-                    unit = UnitFormat.perDistanceUnit(system),
-                    caption = stats.costPerMiDelta?.let {
-                        moneyDeltaText(UnitFormat.costPerDistanceValue(it, system) ?: it, UnitFormat.COST_PER_DISTANCE_DIGITS) +
-                            (stats.costPerMiPrevLabel?.let { m -> " vs $m" } ?: "")
-                    },
-                    // Cheaper is better, so the colour logic inverts.
-                    captionColor = stats.costPerMiDelta?.let {
-                        val v = UnitFormat.costPerDistanceValue(it, system) ?: it
-                        if (roundsToZero(v, UnitFormat.COST_PER_DISTANCE_DIGITS)) null else if (v < 0) good else bad
-                    },
-                )
-                StatTile(
-                    value = UnitFormat.money(stats.monthSpend, 0),
-                    unit = stats.monthLabel ?: "",
-                    caption = stats.monthSpendDelta?.let {
-                        moneyDeltaText(it, 0) + (stats.monthPrevLabel?.let { m -> " vs $m" } ?: "")
-                    },
-                    captionColor = stats.monthSpendDelta?.let { if (roundsToZero(it, 0)) null else if (it < 0) good else bad },
-                )
-            }
-
-            if (stats.spark.size >= 2) {
-                Text(
-                    "${if (system == "imperial") "MPG" else "L/100 km"} last ${stats.spark.size} tanks",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 12.dp, bottom = 4.dp),
-                )
-                val sparkDisplay = stats.spark.mapNotNull { UnitFormat.economyValue(it, system) }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Sparkline(
-                        values = sparkDisplay,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(44.dp)
-                            .semantics {
-                                contentDescription = "Economy over the last ${sparkDisplay.size} tanks, " +
-                                    "from ${"%.1f".format(sparkDisplay.minOrNull() ?: 0.0)} to " +
-                                    "${"%.1f".format(sparkDisplay.maxOrNull() ?: 0.0)}, " +
-                                    "latest ${"%.1f".format(sparkDisplay.lastOrNull() ?: 0.0)} " +
-                                    UnitFormat.economyUnit(system)
-                            },
-                    )
-                    SparkRange(sparkDisplay, Modifier.padding(start = 8.dp).height(44.dp))
+        StatFigure(
+            value = UnitFormat.economyNumber(stats.tankAvg, system),
+            unit = UnitFormat.economyUnit(system),
+            caption = when (stats.spark.size) {
+                0 -> "no full tanks yet"
+                1 -> "last tank"
+                else -> "last ${stats.spark.size} tanks"
+            },
+            modifier = Modifier.weight(1.1f),
+        )
+        StatFigure(
+            value = UnitFormat.money(UnitFormat.costPerDistanceValue(stats.costPerMi, system), digits),
+            unit = UnitFormat.perDistanceUnit(system),
+            caption = stats.costPerMiDelta?.let { d ->
+                val v = UnitFormat.costPerDistanceValue(d, system) ?: d
+                val than = stats.costPerMiPrevLabel ?: "last month"
+                when {
+                    roundsToZero(v, digits) -> "same as $than"
+                    v > 0 -> "${UnitFormat.money(v, digits)} more than $than"
+                    else -> "${UnitFormat.money(-v, digits)} less than $than"
                 }
-            }
-        }
+            },
+            modifier = Modifier.weight(1.2f),
+        )
+        StatFigure(
+            value = UnitFormat.money(stats.monthSpend, 0),
+            unit = stats.monthLabel.orEmpty(),
+            caption = stats.monthFills?.let { "$it fill-up${if (it == 1) "" else "s"}" },
+            modifier = Modifier.weight(0.9f),
+        )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun StatTile(
-    value: String,
-    unit: String,
-    caption: String?,
-    captionColor: Color?,
-) {
-    Column(horizontalAlignment = Alignment.Start) {
-        Row(verticalAlignment = Alignment.Bottom) {
+private fun StatFigure(value: String, unit: String, caption: String?, modifier: Modifier = Modifier) {
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(modifier.semantics(mergeDescendants = true) {}) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
                 value,
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.alignByBaseline(),
             )
-            if (unit.isNotEmpty()) {
-                Text(
-                    " $unit",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 2.dp),
-                )
-            }
+            Text(unit, style = MaterialTheme.typography.bodyMedium, color = muted, modifier = Modifier.alignByBaseline())
         }
-        Text(
-            caption ?: " ",
-            style = MaterialTheme.typography.labelSmall,
-            color = captionColor ?: MaterialTheme.colorScheme.onSurfaceVariant,
-        )
+        caption?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = muted) }
     }
 }
 
@@ -179,35 +116,6 @@ internal fun SparkRange(values: List<Double>, modifier: Modifier = Modifier) {
     Column(modifier.clearAndSetSemantics {}, verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
         Text("%.1f".format(values.max()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         Text("%.1f".format(values.min()), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
-/** Minimal line sparkline — no axes, no grid. Flat series (max == min)
- *  render as a centred line rather than dividing by zero. */
-@Composable
-private fun Sparkline(values: List<Double>, color: Color, modifier: Modifier = Modifier) {
-    Canvas(modifier = modifier) {
-        if (values.size < 2) return@Canvas
-        val maxV = values.max()
-        val minV = values.min()
-        val span = (maxV - minV).takeIf { it > 1e-9 }
-        val stepX = size.width / (values.size - 1)
-        val path = Path()
-        values.forEachIndexed { i, v ->
-            val x = stepX * i
-            val norm = if (span == null) 0.5f else ((v - minV) / span).toFloat()
-            // Inset by the stroke width so peaks aren't clipped.
-            val y = size.height - 3f - norm * (size.height - 6f)
-            if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
-        }
-        drawPath(path = path, color = color, style = Stroke(width = 3f))
-        // Emphasise the latest tank.
-        val lastNorm = if (span == null) 0.5f else ((values.last() - minV) / span).toFloat()
-        drawCircle(
-            color = color,
-            radius = 5f,
-            center = Offset(size.width, size.height - 3f - lastNorm * (size.height - 6f)),
-        )
     }
 }
 
@@ -224,8 +132,14 @@ data class FillupStats(
     /** Month each delta compares against ("Aug"), so "▼ $2" says vs what. */
     val monthPrevLabel: String? = null,
     val costPerMiPrevLabel: String? = null,
+    /** Economy of the most recent tanks, oldest first. */
     val spark: List<Double> = emptyList(),
+    /** Fill-ups in the month of [monthSpend]. */
+    val monthFills: Int? = null,
 ) {
+    /** Average of [spark]: the mark on every fill-up's bar. */
+    val tankAvg: Double? get() = spark.takeIf { it.isNotEmpty() }?.average()
+
     val isEmpty: Boolean
         get() = lastMpg == null && costPerMi == null && monthSpend == null
 }
@@ -270,6 +184,10 @@ fun computeFillupStats(
         monthPrevLabel = monthPrevPoint?.month?.let { monthShortLabel(it) },
         costPerMiPrevLabel = costPerMiPrevPoint?.period?.let { monthShortLabel(it) },
         spark = spark,
+        monthFills = spendPoints.lastOrNull()?.month?.let { m ->
+            fillups.count { com.pitstop.domain.FuelCharts.localDate(it.fillupDate, java.time.ZoneId.systemDefault())?.toString()?.startsWith(m.take(7)) == true }
+                .takeIf { it > 0 }
+        },
     )
 }
 
@@ -286,37 +204,6 @@ internal fun monthShortLabel(month: String): String {
     return names.getOrNull(idx - 1) ?: month
 }
 
-/**
- * True when [delta] shows as zero at [decimals] places. A change that
- * prints as "0.0" gets a neutral "·" and no colour, never a green ▲ (the
- * review found "▲ 0.0 vs avg" in green); Home's KPI row does the same.
- */
+/** True when [delta] shows as zero at [decimals] places, so it reads as "same as", never "$0.000 more than". */
 private fun roundsToZero(delta: Double, decimals: Int): Boolean =
     kotlin.math.round(abs(delta) * 10.0.pow(decimals)) == 0.0
-
-private fun arrowFor(delta: Double, decimals: Int): String = when {
-    roundsToZero(delta, decimals) -> "·"
-    delta > 0 -> "▲"
-    else -> "▼"
-}
-
-private fun deltaText(delta: Double, suffix: String, decimals: Int, prefix: String = ""): String {
-    val arrow = arrowFor(delta, decimals)
-    val mag = abs(delta)
-    val num = when (decimals) {
-        0 -> fmt0(mag)
-        2 -> fmt2(mag)
-        else -> fmt1(mag)
-    }
-    return listOf("$arrow $prefix$num", suffix).filter { it.isNotEmpty() }.joinToString(" ")
-}
-
-/** "▲ $4.20" — currency via the locale-aware formatter. */
-private fun moneyDeltaText(delta: Double, decimals: Int): String {
-    val arrow = arrowFor(delta, decimals)
-    return "$arrow ${UnitFormat.money(abs(delta), decimals)}"
-}
-
-private fun fmt0(v: Double): String = String.format("%.0f", v)
-private fun fmt1(v: Double): String = String.format("%.1f", v)
-private fun fmt2(v: Double): String = String.format("%.2f", v)

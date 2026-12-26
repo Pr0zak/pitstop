@@ -72,6 +72,16 @@ class ScreenShots {
         useDeviceResolution = true,
     )
 
+    /** The phone's text size setting at 150 %. */
+    @Composable
+    private fun LargeText(content: @Composable () -> Unit) {
+        val d = androidx.compose.ui.platform.LocalDensity.current
+        CompositionLocalProvider(
+            androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, 1.5f),
+            content = content,
+        )
+    }
+
     private fun shot(name: String, units: String = "imperial", dark: Boolean = true, content: @Composable () -> Unit) =
         paparazzi.snapshot(name) {
             PitstopTheme(useDarkTheme = dark) {
@@ -520,6 +530,12 @@ class ScreenShots {
         LiveContent(Fixtures.liveMetrics, Fixtures.staleStatus, brokerConnected = true, unitSystem = "imperial", obdAgeS = 95, driveMode = false)
     }
 
+    @Test fun liveLargeText() = shot("live_large_text") {
+        LargeText {
+            LiveContent(Fixtures.liveMetrics, Fixtures.connected, brokerConnected = true, unitSystem = "imperial", obdAgeS = 2, driveMode = false)
+        }
+    }
+
     /** Bridge off, nothing live: last server values dimmed, battery card. */
     @Test fun liveParked() = shot("live_parked") {
         val old = Fixtures.NOW - 16 * 3_600_000L
@@ -584,13 +600,42 @@ class ScreenShots {
     )
 
     // ── Fuel ────────────────────────────────────────────────────────
-    @Test fun fuelHub() = shot("fuel_hub") {
+    @Composable
+    private fun fuelTab(ui: com.pitstop.ui.history.HistoryUiState = Fixtures.historyUi, sort: FillupSortOrder = FillupSortOrder.RecentFirst) =
         FuelHubContent(
-            ui = Fixtures.historyUi,
-            sort = FillupSortOrder.RecentFirst,
+            ui = ui.copy(marketCompare = ChartFixtures.marketCompare),
+            sort = sort,
             filter = FillupFilter.All,
+            onPhoto = {},
+            nowMs = Fixtures.NOW,
             nearbyCard = { NearbyPricesCard(Fixtures.nearbyClosed, nowMs = Fixtures.NOW) },
         )
+
+    @Test fun fuelHub() = shot("fuel_hub") { fuelTab() }
+
+    @Test fun fuelHubLight() = shot("fuel_hub_light", dark = false) { fuelTab() }
+
+    @Test fun fuelHubMetric() = shot("fuel_hub_metric", units = "metric") { fuelTab() }
+
+    @Test fun fuelHubLargeText() = shot("fuel_hub_large_text") { LargeText { fuelTab() } }
+
+    @Test fun fuelHubRanked() = shot("fuel_hub_ranked") { fuelTab(sort = FillupSortOrder.BestMpg) }
+
+    /** New car: no reading, no fill-ups, no photo reader. */
+    @Test fun fuelHubEmpty() = shot("fuel_hub_empty") {
+        FuelHubContent(
+            ui = com.pitstop.ui.history.HistoryUiState(), sort = FillupSortOrder.RecentFirst, filter = FillupFilter.All, nowMs = Fixtures.NOW,
+        )
+    }
+
+    @Test fun fuelMarketOpen() = shot("fuel_market_open") {
+        Column {
+            com.pitstop.ui.fuel.MarketPriceRow(ChartFixtures.marketCompare, open = true, onToggle = {}, initialSelected = 10)
+        }
+    }
+
+    @Test fun fuelFilterSheet() = shot("fuel_filter_sheet") {
+        com.pitstop.ui.fuel.FillupFilterOptions(FillupSortOrder.BestMpg, FillupFilter.All, {}, {})
     }
 
     @Test fun nearbyPrices() = shot("nearby_prices") {
@@ -660,6 +705,29 @@ class ScreenShots {
         })
     }
 
+    @Test fun carCodesMany() = shot("car_codes_many") {
+        CarContent(section = CarSection.Codes, onSection = {}, codes = {
+            CodesList(
+                state = com.pitstop.ui.history.HistoryListState(
+                    data = Fixtures.carDtcs + Fixtures.carDtcs.first().copy(id = "m1", code = "P0300", description = null) +
+                        Fixtures.carDtcs.first().copy(id = "m2", code = "P1234", description = null),
+                ),
+                lastRefresh = Fixtures.historyUi.lastRefresh, onRefresh = {}, onOpen = { _, _ -> },
+            )
+        })
+    }
+
+    @Test fun carServiceLargeText() = shot("car_service_large_text") {
+        LargeText {
+            CarContent(section = CarSection.Service, onSection = {}, service = { ServiceContent(Fixtures.serviceWithReminders) })
+        }
+    }
+
+    /** Nothing being confirmed, and the car asking for an oil change. */
+    @Test fun carServiceOilDue() = shot("car_service_oil_due") {
+        CarContent(section = CarSection.Service, onSection = {}, service = { ServiceContent(Fixtures.serviceOilDue) })
+    }
+
     @Test fun carService() = shot("car_service") {
         CarContent(section = CarSection.Service, onSection = {}, service = { ServiceContent(Fixtures.serviceWithReminders) })
     }
@@ -709,16 +777,16 @@ class ScreenShots {
         CarContent(
             section = CarSection.Service, onSection = {},
             service = { ServiceContent(Fixtures.serviceWithReminders) },
-            insightsEntry = { com.pitstop.ui.insights.InsightsEntryCard(InsightsFixtures.ui, onOpen = {}) },
+            insightsEntry = { com.pitstop.ui.insights.InsightsEntryRow(InsightsFixtures.ui, onOpen = {}) },
         )
     }
 
     @Test fun insightsEntryStates() = shot("insights_entry_states") {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            com.pitstop.ui.insights.InsightsEntryCard(InsightsFixtures.ui, onOpen = {})
-            com.pitstop.ui.insights.InsightsEntryCard(InsightsFixtures.uiAllClear, onOpen = {})
-            com.pitstop.ui.insights.InsightsEntryCard(InsightsFixtures.uiLoading, onOpen = {})
-            com.pitstop.ui.insights.InsightsEntryCard(InsightsFixtures.uiError, onOpen = {})
+            com.pitstop.ui.insights.InsightsEntryRow(InsightsFixtures.ui, onOpen = {})
+            com.pitstop.ui.insights.InsightsEntryRow(InsightsFixtures.uiAllClear, onOpen = {})
+            com.pitstop.ui.insights.InsightsEntryRow(InsightsFixtures.uiLoading, onOpen = {})
+            com.pitstop.ui.insights.InsightsEntryRow(InsightsFixtures.uiError, onOpen = {})
         }
     }
 

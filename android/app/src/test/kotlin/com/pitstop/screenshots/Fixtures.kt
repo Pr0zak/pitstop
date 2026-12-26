@@ -312,6 +312,18 @@ object Fixtures {
         confirmingDoneId = "r0",
     )
 
+    /** Nothing being confirmed, and the car itself asking for an oil change. */
+    val serviceOilDue = serviceWithReminders.copy(
+        confirmingDoneId = null,
+        vehicle = serviceVehicle.copy(
+            latest = mapOf(
+                com.pitstop.domain.VehicleSignals.OIL_LIFE to com.pitstop.http.LatestReadingDto(
+                    time = java.time.Instant.ofEpochMilli(NOW - 4 * 3_600_000L).toString(), source = "bridge", valueNum = 5.0,
+                ),
+            ),
+        ),
+    )
+
     val serviceEmpty = com.pitstop.ui.vehicle.ServiceUi(
         loading = false,
         vehicle = serviceVehicle,

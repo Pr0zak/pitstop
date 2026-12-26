@@ -582,57 +582,36 @@ internal fun InsightCard(
 
 // ── Car tab entry ───────────────────────────────────────────────────
 
-/** The Car tab's way in: "Insights" with the attention count once loaded. */
+/** The Car tab's way in: one line, "Insights" with how many to check once loaded. */
 @Composable
-internal fun InsightsEntryCard(ui: InsightsUi, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+internal fun InsightsEntryRow(ui: InsightsUi, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val data = ui.data
     val byId = data?.insights?.associateBy { it.id }.orEmpty()
     val attention = data?.attention?.mapNotNull { byId[it] }.orEmpty()
-    val ext = MaterialTheme.ext
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val (line, color) = when {
-        data == null && ui.loading -> "Loading insights…" to MaterialTheme.colorScheme.onSurfaceVariant
-        data == null -> "Insights" to MaterialTheme.colorScheme.onSurfaceVariant
-        attention.isEmpty() -> InsightFormat.checkLine(0) to ext.good
+        data == null && ui.loading -> "Loading…" to muted
+        data == null -> null to muted
+        attention.isEmpty() -> InsightFormat.checkLine(0) to muted
         else -> InsightFormat.checkLine(attention.size) to
-            (if (attention.any { it.status == "bad" }) ext.bad else ext.warn)
+            (if (attention.any { it.status == "bad" }) MaterialTheme.ext.bad else MaterialTheme.ext.warn)
     }
-    val detail = when {
-        attention.isNotEmpty() -> attention.joinToString(", ") { it.title }
-        data != null -> "${data.insights.count { it.status != "learning" }} insights"
-        else -> null
-    }
-    Card(
-        onClick = onOpen,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(14.dp),
-        modifier = modifier.fillMaxWidth(),
-    ) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                Modifier.size(36.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Outlined.Insights, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Insights", style = MaterialTheme.typography.titleMedium)
-                    Spacer(Modifier.width(8.dp))
-                    Text(line, style = MaterialTheme.typography.labelLarge, color = color, fontWeight = FontWeight.SemiBold)
-                }
-                detail?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-            }
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+    Column(modifier.fillMaxWidth()) {
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .clickable(onClickLabel = "Open insights", onClick = onOpen)
+                .heightIn(min = 48.dp)
+                .padding(start = 20.dp, end = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Icon(Icons.Outlined.Insights, contentDescription = null, tint = muted, modifier = Modifier.size(22.dp))
+            Text("Insights", style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            line?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = color) }
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = muted)
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 

@@ -56,7 +56,7 @@ class TripRowsTest {
         assertEquals("1 trip, 1.6 km", tripGroupSummary(noFuel, "metric"))
     }
 
-    @Test fun `date order groups by local day, other orders by date range`() {
+    @Test fun `date order groups by local day, other orders are one ranked list`() {
         val zone = java.time.ZoneId.systemDefault()
         val today = java.time.LocalDate.now(zone)
         fun at(id: String, daysAgo: Long, hour: Int, km: Double) = t(id, km).copy(
@@ -68,8 +68,12 @@ class TripRowsTest {
         assertEquals("Today", days.first().label)
         assertEquals("No date", days.last().label)
         val far = tripGroups(trips, TripSortOrder.FurthestFirst, TripSourceFilter.All, hidden = setOf("b"))
-        assertEquals("Past 7 days", far[1].label)
-        assertEquals(listOf("c", "d"), far[1].trips.map { it.id })
+        assertEquals(listOf("All dates"), far.map { it.label })
+        assertEquals(listOf("c", "d"), far.single().trips.take(2).map { it.id })
+        assertEquals(4, far.single().trips.size)
+        val page = List(TRIP_PAGE) { t("p$it", 1.0) }
+        assertEquals("Top 200", tripGroups(page, TripSortOrder.FurthestFirst, TripSourceFilter.All).single().label)
+        assertTrue(tripGroups(emptyList(), TripSortOrder.FurthestFirst, TripSourceFilter.All).isEmpty())
     }
 
     @Test fun `day labels`() {

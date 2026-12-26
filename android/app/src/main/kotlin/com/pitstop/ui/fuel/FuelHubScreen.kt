@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -105,19 +106,18 @@ import com.pitstop.ui.components.rememberBackToTopVisible
 import com.pitstop.ui.components.rememberReducedMotion
 import com.pitstop.ui.components.scrollToTop
 import com.pitstop.ui.config.SettingsTarget
-import com.pitstop.ui.history.FillupCard
-import com.pitstop.ui.history.FillupMonthHeader
 import com.pitstop.ui.history.FillupFilter
 import com.pitstop.ui.history.FillupSortOrder
-import com.pitstop.ui.history.FillupStatsHeader
-import com.pitstop.ui.history.GroupHeader
 import com.pitstop.ui.history.HistoryUiState
 import com.pitstop.ui.history.HistoryViewModel
-import com.pitstop.ui.history.ListControls
-import com.pitstop.ui.history.ListHeaderLine
+import com.pitstop.ui.history.FillupStatsRow
 import com.pitstop.ui.history.SectionHost
+import com.pitstop.ui.history.TripDayHeader
+import com.pitstop.ui.history.TripsNoteRow
+import com.pitstop.ui.history.TripsSyncNote
+import com.pitstop.ui.history.TripsTitleRow
+import com.pitstop.ui.history.computeFillupStats
 import com.pitstop.ui.history.SectionHostId
-import com.pitstop.ui.history.groupAndSortFillups
 import com.pitstop.ui.history.listStates
 import com.pitstop.ui.theme.LocalUnitSystem
 import com.pitstop.ui.theme.ext
@@ -180,6 +180,7 @@ private fun FuelHubRoute(
     LaunchedEffect(sheetOpen) { if (sheetOpen) fuelVm.onSheetOpened() }
     val pendingUploads by fuelVm.pendingUploads.collectAsStateWithLifecycle()
     LaunchedEffect(Unit) {
+        fuelVm.refreshPhotoModel()
         historyVm.refreshIfStale()
         nearbyVm.refreshIfStale()
     }
@@ -202,6 +203,34 @@ private fun FuelHubRoute(
         form.errorMessage?.let { if (!sheetOpen) snackbar.showSnackbar(it) }
     }
 
+    val photo by fuelVm.photo.collectAsStateWithLifecycle()
+    // Survives the app being killed while the camera is in front.
+    var shotPath by rememberSaveable { mutableStateOf<String?>(null) }
+    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
+        val file = shotPath?.let(::File)
+        shotPath = null
+        if (file != null) {
+            if (taken) fuelVm.readPhoto(fillupPhotoUri(context, file)) { file.delete() } else file.delete()
+        }
+    }
+    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        if (uri != null) fuelVm.readPhoto(uri)
+    }
+
+    val takePhoto: () -> Unit = {
+        val dir = File(context.cacheDir, "fillup-photos").apply { mkdirs() }
+        // Leftovers of a read cut short by the app closing.
+        dir.listFiles()?.forEach { it.delete() }
+        val file = File(dir, "${System.currentTimeMillis()}.jpg")
+        shotPath = file.path
+        try {
+            camera.launch(fillupPhotoUri(context, file))
+        } catch (_: ActivityNotFoundException) {
+            shotPath = null
+            fuelVm.photoNote("No camera app", warn = true)
+        }
+    }
+
     FuelHubContent(
         ui = ui,
         sort = sort,
@@ -214,6 +243,12 @@ private fun FuelHubRoute(
         },
         onOpenFillup = onOpenFillup,
         onLog = { sheetOpen = true },
+        // The form opens behind the camera, ready for the numbers; without
+        // the model yet, it offers the download instead.
+        onPhoto = {
+            sheetOpen = true
+            if (photo.model == PhotoModel.Ready) takePhoto()
+        }.takeIf { photo.model != PhotoModel.Unavailable },
         snackbarHostState = snackbar,
         pendingUploads = pendingUploads,
         nearbyCard = {
@@ -234,20 +269,6 @@ private fun FuelHubRoute(
             )
         },
     )
-
-    val photo by fuelVm.photo.collectAsStateWithLifecycle()
-    // Survives the app being killed while the camera is in front.
-    var shotPath by rememberSaveable { mutableStateOf<String?>(null) }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { taken ->
-        val file = shotPath?.let(::File)
-        shotPath = null
-        if (file != null) {
-            if (taken) fuelVm.readPhoto(fillupPhotoUri(context, file)) { file.delete() } else file.delete()
-        }
-    }
-    val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) fuelVm.readPhoto(uri)
-    }
 
     if (sheetOpen) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -274,19 +295,7 @@ private fun FuelHubRoute(
                 onRefreshGps = fuelVm::refreshGps,
                 onSubmit = fuelVm::submit,
                 photo = photo,
-                onTakePhoto = {
-                    val dir = File(context.cacheDir, "fillup-photos").apply { mkdirs() }
-                    // Leftovers of a read cut short by the app closing.
-                    dir.listFiles()?.forEach { it.delete() }
-                    val file = File(dir, "${System.currentTimeMillis()}.jpg")
-                    shotPath = file.path
-                    try {
-                        camera.launch(fillupPhotoUri(context, file))
-                    } catch (_: ActivityNotFoundException) {
-                        shotPath = null
-                        fuelVm.photoNote("No camera app", warn = true)
-                    }
-                },
+                onTakePhoto = takePhoto,
                 onChoosePhoto = {
                     gallery.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                 },
@@ -311,46 +320,56 @@ internal fun FuelHubContent(
     onRefresh: () -> Unit = {},
     onOpenFillup: (String) -> Unit = {},
     onLog: () -> Unit = {},
+    /** Log a fill-up from a photo; null where the phone can't read one. */
+    onPhoto: (() -> Unit)? = null,
+    nowMs: Long = System.currentTimeMillis(),
     snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
     /** Fillups saved on the phone while the server was unreachable. */
     pendingUploads: Int = 0,
-    /** The "Nearby prices" card, under range / last fill. Null hides it. */
+    /** The cheapest-nearby row under the buttons. Null hides it. */
     nearbyCard: (@Composable () -> Unit)? = null,
 ) {
     val state = ui.fillups
-    val groups = remember(state.data, sort, filter) { groupAndSortFillups(state.data, sort, filter) }
-    // Most recent first → calendar months (a date sort reads best by month);
-    // any other sort keeps the relative-date buckets.
-    val months = remember(state.data, sort, filter) {
-        if (sort != FillupSortOrder.RecentFirst) {
-            null
-        } else {
-            com.pitstop.domain.FuelCharts.fillupMonths(
-                state.data.filter {
-                    when (filter) {
-                        FillupFilter.All -> true
-                        FillupFilter.Full -> it.isFull
-                        FillupFilter.Partial -> !it.isFull
-                    }
-                },
-            )
+    val today = java.time.LocalDate.now()
+    val groups = remember(state.data, sort, filter, today) { fillupGroups(state.data, sort, filter, today = today) }
+    val stats = remember(state.data, ui.costPerMile, ui.monthlySpend) {
+        computeFillupStats(state.data, ui.costPerMile, ui.monthlySpend)
+    }
+    val listNote = fillupListNote(sort, filter)
+    val byMonth = sort == FillupSortOrder.RecentFirst
+    // The average's caption sits under the first month that has a bar to explain.
+    val captionAfter = remember(groups, stats) {
+        if (stats.tankAvg == null) null else groups.firstOrNull { g -> g.fillups.any { it.mpg != null && !it.isMissed } }?.key
+    }
+    var filtering by rememberSaveable { mutableStateOf(false) }
+    var marketOpen by rememberSaveable { mutableStateOf(false) }
+    if (filtering) {
+        ModalBottomSheet(
+            onDismissRequest = { filtering = false },
+            sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        ) {
+            FillupFilterOptions(sort, filter, onSort, onFilter)
         }
     }
-    val maxMonth = remember(months) { months?.maxOfOrNull { it.total } ?: 0.0 }
     // List key → "Sep 2026" for the fast scroller's bubble.
-    val monthLabels = remember(months) {
-        buildMap<Any, String> {
+    val monthLabels = remember(groups, byMonth) {
+        if (!byMonth) {
+            null
+        } else {
             val fmt = java.time.format.DateTimeFormatter.ofPattern("MMM yyyy", java.util.Locale.US)
-            months?.forEach { m ->
-                val label = m.month.format(fmt)
-                put("fillup-month-${m.month}", label)
-                m.fillups.forEach { put(it.id, label) }
+            buildMap<Any, String> {
+                for (g in groups) for (f in g.fillups) {
+                    val d = com.pitstop.domain.FuelCharts.localDate(f.fillupDate, java.time.ZoneId.systemDefault()) ?: continue
+                    put(f.id, d.format(fmt))
+                    put("fillup-header-${g.key}", d.format(fmt))
+                }
             }
         }
     }
+    val system = LocalUnitSystem.current
     val scope = rememberCoroutineScope()
     val reduceMotion = rememberReducedMotion()
-    // Each fill's gap to the EIA US average for its week ("▼ 17¢ vs US avg").
+    // Each fill's gap to the EIA US average for its week ("17¢ under US average").
     val vsMarket = remember(state.data, ui.eiaWeeks) {
         if (ui.eiaWeeks.isEmpty()) {
             emptyMap()
@@ -364,7 +383,6 @@ internal fun FuelHubContent(
             }.toMap()
         }
     }
-    val is24h = is24HourClock()
     val listState = rememberPitstopListState()
     // The button sat over the trailing price of whichever row scrolled
     // under it. Hide it while scrolling down; scrolling up or reaching
@@ -420,69 +438,44 @@ internal fun FuelHubContent(
             LazyColumn(
                 state = listState,
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = 4.dp, bottom = 96.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                contentPadding = PaddingValues(top = 4.dp, bottom = 96.dp),
             ) {
-                item(key = "hub-header") {
-                    FuelHubHeader(range = ui.range, lastFill = state.data.maxByOrNull { it.fillupDate }, onLog = onLog)
-                }
+                item(key = "tank") { FuelHero(range = ui.range, nowMs = nowMs) }
+                item(key = "actions") { FuelActions(onLog = onLog, onPhoto = onPhoto) }
                 if (pendingUploads > 0) {
                     item(key = "pending-uploads") {
-                        Text(
-                            if (pendingUploads == 1) {
-                                "1 fill-up not uploaded"
-                            } else {
-                                "$pendingUploads fill-ups not uploaded"
-                            },
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.tertiary,
-                            modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
+                        TripsNoteRow(
+                            "$pendingUploads fill-up${if (pendingUploads == 1) "" else "s"} not uploaded yet",
+                            MaterialTheme.colorScheme.onSurface,
                         )
                     }
                 }
                 if (nearbyCard != null) {
                     item(key = "nearby-prices") { nearbyCard() }
                 }
-                item(key = "stats") {
-                    FillupStatsHeader(
-                        fillups = state.data,
-                        costPerMile = ui.costPerMile,
-                        monthlySpend = ui.monthlySpend,
-                    )
-                }
                 ui.marketCompare?.let { market ->
-                    item(key = "paid-vs-market") { MarketPriceCard(market) }
+                    item(key = "paid-vs-market") { MarketPriceRow(market, marketOpen, onToggle = { marketOpen = !marketOpen }) }
+                }
+                if (!stats.isEmpty) {
+                    item(key = "stats") {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        FillupStatsRow(stats)
+                    }
                 }
                 item(key = "controls") {
-                    ListControls(
-                        chips = {
-                            for (f in FillupFilter.entries) {
-                                item(key = f.name) {
-                                    FilterChip(
-                                        selected = f == filter,
-                                        onClick = { onFilter(f) },
-                                        label = { Text(f.name) },
-                                    )
-                                }
-                            }
-                        },
-                        sortOptions = FillupSortOrder.entries.map { it.label },
-                        selectedSort = sort.ordinal,
-                        onSort = { onSort(FillupSortOrder.entries[it]) },
-                    )
+                    HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                    TripsTitleRow("Fill-ups", filtered = listNote != null, onMap = null, onFilter = { filtering = true })
                 }
-                item(key = "header") {
-                    ListHeaderLine(
-                        info = ui.lastRefresh,
-                        loading = state.loading,
-                        failed = state.error != null,
-                        itemCount = state.data.size,
-                        noun = "fill-up",
-                        newCount = 0,
-                        pendingDrives = 0,
-                        syncing = false,
-                        onSync = {},
-                    )
+                item(key = "note") {
+                    TripsSyncNote(ui.lastRefresh, failed = state.error != null, pendingDrives = 0, syncing = false, onSync = {})
+                }
+                if (listNote != null) {
+                    item(key = "filters") {
+                        TripsNoteRow(listNote, MaterialTheme.colorScheme.onSurface, "Clear") {
+                            onSort(FillupSortOrder.RecentFirst)
+                            onFilter(FillupFilter.All)
+                        }
+                    }
                 }
                 listStates(
                     loading = state.loading,
@@ -494,20 +487,31 @@ internal fun FuelHubContent(
                     emptyTitle = "No fill-ups yet",
                     onRetry = onRefresh,
                 )
-                if (months != null) {
-                    for (m in months) {
-                        stickyHeader(key = "fillup-month-${m.month}") { FillupMonthHeader(m, maxMonth) }
-                        items(m.fillups, key = { it.id }) { f -> FillupCard(f, is24h, onOpenFillup, vsMarket[f.id]) }
+                for (g in groups) {
+                    stickyHeader(key = "fillup-header-${g.key}") {
+                        TripDayHeader(g.label, fillupGroupSummary(g.fillups, system))
                     }
-                } else {
-                    for ((key, items) in groups) {
-                        stickyHeader(key = "fillup-header-${key.name}") {
-                            GroupHeader(
-                                label = key.label,
-                                summary = "${items.size} fill-up${if (items.size == 1) "" else "s"}",
+                    itemsIndexed(g.fillups, key = { _, f -> f.id }) { i, f ->
+                        FillupTimelineRow(
+                            f,
+                            first = i == 0,
+                            last = i == g.fillups.lastIndex,
+                            tankAvg = stats.tankAvg,
+                            today = today,
+                            vsMarketPerGal = vsMarket[f.id],
+                            onOpen = onOpenFillup,
+                        )
+                    }
+                    if (g.key == captionAfter) {
+                        item(key = "mpg-caption") {
+                            Text(
+                                "Mark on the bars: average of the last ${stats.spark.size} tanks, " +
+                                    UnitFormat.economy(stats.tankAvg, system),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 12.dp),
                             )
                         }
-                        items(items, key = { it.id }) { f -> FillupCard(f, is24h, onOpenFillup, vsMarket[f.id]) }
                     }
                 }
             }
@@ -515,76 +519,9 @@ internal fun FuelHubContent(
             FastScroller(
                 state = listState,
                 modifier = Modifier.matchParentSize(),
-                labelForKey = if (months != null) { key -> monthLabels[key] } else null,
+                labelForKey = monthLabels?.let { m -> { key -> m[key] } },
                 bottomInset = 150.dp,
             )
-        }
-    }
-}
-
-/** Range to empty and the last fill, side by side. */
-@Composable
-private fun FuelHubHeader(range: RangeEstimate?, lastFill: FillupDto?, onLog: () -> Unit) {
-    val system = LocalUnitSystem.current
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.Top,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text("Range", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                val low = range?.low == true
-                Text(
-                    if (range?.rangeMi != null) RangeFormat.range(range.rangeMi, system) else "—",
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (low) MaterialTheme.ext.warn else MaterialTheme.colorScheme.onSurface,
-                )
-                Text(
-                    range?.let { r ->
-                        listOfNotNull(RangeFormat.fuelLine(r, system).takeIf { it != "—" }, RangeFormat.basisLine(r.basis, system))
-                            .joinToString(" · ")
-                    }.orEmpty().ifEmpty { "No fuel reading yet" },
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Spacer(Modifier.size(12.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                Text("Last fill", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Text(
-                    UnitFormat.money(lastFill?.priceTotal),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                Text(
-                    lastFill?.let { RangeFormat.daysAgo(it.fillupDate) } ?: "none yet",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-        // The screen's primary action sits in the header at the top of the
-        // list; the floating button only appears once this has scrolled
-        // away, so it never covers the chart legend on the first screen.
-        androidx.compose.material3.Button(
-            onClick = onLog,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp, bottom = 14.dp),
-            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
-                containerColor = MaterialTheme.ext.accentFill,
-                contentColor = MaterialTheme.ext.onAccentFill,
-            ),
-        ) {
-            Icon(Icons.Filled.Add, contentDescription = null)
-            Spacer(Modifier.size(8.dp))
-            Text("Log fill-up")
         }
     }
 }

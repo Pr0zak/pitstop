@@ -394,7 +394,8 @@ class FuelAddViewModel @Inject constructor(
     private var photoJob: kotlinx.coroutines.Job? = null
     private var downloadJob: kotlinx.coroutines.Job? = null
 
-    private fun refreshPhotoModel() {
+    /** Whether this phone can read photos; decides if the photo buttons show. */
+    fun refreshPhotoModel() {
         if (downloadJob?.isActive == true) return
         viewModelScope.launch { _photo.value = _photo.value.copy(model = photoReader.status()) }
     }

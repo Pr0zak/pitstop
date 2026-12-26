@@ -96,7 +96,7 @@ data class HistoryUiState(
 /** Sort orders for the Trips list (TRIPS-1). [param] is the server's
  *  `sort` value — the list is fetched in that order, so "longest" means
  *  the longest trips on record, not the longest of the 200 most recent.
- *  The same order is re-applied client-side (see [groupAndSortTrips]) so
+ *  The same order is re-applied client-side (see [sortTrips]) so
  *  an older backend that ignores the param still reads correctly. */
 enum class TripSortOrder(val label: String, val param: String) {
     RecentFirst("Most recent", "recent"),
@@ -106,6 +106,9 @@ enum class TripSortOrder(val label: String, val param: String) {
     HighestRpm("Highest RPM", "max_rpm"),
     MostFuel("Most fuel used", "fuel"),
 }
+
+/** Most trips the server is asked for at once. */
+internal const val TRIP_PAGE = 200
 
 /** Source filter for the Trips list; [param] is the server's `source`. */
 enum class TripSourceFilter(val label: String, val param: String?) {
@@ -170,16 +173,10 @@ enum class FillupSortOrder(val label: String) {
 }
 
 /** Full / partial filter chip for fillups. */
-enum class FillupFilter { All, Full, Partial }
-
-/** Relative date bucket for group headers. */
-enum class TripGroupKey(val label: String) {
-    Today("Today"),
-    Yesterday("Yesterday"),
-    Past7Days("Past 7 days"),
-    Past30Days("Past 30 days"),
-    ThisYear("This year"),
-    Older("Older"),
+enum class FillupFilter(val label: String) {
+    All("All fill-ups"),
+    Full("Full tanks"),
+    Partial("Partial fills"),
 }
 
 /** Cellular-confirm prompt before draining the queue on a metered
@@ -379,7 +376,7 @@ class HistoryViewModel @Inject constructor(
             // 200, not 30: the stat header aggregates a 14-day window, and at
             // ~9 trips/day 30 rows is barely three days — the totals would
             // silently under-report. Also gives the list more history.
-            limit = 200,
+            limit = TRIP_PAGE,
             cacheControl = cacheControl,
             sort = _tripSort.value.param.takeIf { it != TripSortOrder.RecentFirst.param },
             source = _tripSourceFilter.value.param,
@@ -795,7 +792,8 @@ class HistoryViewModel @Inject constructor(
                 runCatching { fetchTrips(vehicleId, cacheControl) }
             }
             val fillupsDeferred = async {
-                runCatching { api.getFillups(vehicleId, limit = 30, cacheControl = cacheControl) }
+                // All of them: the Fuel tab ranks over every date.
+                runCatching { api.getFillups(vehicleId, limit = 500, cacheControl = cacheControl) }
             }
             val dtcsDeferred = async {
                 runCatching {
@@ -919,44 +917,14 @@ class HistoryViewModel @Inject constructor(
 
 // ── Trip-grouping helpers (TRIPS-1) ─────────────────────────────────
 
-/** Relative-date bucket label for a trip's started_at.
- *
- *  Converts the ISO-8601 timestamp (always UTC on the wire) to the phone's
- *  local timezone before taking the date. Without this, a 7 PM CDT drive
- *  whose UTC timestamp rolls into the next day (00:25Z) would bucket as
- *  "Today" the morning after — surprising users who think of trips in
- *  local wall-clock time. */
-fun bucketFor(
-    startedAtIso: String,
-    now: java.time.LocalDate = java.time.LocalDate.now(),
-    zone: java.time.ZoneId = java.time.ZoneId.systemDefault(),
-): TripGroupKey {
-    val t = runCatching {
-        java.time.OffsetDateTime.parse(startedAtIso)
-            .atZoneSameInstant(zone)
-            .toLocalDate()
-    }.getOrNull() ?: return TripGroupKey.Older
-    val daysAgo = java.time.temporal.ChronoUnit.DAYS.between(t, now)
-    return when {
-        daysAgo <= 0L -> TripGroupKey.Today
-        daysAgo == 1L -> TripGroupKey.Yesterday
-        daysAgo <= 7L -> TripGroupKey.Past7Days
-        daysAgo <= 30L -> TripGroupKey.Past30Days
-        t.year == now.year -> TripGroupKey.ThisYear
-        else -> TripGroupKey.Older
-    }
-}
-
-/** Apply filter + sort, then group by relative-date bucket. Returns
- *  the buckets in display order (Today first), each with its
- *  already-sorted items. Empty buckets are omitted. */
-fun groupAndSortTrips(
+/** Apply filter + sort. Orders other than "Most recent" are one ranked list over every date. */
+fun sortTrips(
     trips: List<com.pitstop.http.TripDto>,
     sort: TripSortOrder,
     filter: TripSourceFilter,
     towingOnly: Boolean = false,
     hidden: Set<String> = emptySet(),
-): List<Pair<TripGroupKey, List<com.pitstop.http.TripDto>>> {
+): List<com.pitstop.http.TripDto> {
     val filtered = trips.filter { t ->
         t.id !in hidden && (!towingOnly || t.isTowing) && when (filter) {
             TripSourceFilter.All -> true
@@ -973,23 +941,14 @@ fun groupAndSortTrips(
         TripSortOrder.HighestRpm -> compareByDescending { it.maxRpm ?: 0.0 }
         TripSortOrder.MostFuel -> compareByDescending { it.fuelUsedL ?: 0.0 }
     }
-    val byBucket = filtered.groupBy { bucketFor(it.startedAt) }
-    return TripGroupKey.entries
-        .mapNotNull { key ->
-            val items = byBucket[key]?.sortedWith(comparator)
-            if (items.isNullOrEmpty()) null else key to items
-        }
+    return filtered.sortedWith(comparator)
 }
 
-// ── Fillup grouping helpers (FILLUPS-1) ─────────────────────────────
-
-/** Reuses [TripGroupKey] buckets — both trips and fillups are
- *  relative-date-grouped the same way. */
-fun groupAndSortFillups(
+fun sortFillups(
     fillups: List<com.pitstop.http.FillupDto>,
     sort: FillupSortOrder,
     filter: FillupFilter,
-): List<Pair<TripGroupKey, List<com.pitstop.http.FillupDto>>> {
+): List<com.pitstop.http.FillupDto> {
     val filtered = fillups.filter { f ->
         when (filter) {
             FillupFilter.All -> true
@@ -1004,10 +963,5 @@ fun groupAndSortFillups(
         FillupSortOrder.BestMpg -> compareByDescending { it.mpg ?: 0.0 }
         FillupSortOrder.HighestPpg -> compareByDescending { it.pricePerUnit ?: 0.0 }
     }
-    val byBucket = filtered.groupBy { bucketFor(it.fillupDate) }
-    return TripGroupKey.entries
-        .mapNotNull { key ->
-            val items = byBucket[key]?.sortedWith(comparator)
-            if (items.isNullOrEmpty()) null else key to items
-        }
+    return filtered.sortedWith(comparator)
 }

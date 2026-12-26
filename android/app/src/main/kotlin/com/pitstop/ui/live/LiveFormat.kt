@@ -15,12 +15,12 @@ import kotlin.math.roundToLong
  */
 internal object LiveFormat {
 
-    /** The one status pill: a plain word and its tone. */
+    /** The one status: a plain word and its tone. */
     data class Status(val label: String, val tone: PillTone)
 
     /**
      * One pill instead of five (BLE / broker / engine / OBD age / in car):
-     * Live, "Live · 12 s behind", Connecting…, Connection lost or Parked.
+     * Live, "Live, 12 s behind", Connecting…, Connection lost or Parked.
      * The detail lives in the bridge sheet the pill opens.
      */
     fun status(phase: BridgePhase, obdAgeS: Long?, parked: Boolean): Status = when {
@@ -29,7 +29,7 @@ internal object LiveFormat {
         phase == BridgePhase.Disconnected || phase == BridgePhase.Error -> Status("Connection lost", PillTone.Offline)
         obdAgeS == null -> Status("Connecting…", PillTone.Connecting)
         obdAgeS < 5 -> Status("Live", PillTone.Healthy)
-        obdAgeS < 60 -> Status("Live · $obdAgeS s behind", PillTone.Degraded)
+        obdAgeS < 60 -> Status("Live, $obdAgeS s behind", PillTone.Degraded)
         else -> Status("Connection lost", PillTone.Offline)
     }
 

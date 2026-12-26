@@ -9,9 +9,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,13 +23,17 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.pitstop.domain.BatteryHealth
-import com.pitstop.ui.history.TagChip
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.ErrorOutline
+import com.pitstop.ui.components.SectionHead
+import com.pitstop.ui.components.chartTypeface
+import com.pitstop.ui.history.FlagWord
 import com.pitstop.ui.theme.ext
 import java.time.format.DateTimeFormatter
 import java.util.Locale
@@ -51,10 +52,10 @@ fun BatteryHealthCard(days: List<BatteryDay>, modifier: Modifier = Modifier) {
     if (days.isEmpty()) return
     val latest = days.last().volts
     val status = BatteryHealth.status(latest)
-    val (fg, bg) = when (status) {
-        BatteryHealth.Status.Good -> MaterialTheme.ext.good to MaterialTheme.ext.goodContainer
-        BatteryHealth.Status.Fair -> MaterialTheme.ext.warn to MaterialTheme.ext.warnContainer
-        BatteryHealth.Status.Low -> MaterialTheme.ext.bad to MaterialTheme.ext.badContainer
+    val fg = when (status) {
+        BatteryHealth.Status.Good -> MaterialTheme.ext.good
+        BatteryHealth.Status.Fair -> MaterialTheme.ext.warn
+        BatteryHealth.Status.Low -> MaterialTheme.ext.bad
     }
     val line = MaterialTheme.colorScheme.onSurface
     val good = MaterialTheme.ext.good
@@ -63,22 +64,10 @@ fun BatteryHealthCard(days: List<BatteryDay>, modifier: Modifier = Modifier) {
     val faint = MaterialTheme.colorScheme.onSurfaceVariant
     val textPx = with(LocalDensity.current) { 11.sp.toPx() }
     val fmt = DateTimeFormatter.ofPattern("MMM d", Locale.US)
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(12.dp),
-    ) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "Battery, resting voltage",
-                    style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier
-                        .weight(1f)
-                        .semantics { heading() },
-                )
-                TagChip(status.label, fg, bg)
-            }
+    val chartFont = chartTypeface()
+    Column(modifier.fillMaxWidth()) {
+        SectionHead("Battery, resting voltage")
+        Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(
                     "%.2f V".format(latest),
@@ -87,10 +76,15 @@ fun BatteryHealthCard(days: List<BatteryDay>, modifier: Modifier = Modifier) {
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    "latest parked reading · ${days.size} day${if (days.size == 1) "" else "s"}",
-                    style = MaterialTheme.typography.bodySmall,
+                    "latest parked reading",
+                    style = MaterialTheme.typography.bodyMedium,
                     color = faint,
-                    modifier = Modifier.padding(bottom = 3.dp),
+                    modifier = Modifier.weight(1f).padding(bottom = 3.dp),
+                )
+                FlagWord(
+                    if (status == BatteryHealth.Status.Good) Icons.Outlined.CheckCircle else Icons.Outlined.ErrorOutline,
+                    status.label,
+                    fg,
                 )
             }
             Canvas(
@@ -119,6 +113,7 @@ fun BatteryHealthCard(days: List<BatteryDay>, modifier: Modifier = Modifier) {
                     color = faint.toArgb()
                     textSize = textPx
                     isAntiAlias = true
+                    typeface = chartFont
                 }
                 val nc = drawContext.canvas.nativeCanvas
                 paint.textAlign = android.graphics.Paint.Align.RIGHT

@@ -135,6 +135,7 @@ private fun CostBars(
     val labelTextSizePx = with(density) { 11.sp.toPx() }
 
     Box(modifier) {
+        val chartFont = chartTypeface()
         Canvas(
             modifier = Modifier
                 .matchParentSize()
@@ -183,7 +184,7 @@ private fun CostBars(
                         this.textSize = labelTextSizePx
                         this.isAntiAlias = true
                         this.textAlign = android.graphics.Paint.Align.CENTER
-                        this.typeface = android.graphics.Typeface.MONOSPACE
+                        this.typeface = chartFont
                     }
                     drawContext.canvas.nativeCanvas.drawText(
                         UnitFormat.money(v, UnitFormat.COST_PER_DISTANCE_DIGITS),

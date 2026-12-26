@@ -99,6 +99,7 @@ import com.pitstop.ui.components.MonthlySpendCard
 import com.pitstop.ui.components.MpgLifetimeCard
 import com.pitstop.ui.components.MpgYearChart
 import com.pitstop.ui.components.PitstopTopAppBar
+import com.pitstop.ui.components.FuelBar
 import com.pitstop.ui.components.RangeFormat
 import com.pitstop.ui.components.TrendPage
 import com.pitstop.ui.components.TrendsCarousel
@@ -479,12 +480,6 @@ private fun RangeHero(range: RangeEstimate, nowMs: Long, stale: Boolean) {
     val system = LocalUnitSystem.current
     val pct = range.fuel.pct
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
-    val barColor = when {
-        pct == null -> MaterialTheme.colorScheme.outline
-        pct < 15 -> MaterialTheme.ext.bad
-        pct < 30 || range.low -> MaterialTheme.ext.warn
-        else -> MaterialTheme.ext.good
-    }
     val hasRange = range.rangeMi != null
     val fuel = UnitFormat.Quantity.VolumeGal.format(range.fuel.usGallons, system, 1)
     Column(
@@ -529,29 +524,12 @@ private fun RangeHero(range: RangeEstimate, nowMs: Long, stale: Boolean) {
                 }
             }
         }
-        Box(
-            Modifier
-                .padding(top = 6.dp)
-                .fillMaxWidth()
-                .height(10.dp)
-                .clip(CircleShape)
-                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-        ) {
-            if (pct != null) {
-                Box(
-                    Modifier
-                        .fillMaxWidth((pct / 100.0).toFloat().coerceIn(0.02f, 1f))
-                        .height(10.dp)
-                        .clip(CircleShape)
-                        .background(barColor),
-                )
-            }
-        }
+        FuelBar(range, Modifier.padding(top = 6.dp))
         // Where the fuel figure came from + its age (server-picked), stated
         // once: amber when over an hour old.
         val old = stale || RangeFormat.isOld(range.fuel.readingAtMs, nowMs)
         listOfNotNull(
-            range.fuel.caption(nowMs)?.let { "Fuel $it" },
+            RangeFormat.fuelSourceLine(range.fuel, nowMs),
             "old estimate".takeIf { stale },
             "No range yet. Needs a few drives or fill-ups.".takeIf { range.basis == null },
         ).forEach {
@@ -612,7 +590,7 @@ internal fun HomeAttention(
                 onClick = { onOpenDtc(dtc.code, dtc.vehicleId) },
                 clickLabel = "Open ${dtc.code}",
                 icon = Icons.Outlined.ErrorOutline,
-                color = com.pitstop.ui.components.severityColors(g.severity).first,
+                color = com.pitstop.ui.components.severityColor(g.severity),
                 title = "${dtc.code}, ${g.title}",
                 state = g.severity.label,
             )

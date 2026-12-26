@@ -1,7 +1,10 @@
 package com.pitstop.ui.components
 
+import com.pitstop.domain.FuelSnapshot
+import com.pitstop.domain.FuelSource
 import com.pitstop.domain.RangeBasis
 import com.pitstop.domain.RangeEstimate
+import com.pitstop.domain.VehicleSignals
 import com.pitstop.util.UnitFormat
 import kotlin.math.roundToInt
 
@@ -21,6 +24,17 @@ object RangeFormat {
     /** "at 20.4 mpg (last 30 days)". */
     fun basisLine(basis: RangeBasis?, system: String): String? =
         basis?.let { "at ${UnitFormat.economy(it.mpg, system)} (${it.source.label})" }
+
+    /** Where the fuel figure came from and its age: "Dash reading, 4m ago"; null when unknown. */
+    fun fuelSourceLine(fuel: FuelSnapshot, nowMs: Long): String? {
+        val age = fuel.readingAtMs?.let { VehicleSignals.ageLabel(it, nowMs) }
+        val source = when (fuel.source) {
+            FuelSource.Cluster -> "Dash reading"
+            FuelSource.Estimate -> "Estimate"
+            FuelSource.Sensor -> if (age == null) return null else "Fuel sensor"
+        }
+        return listOfNotNull(source, age).joinToString(", ")
+    }
 
     /** True once the fuel reading is more than an hour old (its age line turns amber). */
     fun isOld(readingAtMs: Long?, nowMs: Long): Boolean =

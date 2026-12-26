@@ -78,8 +78,7 @@ data class TripGroup(val key: String, val label: String, val trips: List<TripDto
 
 /**
  * Timeline groups. In date order every calendar day is its own group; any
- * other order keeps the coarse date ranges, since "longest first" split by
- * day would be a list of one-row groups.
+ * other order is one ranked list over all dates.
  */
 fun tripGroups(
     trips: List<TripDto>,
@@ -90,10 +89,15 @@ fun tripGroups(
     zone: ZoneId = ZoneId.systemDefault(),
     today: LocalDate = LocalDate.now(zone),
 ): List<TripGroup> {
-    val ranges = groupAndSortTrips(trips, sort, filter, towingOnly, hidden)
-    if (sort != TripSortOrder.RecentFirst) return ranges.map { (k, v) -> TripGroup(k.name, k.label, v) }
-    return ranges.flatMap { it.second }
+    val sorted = sortTrips(trips, sort, filter, towingOnly, hidden)
+    if (sorted.isEmpty()) return emptyList()
+    if (sort != TripSortOrder.RecentFirst) {
+        // A full page is the server's best 200, not every trip there is.
+        return listOf(TripGroup("all", if (sorted.size >= TRIP_PAGE) "Top ${sorted.size}" else "All dates", sorted))
+    }
+    return sorted
         .groupBy { localDateOf(it.startedAt, zone) }
+        .entries.sortedBy { it.key == null } // an unreadable date goes last; the rest keep their order
         .map { (day, items) -> TripGroup(day?.toString() ?: "undated", tripDayLabel(day, today), items) }
 }
 
@@ -103,6 +107,13 @@ fun tripDayLabel(day: LocalDate?, today: LocalDate): String = when {
     day == today -> "Today"
     day == today.minusDays(1) -> "Yesterday"
     else -> day.format(DateTimeFormatter.ofPattern(if (day.year == today.year) "EEE, MMM d" else "EEE, MMM d, yyyy", Locale.US))
+}
+
+/** The ranked figure for the orders whose number the row doesn't already show. */
+fun tripRankNote(trip: TripDto, sort: TripSortOrder, system: String): String? = when (sort) {
+    TripSortOrder.HighestRpm -> trip.maxRpm?.let { "top ${UnitFormat.count(it.toLong())} rpm" }
+    TripSortOrder.MostFuel -> trip.fuelUsedL?.let { UnitFormat.volumeL(it, system) }
+    else -> null
 }
 
 /** What the list is narrowed or ordered by, in words; null on the plain list. */
@@ -117,7 +128,7 @@ fun tripListNote(sort: TripSortOrder, filter: TripSourceFilter, towingOnly: Bool
 
 /** Section title with the map and filter icons at its right. */
 @Composable
-internal fun TripsTitleRow(title: String, filtered: Boolean, onMap: () -> Unit, onFilter: () -> Unit) {
+internal fun TripsTitleRow(title: String, filtered: Boolean, onMap: (() -> Unit)?, onFilter: () -> Unit) {
     Row(
         Modifier.fillMaxWidth().padding(start = 20.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -128,7 +139,7 @@ internal fun TripsTitleRow(title: String, filtered: Boolean, onMap: () -> Unit, 
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.weight(1f),
         )
-        IconButton(onClick = onMap) { Icon(Icons.Outlined.Map, contentDescription = "Map of all trips") }
+        if (onMap != null) IconButton(onClick = onMap) { Icon(Icons.Outlined.Map, contentDescription = "Map of all trips") }
         IconButton(onClick = onFilter) {
             Icon(
                 Icons.Outlined.Tune,
@@ -219,14 +230,14 @@ internal fun TripFilterOptions(
 }
 
 @Composable
-private fun OptionTitle(text: String) = Text(
+internal fun OptionTitle(text: String) = Text(
     text,
     style = MaterialTheme.typography.titleMedium,
     modifier = Modifier.padding(horizontal = 20.dp, vertical = 6.dp).semantics { heading() },
 )
 
 @Composable
-private fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
+internal fun OptionRow(label: String, selected: Boolean, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -264,9 +275,9 @@ internal fun TripDayHeader(label: String, summary: String) {
     }
 }
 
-private val EDGE = 12.dp
-private val RAIL = 14.dp
-private val GAP = 12.dp
+internal val EDGE = 12.dp
+internal val RAIL = 14.dp
+internal val GAP = 12.dp
 
 /**
  * Width of the time column, so "12:42 PM" stays on one line at any text size.
@@ -274,7 +285,7 @@ private val GAP = 12.dp
  * small ones, so 62.sp would fall behind the text it has to hold.
  */
 @Composable
-private fun timeColumn(): Dp = with(LocalDensity.current) { 14.sp.toDp() * 4.4f }
+internal fun timeColumn(): Dp = with(LocalDensity.current) { 14.sp.toDp() * 4.4f }
 
 /**
  * The rail: a dot beside the row's first line, joined to the rows above and
@@ -282,7 +293,7 @@ private fun timeColumn(): Dp = with(LocalDensity.current) { 14.sp.toDp() * 4.4f 
  * hollow one doesn't.
  */
 @Composable
-private fun Modifier.rail(color: Color, filled: Boolean, first: Boolean, last: Boolean): Modifier {
+internal fun Modifier.rail(color: Color, filled: Boolean, first: Boolean, last: Boolean): Modifier {
     val line = MaterialTheme.colorScheme.outlineVariant
     val x = EDGE + timeColumn() + GAP + RAIL / 2
     val dotY = with(LocalDensity.current) { ROW_TOP + 18.sp.toDp() * 0.6f }
@@ -298,7 +309,7 @@ private fun Modifier.rail(color: Color, filled: Boolean, first: Boolean, last: B
     }
 }
 
-private val ROW_TOP = 8.dp
+internal val ROW_TOP = 8.dp
 
 /** One trip: when on the left, what it covered and how it did on the right. */
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
@@ -312,6 +323,8 @@ internal fun TripTimelineRow(
     /** Rows under a day heading show the time only; otherwise the date too. */
     underDay: Boolean,
     avgMpg: Double?,
+    /** The figure the list is ranked by, when nothing else on the row shows it. */
+    rankNote: String? = null,
     onOpen: (String) -> Unit,
     onToggleSelect: (String) -> Unit,
     onLongPress: (String) -> Unit,
@@ -365,6 +378,7 @@ internal fun TripTimelineRow(
             }
             Text(
                 listOfNotNull(
+                    rankNote,
                     trip.durationS?.let(DriveSummary::durationLabel),
                     trip.maxSpeedKph?.let { "top ${UnitFormat.Quantity.SpeedKph.format(it, system, 0)}" },
                     idleText?.takeIf { !highIdle }?.let { "idle $it" },
@@ -421,7 +435,7 @@ internal fun tripTimeLabel(startedAt: String, underDay: Boolean, is24h: Boolean)
 
 /** Status as a coloured icon and word. */
 @Composable
-private fun FlagWord(icon: ImageVector, text: String, color: Color) {
+internal fun FlagWord(icon: ImageVector, text: String, color: Color) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(16.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, color = color)

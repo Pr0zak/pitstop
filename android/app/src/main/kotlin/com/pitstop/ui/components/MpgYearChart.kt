@@ -225,6 +225,7 @@ private fun MpgLineCanvas(
     val labelTextSizePx = with(density) { 11.sp.toPx() }
 
     Box(modifier) {
+        val chartFont = chartTypeface()
         Canvas(
             modifier = Modifier
                 .matchParentSize()
@@ -267,7 +268,7 @@ private fun MpgLineCanvas(
                 this.color = onSurfaceVariant.toArgb()
                 this.textSize = labelTextSizePx
                 this.isAntiAlias = true
-                this.typeface = android.graphics.Typeface.MONOSPACE
+                this.typeface = chartFont
             }
             drawContext.canvas.nativeCanvas.drawText(
                 "%.0f".format(maxV),
@@ -315,7 +316,7 @@ private fun MpgLineCanvas(
                     this.color = android.graphics.Color.BLACK
                     this.textSize = labelTextSizePx
                     this.isAntiAlias = true
-                    this.typeface = android.graphics.Typeface.MONOSPACE
+                    this.typeface = chartFont
                     this.textAlign = android.graphics.Paint.Align.CENTER
                 }
                 drawContext.canvas.nativeCanvas.drawText(

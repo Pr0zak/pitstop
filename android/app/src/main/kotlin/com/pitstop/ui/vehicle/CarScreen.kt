@@ -5,8 +5,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -28,16 +26,12 @@ import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.SnackbarHost
@@ -59,9 +53,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -73,22 +64,33 @@ import com.pitstop.domain.MaintenancePreset
 import com.pitstop.domain.ReminderItem
 import com.pitstop.http.DtcDto
 import com.pitstop.http.ExpenseDto
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
+import com.pitstop.domain.VehicleSignals
 import com.pitstop.ui.components.EmptyState
+import com.pitstop.ui.components.FlatRow
+import com.pitstop.ui.components.OilLife
+import com.pitstop.ui.components.OilLifeCard
+import com.pitstop.ui.components.SectionHead
+import com.pitstop.ui.components.severityColor
+import com.pitstop.ui.components.severityIcon
+import com.pitstop.ui.history.TripsSyncNote
 import com.pitstop.ui.components.LoadErrorState
 import com.pitstop.ui.components.PitstopTopAppBar
-import com.pitstop.ui.components.SeverityChip
 import com.pitstop.ui.components.is24HourClock
 import com.pitstop.ui.components.rememberPitstopListState
 import com.pitstop.ui.history.CarSection
 import com.pitstop.ui.history.HistoryListState
 import com.pitstop.ui.history.HistoryViewModel
-import com.pitstop.ui.history.ListHeaderLine
 import com.pitstop.ui.history.RefreshInfo
 import com.pitstop.ui.history.SectionHost
 import com.pitstop.ui.history.SectionHostId
-import com.pitstop.ui.history.TagChip
 import com.pitstop.ui.history.listStates
-import com.pitstop.ui.insights.InsightsEntryCard
+import com.pitstop.ui.insights.InsightsEntryRow
 import com.pitstop.ui.insights.InsightsViewModel
 import com.pitstop.ui.live.LiveScreen
 import com.pitstop.ui.theme.LocalUnitSystem
@@ -136,7 +138,7 @@ fun CarScreen(
             section = section,
             onSection = historyVm::selectCarSection,
             snackbarHostState = snackbar,
-            insightsEntry = { InsightsEntryCard(insights, onOpen = nav.openInsights) },
+            insightsEntry = { InsightsEntryRow(insights, onOpen = nav.openInsights) },
             live = { LiveScreen(onOpenBridgeStatus = onOpenBridgeStatus, showTopBar = false) },
             codes = {
                 CodesList(
@@ -183,14 +185,22 @@ internal fun CarContent(
                 .fillMaxSize()
                 .padding(padding),
         ) {
-            SecondaryTabRow(selectedTabIndex = section.ordinal) {
+            SecondaryTabRow(
+                selectedTabIndex = section.ordinal,
+                containerColor = MaterialTheme.colorScheme.background,
+                divider = { HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant) },
+            ) {
                 for (s in CarSection.entries) {
-                    Tab(selected = s == section, onClick = { onSection(s) }, text = { Text(s.label) })
+                    Tab(
+                        selected = s == section,
+                        onClick = { onSection(s) },
+                        selectedContentColor = MaterialTheme.colorScheme.onSurface,
+                        unselectedContentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        text = { Text(s.label, style = MaterialTheme.typography.titleMedium) },
+                    )
                 }
             }
-            insightsEntry?.let { entry ->
-                Box(Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp, bottom = 2.dp)) { entry() }
-            }
+            insightsEntry?.invoke()
             Box(Modifier.weight(1f)) {
                 when (section) {
                     CarSection.Live -> live()
@@ -204,7 +214,15 @@ internal fun CarContent(
 
 // ── Codes ────────────────────────────────────────────────────────────
 
-/** Trouble codes, each with its plain-language title and severity. */
+/** Active codes worst first, then newest; cleared ones newest first. */
+internal fun splitCodes(codes: List<DtcDto>): Pair<List<DtcDto>, List<DtcDto>> {
+    val (active, cleared) = codes.partition { it.clearedAt == null }
+    return active.sortedWith(
+        compareBy<DtcDto> { DtcGuide.lookup(it.code, it.description).severity.ordinal }.thenByDescending { it.seenAt },
+    ) to cleared.sortedByDescending { it.seenAt }
+}
+
+/** Trouble codes: the most urgent active one large, the rest as rows. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun CodesList(
@@ -214,10 +232,7 @@ internal fun CodesList(
     onOpen: (code: String, vehicleId: String) -> Unit,
 ) {
     val is24h = is24HourClock()
-    // Active first, then most recent.
-    val rows = remember(state.data) {
-        state.data.sortedWith(compareBy<DtcDto> { it.clearedAt != null }.thenByDescending { it.seenAt })
-    }
+    val (active, cleared) = remember(state.data) { splitCodes(state.data) }
     PullToRefreshBox(
         isRefreshing = state.loading && state.data.isNotEmpty(),
         onRefresh = onRefresh,
@@ -226,21 +241,10 @@ internal fun CodesList(
         LazyColumn(
             state = rememberPitstopListState(),
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(bottom = 24.dp),
         ) {
-            item(key = "header") {
-                ListHeaderLine(
-                    info = lastRefresh,
-                    loading = state.loading,
-                    failed = state.error != null,
-                    itemCount = state.data.size,
-                    noun = "code",
-                    newCount = 0,
-                    pendingDrives = 0,
-                    syncing = false,
-                    onSync = {},
-                )
+            item(key = "note") {
+                TripsSyncNote(lastRefresh, failed = state.error != null, pendingDrives = 0, syncing = false, onSync = {})
             }
             listStates(
                 loading = state.loading,
@@ -253,60 +257,43 @@ internal fun CodesList(
                 emptyBody = "No codes in the last year.",
                 onRetry = onRefresh,
             )
-            items(rows, key = { it.id }) { dtc ->
-                val guide = remember(dtc.code, dtc.description) { DtcGuide.lookup(dtc.code, dtc.description) }
-                Card(
-                    onClick = { onOpen(dtc.code, dtc.vehicleId) },
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                dtc.code,
-                                style = MaterialTheme.typography.titleMedium,
-                                fontFamily = FontFamily.Monospace,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Spacer(Modifier.size(8.dp))
-                            if (dtc.clearedAt == null) {
-                                SeverityChip(guide.severity)
-                                Spacer(Modifier.size(6.dp))
-                                TagChip("Active", MaterialTheme.colorScheme.onErrorContainer, MaterialTheme.colorScheme.errorContainer)
-                            } else {
-                                TagChip("Cleared", MaterialTheme.ext.good, MaterialTheme.ext.goodContainer)
-                            }
-                            Spacer(Modifier.weight(1f))
-                            Text(
-                                DateLabel.list(dtc.seenAt, withTime = true, grouped = false, is24h = is24h),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Text(guide.title, style = MaterialTheme.typography.bodyMedium)
-                        if (dtc.clearedAt == null) {
-                            Text(
-                                guide.safeToDrive,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
+            if (active.isEmpty() && cleared.isNotEmpty()) {
+                item(key = "none-active") {
+                    FlatRow(Icons.Outlined.CheckCircle, "No active codes", detail = null, tint = MaterialTheme.ext.good)
                 }
             }
-            if (rows.any { it.clearedAt == null }) {
+            active.firstOrNull()?.let { dtc ->
+                item(key = dtc.id) { ActiveCode(dtc, is24h, onOpen = { onOpen(dtc.code, dtc.vehicleId) }) }
+            }
+            if (active.size > 1) {
+                item(key = "also-head") { SectionHead("Also active", Modifier.padding(top = 6.dp)) }
+                items(active.drop(1), key = { it.id }) { dtc ->
+                    val guide = DtcGuide.lookup(dtc.code, dtc.description)
+                    CodeRow(
+                        dtc, guide.title, severityIcon(guide.severity), severityColor(guide.severity),
+                        "${guide.severity.label}, since ${seenAt(dtc, is24h)}",
+                        onOpen,
+                    )
+                }
+            }
+            if (cleared.isNotEmpty()) {
+                item(key = "cleared-head") { SectionHead("Cleared", Modifier.padding(top = 6.dp)) }
+                items(cleared, key = { it.id }) { dtc ->
+                    CodeRow(
+                        dtc, DtcGuide.lookup(dtc.code, dtc.description).title, Icons.Outlined.CheckCircle, MaterialTheme.ext.good,
+                        "Seen ${seenAt(dtc, is24h)}",
+                        onOpen,
+                    )
+                }
+            }
+            if (active.isNotEmpty()) {
                 item(key = "disclaimer") {
+                    HorizontalDivider(Modifier.padding(top = 8.dp), color = MaterialTheme.colorScheme.outlineVariant)
                     Text(
                         DtcGuide.DISCLAIMER,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 4.dp),
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
                     )
                 }
             }
@@ -314,10 +301,89 @@ internal fun CodesList(
     }
 }
 
+/** "Yesterday" and a title's first word lose their capital in mid-sentence; "EVAP" and "Mon" keep theirs. */
+internal fun midSentence(text: String): String {
+    val first = text.substringBefore(' ')
+    val keep = first.length < 2 || first[1].isUpperCase() || first in KEEP_CAPITAL
+    return if (keep) text else text.replaceFirstChar(Char::lowercase)
+}
+
+private val KEEP_CAPITAL = setOf(
+    "Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun",
+    "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
+)
+
+private fun seenAt(dtc: DtcDto, is24h: Boolean): String =
+    midSentence(DateLabel.list(dtc.seenAt, withTime = true, grouped = false, is24h = is24h))
+
+/** The code to look at first: what it is and whether the car can be driven, in plain words. */
+@Composable
+private fun ActiveCode(dtc: DtcDto, is24h: Boolean, onOpen: () -> Unit) {
+    val guide = remember(dtc.code, dtc.description) { DtcGuide.lookup(dtc.code, dtc.description) }
+    val color = severityColor(guide.severity)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClickLabel = "Show details", onClick = onOpen)
+            .padding(start = 20.dp, end = 20.dp, top = 18.dp, bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
+            Icon(severityIcon(guide.severity), contentDescription = null, tint = color, modifier = Modifier.size(34.dp))
+            Column {
+                Text(dtc.code, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "${guide.severity.label}, active since ${seenAt(dtc, is24h)}",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = color,
+                )
+            }
+        }
+        Text(guide.title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.padding(top = 6.dp))
+        Text(guide.safeToDrive, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Row(
+            Modifier.heightIn(min = 40.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Text("Show details", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.primary)
+            Icon(
+                Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(20.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun CodeRow(
+    dtc: DtcDto,
+    title: String,
+    icon: ImageVector,
+    tint: Color,
+    detail: String,
+    onOpen: (code: String, vehicleId: String) -> Unit,
+) = FlatRow(
+    icon = icon,
+    title = "${dtc.code}, ${midSentence(title)}",
+    detail = detail,
+    tint = tint,
+    onClickLabel = "Show details",
+    onClick = { onOpen(dtc.code, dtc.vehicleId) },
+) {
+    Icon(
+        Icons.AutoMirrored.Filled.KeyboardArrowRight,
+        contentDescription = null,
+        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+}
+
 // ── Service ──────────────────────────────────────────────────────────
 
 /** Reminders, the Scheduled list, presets when empty, and service history. */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ServiceContent(
     ui: ServiceUi,
@@ -339,8 +405,7 @@ internal fun ServiceContent(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(top = 4.dp, bottom = 24.dp),
         ) {
             when {
                 ui.loading && ui.vehicle == null -> Box(Modifier.fillMaxWidth().padding(48.dp), contentAlignment = Alignment.Center) {
@@ -349,134 +414,114 @@ internal fun ServiceContent(
                 ui.error != null && ui.reminders.isEmpty() -> LoadErrorState(what = "service reminders", onRetry = onRefresh)
             }
 
-            // Maintenance Minder oil life, from vehicle_state.latest.
-            ui.vehicle?.latest?.get(com.pitstop.domain.VehicleSignals.OIL_LIFE)?.let { e ->
-                val pct = e.valueNum
-                val at = com.pitstop.util.DateLabel.epochMs(e.time)
-                if (pct != null && at != null) {
-                    com.pitstop.ui.components.OilLifeCard(
-                        com.pitstop.ui.components.OilLife(pct, at),
-                        nowMs = System.currentTimeMillis(),
-                    )
-                }
+            // Maintenance Minder oil life, from vehicle_state.latest. The car
+            // asking for an oil change comes before everything else here.
+            val oil = ui.vehicle?.latest?.get(VehicleSignals.OIL_LIFE)?.let { e ->
+                val at = DateLabel.epochMs(e.time)
+                e.valueNum?.let { pct -> at?.let { OilLife(pct, it) } }
             }
+            val oilDue = oil != null && VehicleSignals.oilLifeStatus(oil.pct).let {
+                it == VehicleSignals.OilStatus.DUE_NOW || it == VehicleSignals.OilStatus.DUE_SOON
+            }
+            if (oil != null && oilDue) OilSection(oil)
 
             ui.stale?.let { st ->
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.ext.warnContainer, RoundedCornerShape(12.dp))
-                        .padding(horizontal = 14.dp, vertical = 10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.ext.warn, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.size(8.dp))
-                    Text(
-                        "Last service " +
-                            (st.behind?.let { "${dist(it)} ago " } ?: "") +
-                            "(${monthYear(st.lastDate)})",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.ext.warn,
-                    )
-                }
+                FlatRow(
+                    Icons.Outlined.WarningAmber,
+                    "Last service " + (st.behind?.let { "${dist(it)} ago " } ?: "") + "(${monthYear(st.lastDate)})",
+                    detail = null,
+                    tint = MaterialTheme.ext.warn,
+                )
             }
 
-            if (ui.reminders.isNotEmpty()) {
-                SectionTitle("Service reminders")
-                for (r in ui.reminders) {
-                    ReminderCard(
-                        item = r,
-                        state = Maintenance.dueState(r, ui.distInMiles),
-                        progress = ui.progress[r.expenseId],
-                        dist = dist,
-                        confirming = ui.confirmingDoneId == r.expenseId,
-                        busy = ui.busyId == r.expenseId,
-                        onAsk = { onAskDone(r.expenseId) },
-                        onCancel = { onAskDone(null) },
-                        onConfirm = { onMarkDone(r) },
-                    )
-                }
+            val reminders = remember(ui.reminders, ui.progress, ui.distInMiles) {
+                byUrgency(ui.reminders, ui.progress, ui.distInMiles)
+            }
+            // The first is always open; another opens on a tap, or while its
+            // "Mark done" waits for an answer.
+            var opened by rememberSaveable { mutableStateOf<String?>(null) }
+            val block: @Composable (ReminderItem) -> Unit = { r ->
+                ReminderBlock(
+                    item = r,
+                    state = Maintenance.dueState(r, ui.distInMiles),
+                    progress = ui.progress[r.expenseId],
+                    dist = dist,
+                    confirming = ui.confirmingDoneId == r.expenseId,
+                    busy = ui.busyId == r.expenseId,
+                    onAsk = { onAskDone(r.expenseId) },
+                    onCancel = { onAskDone(null) },
+                    onConfirm = { onMarkDone(r) },
+                )
+            }
+            reminders.firstOrNull()?.let {
+                if (oilDue || ui.stale != null) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                block(it)
+            }
+            if (oil != null && !oilDue) {
+                if (reminders.isNotEmpty()) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                OilSection(oil)
             }
 
-            if (ui.scheduled.isNotEmpty()) {
-                SectionTitle("Scheduled")
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                        ui.scheduled.forEachIndexed { i, e ->
-                            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Icon(Icons.Outlined.Schedule, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-                                Spacer(Modifier.size(10.dp))
-                                Column(Modifier.weight(1f)) {
-                                    Text(e.title ?: "Service", style = MaterialTheme.typography.titleSmall)
-                                    everyLabel(e, dist)?.let {
-                                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                                    }
-                                }
-                                Text(
-                                    remindLabel(e, dist),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
+            val later = reminders.drop(1)
+            if (later.isNotEmpty() || ui.scheduled.isNotEmpty()) {
+                SectionHead(if (reminders.isEmpty()) "Scheduled" else "Later")
+                for (r in later) {
+                    val open = opened == r.expenseId || ui.confirmingDoneId == r.expenseId
+                    if (open) {
+                        block(r)
+                    } else {
+                        val state = Maintenance.dueState(r, ui.distInMiles)
+                        FlatRow(
+                            Icons.Outlined.Build,
+                            r.title,
+                            detail = if (state == DueState.Ok) dueLine(r, dist) else dueWord(state),
+                            detailColor = dueColor(state, quiet = true),
+                            onClickLabel = "Show",
+                            onClick = { opened = r.expenseId },
+                        ) { deltaLabel(r, dist)?.let { RowEnd(it) } }
+                    }
+                }
+                for (e in ui.scheduled) {
+                    FlatRow(Icons.Outlined.Schedule, e.title ?: "Service", detail = everyLabel(e, dist)) {
+                        RowEnd(remindLabel(e, dist))
                     }
                 }
             }
 
             if (ui.showPresets) {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Outlined.Build, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Spacer(Modifier.size(8.dp))
-                            Text("No active service reminders", style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-                        }
-                        Text(
-                            "Start from today's odometer" + (ui.currentOdo?.let { " (${dist(it)})" } ?: "") + ":",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                SectionHead("No active service reminders")
+                Text(
+                    "Start one from today's odometer" + (ui.currentOdo?.let { " (${dist(it)})" } ?: ""),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 4.dp),
+                )
+                for (p in Maintenance.PRESETS) {
+                    if (ui.pendingPreset == p) {
+                        val interval = if (ui.distInMiles) p.miles else p.km
+                        ConfirmBlock(
+                            text = "${p.title} every ${presetInterval(p, ui.distInMiles, system)}" +
+                                (ui.currentOdo?.let { ", first due ${dist(it + interval)}" } ?: ""),
+                            action = if (ui.presetBusy) "Creating…" else "Create reminder",
+                            enabled = !ui.presetBusy,
+                            onCancel = { onAskPreset(null) },
+                            onConfirm = onConfirmPreset,
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
                         )
-                        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                            for (p in Maintenance.PRESETS) {
-                                AssistChip(
-                                    onClick = { onAskPreset(p) },
-                                    enabled = !ui.presetBusy,
-                                    leadingIcon = { Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(16.dp)) },
-                                    label = { Text("${p.title} · ${presetInterval(p, ui.distInMiles, system)}") },
-                                )
-                            }
-                        }
-                        ui.pendingPreset?.let { p ->
-                            val interval = if (ui.distInMiles) p.miles else p.km
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp))
-                                    .padding(12.dp),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                Text(
-                                    "${p.title} every ${presetInterval(p, ui.distInMiles, system)}" +
-                                        (ui.currentOdo?.let { ", first due ${dist(it + interval)}" } ?: ""),
-                                    style = MaterialTheme.typography.bodyMedium,
-                                )
-                                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End)) {
-                                    TextButton(onClick = { onAskPreset(null) }, enabled = !ui.presetBusy) { Text("Cancel") }
-                                    Button(colors = com.pitstop.ui.theme.accentButtonColors(), onClick = onConfirmPreset, enabled = !ui.presetBusy) {
-                                        Text(if (ui.presetBusy) "Creating…" else "Create reminder")
-                                    }
-                                }
-                            }
-                        }
+                    } else {
+                        FlatRow(
+                            Icons.Filled.Add,
+                            p.title,
+                            detail = "every ${presetInterval(p, ui.distInMiles, system)}",
+                            tint = MaterialTheme.colorScheme.primary,
+                            onClickLabel = "Start this reminder",
+                            onClick = if (ui.presetBusy) null else ({ onAskPreset(p) }),
+                        )
                     }
                 }
             }
 
-            SectionTitle("Service history")
+            SectionHead("Done", Modifier.padding(top = 6.dp))
             if (ui.history.isEmpty() && !ui.loading) {
                 EmptyState(
                     icon = Icons.Outlined.Build,
@@ -484,41 +529,56 @@ internal fun ServiceContent(
                     body = "Services from the web or Fuelio appear here.",
                 )
             } else {
-                Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-                    Column(Modifier.padding(horizontal = 16.dp, vertical = 6.dp)) {
-                        val visible = if (showAll) ui.history else ui.history.take(10)
-                        visible.forEachIndexed { i, e ->
-                            if (i > 0) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                            HistoryRow(e, ui.categories, dist)
-                        }
-                        if (ui.history.size > 10) {
-                            TextButton(onClick = { showAll = !showAll }) {
-                                Text(if (showAll) "Show fewer" else "Show all ${ui.history.size}")
-                            }
-                        }
+                for (e in if (showAll) ui.history else ui.history.take(10)) HistoryRow(e, ui.categories, dist)
+                if (ui.history.size > 10) {
+                    TextButton(onClick = { showAll = !showAll }, modifier = Modifier.padding(horizontal = 8.dp)) {
+                        Text(if (showAll) "Show fewer" else "Show all ${ui.history.size}")
                     }
                 }
             }
-            Spacer(Modifier.height(24.dp))
         }
     }
 }
 
-@Composable
-private fun SectionTitle(text: String) {
-    Text(
-        text,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        fontWeight = FontWeight.Medium,
-        modifier = Modifier
-            .padding(horizontal = 4.dp)
-            .semantics { heading() },
+/** Overdue first, then due soon, then the rest; within each, the most used-up interval first. */
+internal fun byUrgency(items: List<ReminderItem>, progress: Map<String, Double?>, distInMiles: Boolean): List<ReminderItem> =
+    items.sortedWith(
+        compareByDescending<ReminderItem> { Maintenance.dueState(it, distInMiles).ordinal }
+            .thenByDescending { progress[it.expenseId] ?: -1.0 },
     )
+
+private fun dueWord(state: DueState): String = when (state) {
+    DueState.Overdue -> "Overdue"
+    DueState.DueSoon -> "Due soon"
+    DueState.Ok -> "Not due yet"
 }
 
 @Composable
-private fun ReminderCard(
+private fun dueColor(state: DueState, quiet: Boolean = false): Color = when (state) {
+    DueState.Overdue -> MaterialTheme.ext.bad
+    DueState.DueSoon -> MaterialTheme.ext.warn
+    DueState.Ok -> if (quiet) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.ext.good
+}
+
+@Composable
+private fun RowEnd(text: String) = Text(
+    text,
+    style = MaterialTheme.typography.bodyMedium,
+    textAlign = TextAlign.End,
+    modifier = Modifier.widthIn(max = 150.dp),
+)
+
+@Composable
+private fun OilSection(oil: OilLife) = OilLifeCard(
+    oil,
+    nowMs = System.currentTimeMillis(),
+    modifier = Modifier.padding(horizontal = 4.dp),
+    containerColor = Color.Transparent,
+)
+
+/** One reminder in full: what, how much is left, how far through the interval, and "Mark done". */
+@Composable
+private fun ReminderBlock(
     item: ReminderItem,
     state: DueState,
     progress: Double?,
@@ -529,63 +589,93 @@ private fun ReminderCard(
     onCancel: () -> Unit,
     onConfirm: () -> Unit,
 ) {
-    val (fg, bg, label) = when (state) {
-        DueState.Overdue -> Triple(MaterialTheme.ext.bad, MaterialTheme.ext.badContainer, "Overdue")
-        DueState.DueSoon -> Triple(MaterialTheme.ext.warn, MaterialTheme.ext.warnContainer, "Due soon")
-        DueState.Ok -> Triple(MaterialTheme.ext.good, MaterialTheme.ext.goodContainer, "OK")
-    }
-    Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)) {
-        Column(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(item.title, style = MaterialTheme.typography.titleMedium)
-                    item.category?.let {
-                        Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                }
-                TagChip(label, fg, bg)
+    val color = dueColor(state)
+    Column(
+        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(Modifier.weight(1f)) {
+                Text(item.title, style = MaterialTheme.typography.headlineSmall)
+                Text(dueWord(state), style = MaterialTheme.typography.bodyLarge, color = color)
             }
-            DueBar(fraction = progress ?: if (state == DueState.Overdue) 1.0 else null, color = fg)
-            Text(
-                listOfNotNull(
-                    deltaLabel(item, dist),
-                    item.remindOdo?.let { "due at ${dist(it)}" },
-                    item.remindDate?.let { shortDate(it) },
-                ).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            if (confirming) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh, RoundedCornerShape(12.dp))
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
+            remaining(item, dist)?.let { (number, unit) ->
+                Row {
                     Text(
-                        "Log it done today at the current odometer and schedule the next?",
-                        style = MaterialTheme.typography.bodyMedium,
+                        number,
+                        style = MaterialTheme.typography.displayMedium.copy(fontFeatureSettings = "tnum"),
+                        fontWeight = FontWeight.SemiBold,
+                        color = color,
+                        maxLines = 1,
+                        modifier = Modifier.alignByBaseline(),
                     )
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End)) {
-                        TextButton(onClick = onCancel) { Text("Cancel") }
-                        Button(colors = com.pitstop.ui.theme.accentButtonColors(), onClick = onConfirm) { Text("Mark done") }
-                    }
+                    Text(
+                        " $unit",
+                        style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        modifier = Modifier.alignByBaseline(),
+                    )
                 }
-            } else {
-                OutlinedButton(onClick = onAsk, enabled = !busy, modifier = Modifier.align(Alignment.End)) {
+            }
+        }
+        DueBar(fraction = progress ?: if (state == DueState.Overdue) 1.0 else null, color = color)
+        if (confirming) {
+            ConfirmBlock(
+                "Log it done today at the current odometer and schedule the next?",
+                action = "Mark done",
+                enabled = true,
+                onCancel = onCancel,
+                onConfirm = onConfirm,
+            )
+        } else {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(
+                    dueLine(item, dist).orEmpty(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.weight(1f),
+                )
+                Button(
+                    onClick = onAsk,
+                    enabled = !busy,
+                    shape = RoundedCornerShape(14.dp),
+                    colors = com.pitstop.ui.theme.accentButtonColors(),
+                    modifier = Modifier.heightIn(min = 46.dp),
+                ) {
                     if (busy) {
                         CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
                     } else {
-                        Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(20.dp))
                     }
                     Spacer(Modifier.size(6.dp))
                     Text("Mark done")
                 }
             }
+        }
+    }
+}
+
+/** A question with Cancel and one action, in place. */
+@Composable
+private fun ConfirmBlock(
+    text: String,
+    action: String,
+    enabled: Boolean,
+    onCancel: () -> Unit,
+    onConfirm: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(text, style = MaterialTheme.typography.bodyLarge)
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.align(Alignment.End)) {
+            TextButton(onClick = onCancel, enabled = enabled) { Text("Cancel") }
+            Button(
+                onClick = onConfirm,
+                enabled = enabled,
+                shape = RoundedCornerShape(14.dp),
+                colors = com.pitstop.ui.theme.accentButtonColors(),
+            ) { Text(action) }
         }
     }
 }
@@ -596,15 +686,16 @@ private fun DueBar(fraction: Double?, color: Color) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .height(6.dp)
-            .clip(RoundedCornerShape(3.dp))
+            .height(10.dp)
+            .clip(RoundedCornerShape(5.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
     ) {
         if (fraction != null) {
             Box(
                 Modifier
                     .fillMaxWidth(fraction.toFloat().coerceIn(0.02f, 1f))
-                    .height(6.dp)
+                    .height(10.dp)
+                    .clip(RoundedCornerShape(5.dp))
                     .background(color),
             )
         }
@@ -612,29 +703,16 @@ private fun DueBar(fraction: Double?, color: Color) {
 }
 
 @Composable
-private fun HistoryRow(e: ExpenseDto, categories: Map<Int, String>, dist: (Double?) -> String) {
-    Row(Modifier.fillMaxWidth().padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(e.title ?: "Service", style = MaterialTheme.typography.titleSmall)
-                if (Maintenance.isPresetAnchor(e)) {
-                    Spacer(Modifier.size(6.dp))
-                    TagChip("reminder start", MaterialTheme.colorScheme.onSurfaceVariant, MaterialTheme.colorScheme.surfaceContainerHighest)
-                }
-            }
-            Text(
-                listOfNotNull(
-                    shortDate(e.expenseDate),
-                    e.costTypeId?.let { categories[it] },
-                    e.odo?.takeIf { it > 0 }?.let { dist(it) }, // 0 = no odometer (Fuelio): omit, never "0 mi"
-                ).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        Text(Maintenance.costText(e), style = MaterialTheme.typography.titleSmall)
-    }
-}
+private fun HistoryRow(e: ExpenseDto, categories: Map<Int, String>, dist: (Double?) -> String) = FlatRow(
+    icon = Icons.Outlined.Build,
+    title = e.title ?: "Service",
+    detail = listOfNotNull(
+        shortDate(e.expenseDate),
+        e.odo?.takeIf { it > 0 }?.let { dist(it) }, // 0 = no odometer (Fuelio): omit, never "0 mi"
+        e.costTypeId?.let { categories[it] },
+        "reminder start".takeIf { Maintenance.isPresetAnchor(e) },
+    ).joinToString(", "),
+) { Text(Maintenance.costText(e), style = MaterialTheme.typography.bodyLarge) }
 
 /** A distance stored in the vehicle's unit, shown in the user's. */
 internal fun vehicleDistance(v: Double?, distInMiles: Boolean, system: String): String {
@@ -647,26 +725,42 @@ internal fun vehicleDistance(v: Double?, distInMiles: Boolean, system: String): 
 
 private fun presetInterval(p: MaintenancePreset, distInMiles: Boolean, system: String): String {
     val every = vehicleDistance(if (distInMiles) p.miles else p.km, distInMiles, system)
-    return if (p.months != null) "$every / ${p.months} mo" else every
+    return if (p.months != null) "$every or ${p.months} months" else every
 }
 
 private fun deltaLabel(r: ReminderItem, dist: (Double?) -> String): String? = listOfNotNull(
     r.distanceRemaining?.let { if (it >= 0) "${dist(it)} left" else "${dist(-it)} over" },
     r.daysRemaining?.let { if (it >= 0) "$it d left" else "${-it} d over" },
-).joinToString(" · ").ifEmpty { null }
+).joinToString(", ").ifEmpty { null }
+
+/** The big figure: "120" and "mi left"; in days when the reminder has no distance. */
+private fun remaining(r: ReminderItem, dist: (Double?) -> String): Pair<String, String>? {
+    r.distanceRemaining?.let { v ->
+        val parts = dist(kotlin.math.abs(v)).split(' ', limit = 2)
+        return parts[0] to listOfNotNull(parts.getOrNull(1), if (v >= 0) "left" else "over").joinToString(" ")
+    }
+    return r.daysRemaining?.let { d ->
+        "${kotlin.math.abs(d)}" to "day${if (kotlin.math.abs(d) == 1) "" else "s"} ${if (d >= 0) "left" else "over"}"
+    }
+}
+
+/** "Due at 76,820 mi or Oct 15". */
+private fun dueLine(r: ReminderItem, dist: (Double?) -> String): String? =
+    listOfNotNull(r.remindOdo?.let { "at ${dist(it)}" }, r.remindDate?.let { shortDate(it) })
+        .takeIf { it.isNotEmpty() }?.let { "Due " + it.joinToString(" or ") }
 
 private fun everyLabel(e: ExpenseDto, dist: (Double?) -> String): String? {
     val parts = listOfNotNull(
         e.repeatOdo?.takeIf { it > 0 }?.let { dist(it) },
-        e.repeatMonths?.takeIf { it > 0 }?.let { "${it.toInt()} mo" },
+        e.repeatMonths?.takeIf { it > 0 }?.let { "${it.toInt()} months" },
     )
-    return if (parts.isEmpty()) null else "every " + parts.joinToString(" / ")
+    return if (parts.isEmpty()) null else "every " + parts.joinToString(" or ")
 }
 
 private fun remindLabel(e: ExpenseDto, dist: (Double?) -> String): String = listOfNotNull(
     e.remindOdo?.takeIf { it > 0 }?.let { "due at ${dist(it)}" },
     e.remindDate?.takeIf { it >= e.expenseDate.take(10) }?.let { shortDate(it) },
-).joinToString(" · ")
+).joinToString(" or ")
 
 private fun shortDate(iso: String): String {
     val d = runCatching { LocalDate.parse(iso.take(10)) }.getOrNull() ?: return iso

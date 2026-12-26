@@ -7,15 +7,12 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.clickable
-import androidx.compose.material3.minimumInteractiveComponentSize
 import com.pitstop.ui.components.ScaleBar
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -27,23 +24,32 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.pitstop.service.MetricSample
 import android.content.res.Configuration
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BluetoothSearching
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.LocalParking
 import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import com.pitstop.ui.components.EmptyState
 import com.pitstop.ui.components.PitstopTopAppBar
-import com.pitstop.ui.components.StatusPill
+import com.pitstop.ui.components.StatusWord
+import com.pitstop.ui.components.FlatRow
+import com.pitstop.ui.components.SectionHead
 import com.pitstop.domain.VehicleSignals
 import com.pitstop.ui.theme.ext
 import com.pitstop.ui.components.MisfireRow
@@ -208,26 +214,27 @@ internal fun LiveContent(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(top = 4.dp, bottom = 24.dp),
         ) {
-            // ── One status pill (the detail is in the bridge sheet) ───
+            // ── One status word (the detail is in the bridge sheet) ───
             val newestMs = if (parked) shown.values.maxOfOrNull { it.tsMs } else null
-            LiveStatusPill(
-                status = LiveFormat.status(bridgeStatus.phase, obdAgeS, parked),
-                onClick = onOpenBridgeStatus,
-                modifier = Modifier.padding(start = 4.dp, bottom = 4.dp),
-            )
-            if (parked) ParkedBar(onStartBridge = onStartBridge, age = LiveFormat.parkedAge(newestMs, nowMs))
+            if (parked) {
+                ParkedRow(onStartBridge = onStartBridge, onOpen = onOpenBridgeStatus, age = LiveFormat.parkedAge(newestMs, nowMs))
+            } else {
+                LiveStatus(
+                    LiveFormat.status(bridgeStatus.phase, obdAgeS, parked),
+                    // Under a minute the status itself says how far behind it is.
+                    note = if (stale && (obdAgeS == null || obdAgeS >= 60)) noDataText(obdAgeS) else null,
+                    onClick = onOpenBridgeStatus,
+                )
+            }
             // Parked or stale values stay fully legible in the muted text
             // colour (no alpha dimming); one line above says how old they are.
             val muted = parked || stale
             val ageLine: (Long?) -> String? = { ts -> if (parked) LiveFormat.tileAge(ts, newestMs, nowMs) else null }
 
             bridgeStatus.blePairing.message()?.let { PairingBanner(it) }
-            if (stale) StaleBanner(obdAgeS)
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            // ── Hero gauges: Speed + RPM ──────────────────────────────
+            // ── Speed, with engine speed and economy beside it ──────────────────────────────
             val rpmRaw = shown["engine_rpm"]?.value
             val speedKphRaw = shown["vehicle_speed"]?.value
             // animateFloatAsState gives smooth needle movement without the
@@ -245,31 +252,19 @@ internal fun LiveContent(
                 animationSpec = tween(durationMillis = 250),
                 label = "speed",
             )
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                BigGauge(
-                    label = "Speed",
-                    value = if (parked) 0.0 else speedKphRaw?.let {
-                        UnitFormat.Quantity.SpeedKph.convert(speedAnim.toDouble(), unitSystem)
-                    },
-                    unit = UnitFormat.Quantity.SpeedKph.unit(unitSystem),
-                    digits = 0,
-                    modifier = Modifier.weight(1f),
-                    muted = stale,
-                    last = if (parked) {
-                        LiveFormat.lastValue(speedKphRaw?.let { UnitFormat.Quantity.SpeedKph.convert(it, unitSystem) })
-                    } else null,
-                )
-                BigGauge(
-                    label = "RPM",
-                    value = if (parked) 0.0 else rpmRaw?.let { rpmAnim.toDouble() },
-                    unit = "",
-                    digits = 0,
-                    modifier = Modifier.weight(1f),
-                    muted = stale,
-                    last = if (parked) LiveFormat.lastValue(rpmRaw) else null,
-                )
-            }
-            InstantEconomyTile(shown, unitSystem, modifier = Modifier.padding(top = 8.dp), parked = parked, muted = stale)
+            LiveHero(
+                speed = if (parked) 0.0 else speedKphRaw?.let {
+                    UnitFormat.Quantity.SpeedKph.convert(speedAnim.toDouble(), unitSystem)
+                },
+                speedUnit = UnitFormat.Quantity.SpeedKph.unit(unitSystem),
+                rpm = if (parked) 0.0 else rpmRaw?.let { rpmAnim.toDouble() },
+                economy = instantEconomy(shown, unitSystem, parked),
+                lastSpeed = if (parked) {
+                    LiveFormat.lastValue(speedKphRaw?.takeIf { it >= 1.0 }?.let { UnitFormat.Quantity.SpeedKph.convert(it, unitSystem) })
+                } else null,
+                lastRpm = if (parked) LiveFormat.lastValue(rpmRaw) else null,
+                muted = stale,
+            )
 
             // ── Engine ────────────────────────────────────────────────
             // Every tile names a UnitFormat.Quantity; the °C/°F, kPa/psi
@@ -285,8 +280,8 @@ internal fun LiveContent(
                     TileSpec("Intake", "intake_air_temp", UnitFormat.Quantity.TempC, 0),
                     TileSpec("Engine load", "engine_load", UnitFormat.Quantity.Percent, 0),
                     TileSpec("Throttle", "throttle_position", UnitFormat.Quantity.Percent, 0),
-                    TileSpec("MAF", "maf_air_flow", UnitFormat.Quantity.MassFlowGramsPerSec, 1),
-                    TileSpec("MAP", "manifold_pressure", UnitFormat.Quantity.PressureKpa, 0),
+                    TileSpec("Air flow", "maf_air_flow", UnitFormat.Quantity.MassFlowGramsPerSec, 1),
+                    TileSpec("Manifold", "manifold_pressure", UnitFormat.Quantity.PressureKpa, 0),
                     // PID 0x9E. kg/h in both systems on purpose — see
                     // Quantity.MassFlowKgPerHour for why.
                     TileSpec(
@@ -297,7 +292,7 @@ internal fun LiveContent(
                     // extended poll). "6", or "3 (VCM)" in green while
                     // Variable Cylinder Management has a bank shut off.
                     TileSpec(
-                        "Active cylinders", VehicleSignals.ACTIVE_CYLINDERS,
+                        "Cylinders on", VehicleSignals.ACTIVE_CYLINDERS,
                         text = { v, _ -> VehicleSignals.cylindersLabel(v) },
                         unitless = true,
                         good = { VehicleSignals.vcmActive(it) },
@@ -313,7 +308,7 @@ internal fun LiveContent(
                         counts = VehicleSignals.MISFIRE_CYLINDERS.associateWith {
                             shown[VehicleSignals.misfireMetric(it)]?.value
                         },
-                        modifier = Modifier.padding(start = 4.dp, end = 4.dp, bottom = 6.dp),
+                        muted = muted,
                     )
                 },
             )
@@ -330,7 +325,7 @@ internal fun LiveContent(
                         unitless = true,
                     ),
                     TileSpec(
-                        "ATF temp", VehicleSignals.ATF_TEMP, UnitFormat.Quantity.TempC, 0,
+                        "Fluid temp", VehicleSignals.ATF_TEMP, UnitFormat.Quantity.TempC, 0,
                         scale = LiveScale(30.0, 130.0, normal = 80.0, limit = 110.0),
                     ),
                 ),
@@ -355,7 +350,7 @@ internal fun LiveContent(
                         scale = LiveScale(0.0, 100.0, normal = null, limit = 10.0, low = true),
                         caption = fuelCaption,
                     ),
-                    TileSpec("Fuel in tank", FUEL_L_KEY, UnitFormat.Quantity.VolumeL, 1, caption = fuelCaption),
+                    TileSpec("In the tank", FUEL_L_KEY, UnitFormat.Quantity.VolumeL, 1, caption = fuelCaption),
                     TileSpec("Fuel sensor", "fuel_level", UnitFormat.Quantity.Percent, 0, caption = "raw, unsmoothed"),
                     // PID 0x9D. The metric is GRAMS PER SECOND; a mass rate
                     // means nothing at a glance, so it renders as a volume
@@ -427,9 +422,16 @@ internal fun LiveContent(
 
             )
 
-            // ── Electrical ────────────────────────────────────────────
+            // ── Electrical, brakes and vehicle ──
+            // Brake pressure (VSA, Mode 22 224005 on module 28) is stored in
+            // bar, shown in whole psi in every unit system. Odometer prefers
+            // the cluster's own miles (equals the dash exactly); the PCM
+            // odometer (km, PID 0xA6) minus the vehicle's offset is only the
+            // fallback, web parity.
+            val odo = odometerTile(shown, odometerOffsetKm)
+            // ────────────────────────────────────────────
             LiveSection(
-                title = "Electrical",
+                title = "Electrical, brakes and vehicle",
                 tiles = listOf(
                     // Normal is ~12.6 V resting and ~14.2 V with the alternator charging.
                     TileSpec(
@@ -445,35 +447,7 @@ internal fun LiveContent(
                         text = { v, _ -> LiveFormat.runTime(v) },
                         unitless = true,
                     ),
-                ),
-                metrics = shown,
-                muted = muted,
-                ageLine = ageLine,
-                system = unitSystem,
-
-            )
-
-            // ── Brakes (VSA, Mode 22 224005 on module 28) ────────────
-            // Stored in bar, shown in whole psi in every unit system.
-            LiveSection(
-                title = "Brakes",
-                tiles = listOf(
                     TileSpec("Brake pressure", "brake_pressure", UnitFormat.Quantity.BrakeBar, 0),
-                ),
-                metrics = shown,
-                muted = muted,
-                ageLine = ageLine,
-                system = unitSystem,
-            )
-
-            // ── Vehicle (instrument cluster, Mode 22 on module 60) ────
-            // Odometer prefers the cluster's own miles (equals the dash
-            // exactly); the PCM odometer (km, PID 0xA6) minus the vehicle's
-            // offset is only the fallback — web parity.
-            val odo = odometerTile(shown, odometerOffsetKm)
-            LiveSection(
-                title = "Vehicle",
-                tiles = listOf(
                     TileSpec(
                         "Odometer", ODOMETER_TILE_KEY, UnitFormat.Quantity.DistanceMi,
                         text = { v, sys ->
@@ -512,7 +486,7 @@ internal fun LiveContent(
                 system = unitSystem,
                 customBody = {
                     TpmsGrid(
-                        tires, unitSystem, Modifier.padding(horizontal = 4.dp),
+                        tires, unitSystem,
                         placardFrontKpa = placardFrontKpa,
                         placardRearKpa = placardRearKpa,
                         nowMs = nowMs,
@@ -525,7 +499,7 @@ internal fun LiveContent(
                             age,
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(start = 4.dp, top = 6.dp, bottom = 6.dp),
+                            modifier = Modifier.padding(top = 6.dp),
                         )
                     }
                 },
@@ -551,20 +525,12 @@ internal fun LiveContent(
 
             )
 
-            }
-
-
-            battery?.let { BatteryHealthCard(it, Modifier.padding(top = 12.dp)) }
-            Box(modifier = Modifier.padding(bottom = 24.dp))
+            battery?.let { BatteryHealthCard(it) }
         }
     }
 }
 
-/**
- * Section pattern for Live: small caps header + 3-up tile grid. Tighter
- * than SettingsSection (no card wrapper, less vertical padding) so a
- * driver glance can take in 5-6 rows at once.
- */
+/** One group on Live: hairline, heading, readings three to a row on the bare background. */
 @Composable
 private fun LiveSection(
     title: String,
@@ -577,24 +543,18 @@ private fun LiveSection(
     /** A tile's own age line (only when much older than the rest), or null. */
     ageLine: (Long?) -> String? = { null },
 ) {
-    Text(
-        text = title,
-        style = MaterialTheme.typography.labelMedium,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .padding(start = 4.dp, top = 12.dp, bottom = 6.dp)
-            .semantics { heading() },
-    )
+    SectionHead(title)
     if (tiles.isNotEmpty()) {
-        // 3-up grid for tighter density on a phone screen.
-        tiles.chunked(3).forEach { row ->
+        // Two to a row at large text sizes, so names and units still fit.
+        val perRow = if (LocalDensity.current.fontScale > 1.3f) 2 else 3
+        tiles.chunked(perRow).forEach { row ->
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.padding(bottom = 6.dp),
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
             ) {
                 row.forEach { spec ->
                     val sample = metrics[spec.key]
-                    SmallTile(
+                    Reading(
                         label = spec.label,
                         value = sample?.value,
                         quantity = spec.quantity,
@@ -603,7 +563,7 @@ private fun LiveSection(
                         text = sample?.value?.let { v -> spec.text?.invoke(v, system) },
                         unitless = spec.unitless,
                         good = sample?.value?.let { v -> spec.good?.invoke(v) } == true,
-                        caption = spec.caption,
+                        caption = spec.caption.takeIf { sample != null },
                         modifier = Modifier.weight(1f),
                         asOf = ageLine(sample?.tsMs),
                         muted = muted,
@@ -631,69 +591,79 @@ private fun LiveSection(
                     )
                 }
                 // Pad incomplete rows so weights line up.
-                repeat(3 - row.size) { Box(modifier = Modifier.weight(1f)) }
+                repeat(perRow - row.size) { Box(modifier = Modifier.weight(1f)) }
             }
         }
     }
-    customBody?.invoke()
+    customBody?.let { Column(Modifier.padding(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 14.dp)) { it() } }
 }
 
+/** Speed at arm's length; rpm and economy smaller beside it. */
 @Composable
-private fun BigGauge(
-    label: String,
-    value: Double?,
-    unit: String,
-    digits: Int = 0,
-    modifier: Modifier = Modifier,
-    /** Stale value: shown in the muted text colour. */
-    muted: Boolean = false,
-    /** Parked: "last 1,850", the value before the car stopped. */
-    last: String? = null,
+private fun LiveHero(
+    speed: Double?,
+    speedUnit: String,
+    rpm: Double?,
+    economy: Pair<String, String>,
+    lastSpeed: String?,
+    lastRpm: String?,
+    /** Stale values: shown in the muted text colour. */
+    muted: Boolean,
 ) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+    Row(
+        Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        // fillMaxSize is a no-op in the portrait scroll (unbounded height)
-        // and centres the number in landscape drive mode's full-height card.
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(vertical = 18.dp, horizontal = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                label,
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = value?.let { "%.${digits}f".format(max(0.0, it)) } ?: "—",
-                style = MaterialTheme.typography.displayLarge,
-                fontWeight = FontWeight.Medium,
-                color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-            )
-            if (unit.isNotEmpty()) {
-                Text(
-                    unit,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (last != null) {
-                Text(
-                    last,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+        HeroNumber(speed.whole(), speedUnit, 84, "Speed", muted, lastSpeed, Modifier.weight(1f))
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            HeroNumber(rpm.whole(), "rpm", 36, "Engine speed", muted, lastRpm)
+            HeroNumber(economy.first, economy.second, 36, "Economy", muted, null)
         }
     }
 }
 
+private fun Double?.whole(): String = this?.let { "%,.0f".format(max(0.0, it)) } ?: "—"
+
+/** A number and its unit on one baseline, with "last 47" under it while parked. */
 @Composable
-private fun SmallTile(
+private fun HeroNumber(
+    value: String,
+    unit: String,
+    size: Int,
+    name: String,
+    muted: Boolean,
+    last: String?,
+    modifier: Modifier = Modifier,
+) {
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+    Column(modifier.clearAndSetSemantics { contentDescription = listOfNotNull("$name $value $unit", last).joinToString(", ") }) {
+        Row {
+            Text(
+                value,
+                style = MaterialTheme.typography.displayLarge.copy(
+                    fontSize = size.sp, lineHeight = size.sp, fontFeatureSettings = "tnum",
+                ),
+                fontWeight = FontWeight.SemiBold,
+                color = if (muted) quiet else MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                modifier = Modifier.alignByBaseline(),
+            )
+            Text(
+                " $unit",
+                style = if (size > 50) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.bodyLarge,
+                fontWeight = FontWeight.Normal,
+                color = quiet,
+                maxLines = 1,
+                modifier = Modifier.alignByBaseline(),
+            )
+        }
+        if (last != null) Text(last, style = MaterialTheme.typography.bodyMedium, color = quiet)
+    }
+}
+
+/** One reading: its name, the figure, and a scale bar where one helps. */
+@Composable
+private fun Reading(
     label: String,
     value: Double?,
     quantity: UnitFormat.Quantity,
@@ -713,122 +683,101 @@ private fun SmallTile(
     /** A scale bar under the value, or null. */
     scale: (@Composable () -> Unit)? = null,
 ) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Column(modifier = Modifier.padding(10.dp)) {
+    Column(modifier.semantics(mergeDescendants = true) {}) {
+        Text(
+            label,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        val display = text ?: quantity.number(value, system, digits)
+        val unit = if (unitless) "" else quantity.unit(system)
+        Row {
             Text(
-                label,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                display,
+                modifier = Modifier.alignByBaseline(),
+                style = MaterialTheme.typography.headlineSmall.copy(fontFeatureSettings = "tnum"),
+                maxLines = 1,
+                fontWeight = FontWeight.SemiBold,
+                color = when {
+                    good -> MaterialTheme.ext.good
+                    muted || display == "—" -> MaterialTheme.colorScheme.onSurfaceVariant
+                    else -> androidx.compose.ui.graphics.Color.Unspecified
+                },
             )
-            val display = text ?: quantity.number(value, system, digits)
-            val unit = if (unitless) "" else quantity.unit(system)
-            Row(verticalAlignment = Alignment.Bottom) {
+            if (unit.isNotEmpty() && display != "—") {
                 Text(
-                    display,
-                    style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
-                    fontWeight = FontWeight.Medium,
-                    color = when {
-                        good -> MaterialTheme.ext.good
-                        muted -> MaterialTheme.colorScheme.onSurfaceVariant
-                        else -> androidx.compose.ui.graphics.Color.Unspecified
-                    },
-                )
-                if (unit.isNotEmpty() && display != "—") {
-                    Text(
-                        " $unit",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-            scale?.invoke()
-            if (caption != null) {
-                Text(
-                    caption,
-                    style = MaterialTheme.typography.labelSmall,
+                    " $unit",
+                    modifier = Modifier.alignByBaseline(),
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                 )
             }
-            if (asOf != null) {
-                Text(
-                    asOf,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                )
-            }
+        }
+        scale?.invoke()
+        if (caption != null) {
+            Text(
+                caption,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+            )
+        }
+        if (asOf != null) {
+            Text(
+                asOf,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 2,
+            )
         }
     }
 }
 
-/** Parked header: what the dimmed tiles are, and the way back to live data. */
+/** Parked header: what the grey values are, and the way back to live data. */
 @Composable
-private fun ParkedBar(onStartBridge: () -> Unit, age: String?) {
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(bottom = 8.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+private fun ParkedRow(onStartBridge: () -> Unit, onOpen: () -> Unit, age: String?) {
+    FlatRow(
+        icon = Icons.Outlined.LocalParking,
+        title = "Parked, bridge off",
+        detail = age ?: "Last values shown",
+        onClickLabel = "Show connection details",
+        onClick = onOpen,
     ) {
-        Row(Modifier.padding(horizontal = 14.dp, vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text("Parked · bridge off", style = MaterialTheme.typography.titleSmall)
-                Text(
-                    age ?: "Last values shown",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            androidx.compose.material3.Button(colors = com.pitstop.ui.theme.accentButtonColors(), onClick = onStartBridge) { Text("Start bridge") }
-        }
+        Button(colors = com.pitstop.ui.theme.accentButtonColors(), onClick = onStartBridge) { Text("Start bridge") }
     }
 }
 
 /** Firmware-6 WiCAN pairing needed / in progress / failed — see BlePairing. */
 @Composable
-private fun PairingBanner(message: String) {
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.ext.warnContainer),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-    ) {
-        Text(
-            message,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-        )
-    }
-}
+private fun PairingBanner(message: String) =
+    FlatRow(icon = Icons.Outlined.BluetoothSearching, tint = MaterialTheme.ext.warn, title = message, detail = null)
 
 @Composable
-private fun StaleBanner(obdAgeS: Long?) {
+private fun StaleBanner(obdAgeS: Long?) =
+    FlatRow(icon = Icons.Outlined.ErrorOutline, tint = MaterialTheme.ext.bad, title = noDataText(obdAgeS), detail = null)
+
+private fun noDataText(obdAgeS: Long?): String {
     val age = obdAgeS?.let { s -> if (s >= 60) "${s / 60}m ${s % 60}s" else "${s}s" }
-    Card(
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-    ) {
-        Text(
-            if (age != null) "No OBD data for $age" else "No OBD data yet",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onErrorContainer,
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-        )
-    }
+    return if (age != null) "No OBD data for $age" else "No OBD data yet"
 }
 
-/** The Live screen's one status pill; tapping it opens the bridge sheet. */
+/** Live's one status word; tapping it opens the bridge sheet. */
 @Composable
-private fun LiveStatusPill(status: LiveFormat.Status, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier
-            .minimumInteractiveComponentSize()
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Show connection details", onClick = onClick),
-        contentAlignment = Alignment.CenterStart,
+private fun LiveStatus(status: LiveFormat.Status, note: String?, onClick: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Show connection details", onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 20.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        StatusPill(tone = status.tone, label = status.label, subject = "Live data")
+        StatusWord(tone = status.tone, label = status.label, subject = "Live data")
+        note?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     }
 }
 
@@ -864,64 +813,28 @@ private fun LiveEmptyState(
 }
 
 /**
- * Instantaneous economy from the ECU fuel rate and road speed — mpg or
- * L/100 km per the unit toggle. Idle / standstill shows the burn rate
- * instead, because "0.2 mpg" at a light is true and useless.
+ * Instantaneous economy from the ECU fuel rate and road speed as a value and
+ * its unit: mpg or L/100 km per the unit toggle. Idle / standstill shows the
+ * burn rate instead, because "0.2 mpg" at a light is true and useless.
  */
-@Composable
-private fun InstantEconomyTile(
-    metrics: Map<String, MetricSample>,
-    system: String,
-    modifier: Modifier = Modifier,
-    compact: Boolean = false,
-    /** Parked: no burn to show, so "—" and "parked" rather than an idle rate. */
-    parked: Boolean = false,
-    muted: Boolean = false,
-) {
+private fun instantEconomy(metrics: Map<String, MetricSample>, system: String, parked: Boolean = false): Pair<String, String> {
     val rate = metrics["engine_fuel_rate"]?.value
-    val speed = metrics["vehicle_speed"]?.value
-    val mpg = UnitFormat.instantMpg(rate, speed)
-    val (value, unit) = when {
-        parked -> "—" to "parked"
-        mpg != null -> UnitFormat.economyNumber(mpg, system) to UnitFormat.economyUnit(system)
+    val mpg = UnitFormat.instantMpg(rate, metrics["vehicle_speed"]?.value)
+    val now = "${UnitFormat.economyUnit(system)} now"
+    return when {
+        // Parked: no burn to show.
+        parked -> "—" to now
+        mpg != null -> UnitFormat.economyNumber(mpg, system) to now
         rate != null -> UnitFormat.Quantity.FuelRateGramsPerSec.number(rate, system, 2) to
-            "${UnitFormat.Quantity.FuelRateGramsPerSec.unit(system)} · idle"
-        else -> "—" to UnitFormat.economyUnit(system)
-    }
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .semantics(mergeDescendants = true) {},
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = if (compact) 8.dp else 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                "Instant",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.weight(1f),
-            )
-            Text(
-                value,
-                style = if (compact) MaterialTheme.typography.displaySmall else MaterialTheme.typography.displayMedium,
-                color = if (muted) MaterialTheme.colorScheme.onSurfaceVariant else androidx.compose.ui.graphics.Color.Unspecified,
-            )
-            Text(
-                " $unit",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
+            "${UnitFormat.Quantity.FuelRateGramsPerSec.unit(system)} idle"
+        else -> "—" to now
     }
 }
 
 /**
- * Landscape "drive mode": what a dash-mounted phone should show. Speed and
- * RPM as two big gauges on the left, four glanceable tiles on the right,
- * nothing that scrolls. Same stale dim as portrait.
+ * Landscape "drive mode": what a dash-mounted phone should show. Speed
+ * biggest, then rpm and economy, then three readings; nothing that scrolls.
+ * Same stale grey as portrait.
  */
 @Composable
 private fun DriveModeContent(
@@ -938,43 +851,34 @@ private fun DriveModeContent(
     ) {
         if (stale) StaleBanner(obdAgeS)
         Row(
-            modifier = Modifier.fillMaxSize(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(20.dp),
+            verticalAlignment = Alignment.CenterVertically,
         ) {
-            BigGauge(
-                label = "Speed",
-                value = metrics["vehicle_speed"]?.value?.let {
-                    UnitFormat.Quantity.SpeedKph.convert(it, system)
-                },
-                unit = UnitFormat.Quantity.SpeedKph.unit(system),
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                muted = stale,
+            HeroNumber(
+                metrics["vehicle_speed"]?.value?.let { UnitFormat.Quantity.SpeedKph.convert(it, system) }.whole(),
+                UnitFormat.Quantity.SpeedKph.unit(system), 132, "Speed", stale, null,
+                Modifier.weight(1.2f),
             )
-            BigGauge(
-                label = "RPM",
-                value = metrics["engine_rpm"]?.value,
-                unit = "",
-                modifier = Modifier.weight(1f).fillMaxHeight(),
-                muted = stale,
-            )
-            Column(
-                modifier = Modifier.weight(1.1f).fillMaxHeight(),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                InstantEconomyTile(metrics, system, compact = true, modifier = Modifier.weight(1f), muted = stale)
+            val economy = instantEconomy(metrics, system)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                HeroNumber(metrics["engine_rpm"]?.value.whole(), "rpm", 60, "Engine speed", stale, null)
+                HeroNumber(economy.first, economy.second, 60, "Economy", stale, null)
+            }
+            Column(Modifier.weight(0.55f), verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 val tiles = listOf(
                     TileSpec("Coolant", "coolant_temp", UnitFormat.Quantity.TempC, 0),
                     TileSpec("Fuel level", FUEL_PCT_KEY, UnitFormat.Quantity.Percent, 0),
                     TileSpec("Battery", "control_module_voltage", UnitFormat.Quantity.Volt, 1),
                 )
                 for (spec in tiles) {
-                    SmallTile(
+                    Reading(
                         label = spec.label,
                         value = metrics[spec.key]?.value,
                         quantity = spec.quantity,
                         digits = spec.digits,
                         system = system,
-                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        modifier = Modifier.fillMaxWidth(),
                         muted = stale,
                     )
                 }

@@ -142,6 +142,7 @@ fun PlotChart(
         }
     }
 
+    val chartFont = chartTypeface()
     Canvas(
         modifier = modifier
             .fillMaxWidth()
@@ -157,7 +158,7 @@ fun PlotChart(
             color = faint.toArgb()
             textSize = textPx
             isAntiAlias = true
-            typeface = android.graphics.Typeface.MONOSPACE
+            typeface = chartFont
         }
         val canvas = drawContext.canvas.nativeCanvas
 
@@ -167,14 +168,20 @@ fun PlotChart(
             paint.textAlign = android.graphics.Paint.Align.RIGHT
             canvas.drawText(yLabel(t), padL - 8.dp.toPx(), y + textPx * 0.35f, paint)
         }
+        // Labels that would run into the one before them are left out.
+        var labelEnd = Float.NEGATIVE_INFINITY
         for ((v, label) in xTicks) {
-            val x = sx(v)
-            paint.textAlign = when {
-                x < padL + 20.dp.toPx() -> android.graphics.Paint.Align.LEFT
-                x > w - padR - 20.dp.toPx() -> android.graphics.Paint.Align.RIGHT
-                else -> android.graphics.Paint.Align.CENTER
+            val tw = paint.measureText(label)
+            val x = sx(v).coerceIn(padL, w - padR)
+            val left = when {
+                x < padL + 20.dp.toPx() -> x
+                x > w - padR - 20.dp.toPx() -> x - tw
+                else -> x - tw / 2
             }
-            canvas.drawText(label, x.coerceIn(padL, w - padR), h - 6.dp.toPx(), paint)
+            if (left < labelEnd + 4.dp.toPx()) continue
+            paint.textAlign = android.graphics.Paint.Align.LEFT
+            canvas.drawText(label, left, h - 6.dp.toPx(), paint)
+            labelEnd = left + tw
         }
         for (a in areas) {
             if (a.points.size < 2) continue

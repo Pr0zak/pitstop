@@ -29,7 +29,7 @@ import com.pitstop.util.UnitFormat
  * scale falls back to 30 mpg and there's no tick.
  */
 @Composable
-internal fun TripMpgBar(mpg: Double?, avgMpg: Double?, modifier: Modifier = Modifier) {
+internal fun TripMpgBar(mpg: Double?, avgMpg: Double?, modifier: Modifier = Modifier, avgName: String = "30-day average") {
     val scale = avgMpg?.let { it * 1.25 } ?: MPG_BAR_MAX
     val frac = mpg?.let { (it / scale).toFloat().coerceIn(0f, 1f) } ?: 0f
     val color = economyColor(mpg, avgMpg)
@@ -42,8 +42,8 @@ internal fun TripMpgBar(mpg: Double?, avgMpg: Double?, modifier: Modifier = Modi
                 contentDescription = when {
                     mpg == null -> "No economy for this trip"
                     avgMpg == null -> "Economy bar"
-                    mpg >= avgMpg -> "At or above the 30-day average"
-                    else -> "Below the 30-day average"
+                    mpg >= avgMpg -> "At or above the $avgName"
+                    else -> "Below the $avgName"
                 }
             },
     ) {

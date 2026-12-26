@@ -8,6 +8,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.runtime.getValue
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material.icons.outlined.LocalGasStation
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.semantics.Role
+import com.pitstop.ui.theme.ext
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,63 +90,36 @@ internal fun NearbyPricesCard(
     val status = result?.let { NearbyStatus.fromWire(it.status) }
     val muted = MaterialTheme.colorScheme.onSurfaceVariant
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Column(
-            modifier = Modifier.padding(
-                start = 16.dp,
-                end = 4.dp,
-                top = 6.dp,
-                bottom = if (state.open) 12.dp else 6.dp,
-            ),
-        ) {
-            Row(
-                modifier = Modifier.clickable(
-                    onClickLabel = if (state.open) "Collapse nearby prices" else "Expand nearby prices",
-                    onClick = onToggleOpen,
-                ),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        "Nearby prices",
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.semantics { heading() },
-                    )
-                    val sub = if (state.open) {
-                        FuelPrices.originLine(result?.origin?.source, DateLabel.ago(result?.origin?.asOf, nowMs))
-                    } else {
-                        FuelPrices.summary(
-                            status = status,
-                            stations = result?.stations.orEmpty().map {
-                                FuelPrices.SummaryStation(it.name, it.price, it.currency, it.distanceM)
-                            },
-                            gradeLabel = state.grade.label,
-                            loading = state.loading,
-                            error = state.error,
-                            hasResult = result != null,
-                            distance = { m -> UnitFormat.distanceKm(m / 1000.0, system, 1) },
-                        )
-                    }
-                    if (!state.open && state.loading && result == null) {
-                        // A one-line shimmer while the first lookup runs; the
-                        // summary (cheapest station) replaces it on arrival.
-                        SummaryShimmer()
-                    } else {
-                        sub?.let {
-                            Text(
-                                it,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = muted,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis,
-                            )
-                        }
-                    }
-                }
-                if (state.open) {
+    // Closed, the row is the answer itself: the cheapest price and how far it is.
+    val best = result?.stations?.firstOrNull { it.price != null }?.takeIf { status == NearbyStatus.Ok }
+    Column(modifier.fillMaxWidth()) {
+        FuelRow(
+            icon = Icons.Outlined.LocalGasStation,
+            tint = if (best != null) MaterialTheme.ext.good else muted,
+            title = if (!state.open && best != null) {
+                "${FuelPrices.price(best.price, best.currency)} at ${best.name ?: "a station"}"
+            } else {
+                "Nearby prices"
+            },
+            detail = when {
+                state.open -> FuelPrices.originLine(result?.origin?.source, DateLabel.ago(result?.origin?.asOf, nowMs))
+                best != null -> "Cheapest nearby, ${UnitFormat.distanceKm(best.distanceM / 1000.0, system, 1)} away"
+                else -> FuelPrices.summary(
+                    status = status,
+                    stations = result?.stations.orEmpty().map {
+                        FuelPrices.SummaryStation(it.name, it.price, it.currency, it.distanceM)
+                    },
+                    gradeLabel = state.grade.label,
+                    loading = state.loading,
+                    error = state.error,
+                    hasResult = result != null,
+                    distance = { m -> UnitFormat.distanceKm(m / 1000.0, system, 1) },
+                )
+            },
+            open = state.open,
+            onToggle = onToggleOpen,
+            trailing = if (!state.open) null else {
+                {
                     Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
                         if (state.loading) {
                             CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -148,32 +130,11 @@ internal fun NearbyPricesCard(
                         }
                     }
                 }
-                Box(modifier = Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                    Icon(
-                        if (state.open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
-                        contentDescription = null,
-                        tint = muted,
-                    )
-                }
-            }
-            if (!state.open) return@Column
-
-            Row(
-                modifier = Modifier
-                    .padding(end = 12.dp)
-                    .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                for (g in FuelGrade.entries) {
-                    FilterChip(
-                        selected = g == state.grade,
-                        onClick = { onGrade(g) },
-                        label = { Text(g.label) },
-                    )
-                }
-            }
-
-            Column(modifier = Modifier.padding(end = 12.dp)) {
+            },
+        )
+        if (state.open) {
+            GradeTabs(state.grade, onGrade)
+            Column(modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp)) {
                 when {
                     result == null && state.error != null -> {
                         StateLine(state.error)
@@ -227,6 +188,37 @@ internal fun NearbyPricesCard(
                         )
                     }
                 }
+            }
+        }
+    }
+}
+
+/** Fuel grade as text tabs: the chosen one is bright and underlined. */
+@Composable
+private fun GradeTabs(grade: FuelGrade, onGrade: (FuelGrade) -> Unit) {
+    val accent = MaterialTheme.colorScheme.primary
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()).padding(horizontal = 8.dp).selectableGroup(),
+    ) {
+        for (g in FuelGrade.entries) {
+            val on = g == grade
+            Box(
+                Modifier
+                    .heightIn(min = 48.dp)
+                    .selectable(selected = on, role = Role.Tab) { onGrade(g) }
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    g.label,
+                    style = MaterialTheme.typography.titleSmall,
+                    color = if (on) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier
+                        .drawBehind {
+                            if (on) drawRect(accent, Offset(0f, size.height - 3.dp.toPx()), Size(size.width, 3.dp.toPx()))
+                        }
+                        .padding(vertical = 8.dp),
+                )
             }
         }
     }
@@ -296,7 +288,7 @@ private fun StationRow(st: NearbyStationDto, nowMs: Long, onOpenStation: (String
                 listOfNotNull(
                     UnitFormat.distanceKm(st.distanceM / 1000.0, system, 1),
                     shortAddress(st.address)?.takeIf { st.name != null },
-                ).joinToString(" · "),
+                ).joinToString(", "),
                 style = MaterialTheme.typography.bodySmall,
                 color = muted,
                 maxLines = 1,
@@ -333,26 +325,3 @@ private fun StationRow(st: NearbyStationDto, nowMs: Long, onOpenStation: (String
 /** "123 Main St" out of "123 Main St, Springfield, IL 62701, USA". */
 internal fun shortAddress(address: String?): String? =
     address?.substringBefore(',')?.trim()?.takeIf { it.isNotEmpty() }
-
-@Composable
-private fun SummaryShimmer() {
-    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "nearby-shimmer")
-    val alpha by transition.animateFloat(
-        initialValue = 0.25f,
-        targetValue = 0.6f,
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = androidx.compose.animation.core.tween(900),
-            repeatMode = androidx.compose.animation.core.RepeatMode.Reverse,
-        ),
-        label = "nearby-shimmer-alpha",
-    )
-    Box(
-        modifier = Modifier
-            .padding(top = 4.dp, bottom = 2.dp)
-            .width(180.dp)
-            .height(12.dp)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(6.dp))
-            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = alpha))
-            .semantics { contentDescription = "Loading prices" },
-    )
-}

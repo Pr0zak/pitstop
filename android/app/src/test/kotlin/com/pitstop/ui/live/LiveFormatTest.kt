@@ -15,7 +15,7 @@ class LiveFormatTest {
 
     @Test fun `one pill with a plain word`() {
         assertEquals(LiveFormat.Status("Live", PillTone.Healthy), LiveFormat.status(BridgePhase.Connected, 2, parked = false))
-        assertEquals("Live · 12 s behind", LiveFormat.status(BridgePhase.Connected, 12, parked = false).label)
+        assertEquals("Live, 12 s behind", LiveFormat.status(BridgePhase.Connected, 12, parked = false).label)
         assertEquals("Connection lost", LiveFormat.status(BridgePhase.Connected, 90, parked = false).label)
         assertEquals("Connecting…", LiveFormat.status(BridgePhase.Connected, null, parked = false).label)
         assertEquals("Connecting…", LiveFormat.status(BridgePhase.Scanning, null, parked = false).label)

@@ -27,6 +27,8 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.pitstop.domain.FuelCharts
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Timeline
 import com.pitstop.ui.components.ChartLegend
 import com.pitstop.ui.components.HoverMode
 import com.pitstop.ui.components.LegendEntry
@@ -61,6 +63,8 @@ fun MarketPriceCard(
      */
     compact: Boolean = false,
     onClick: (() -> Unit)? = null,
+    /** False inside [MarketPriceRow], which carries the title and headline itself. */
+    framed: Boolean = true,
 ) {
     val system = LocalUnitSystem.current
     val perUnit = UnitFormat.perVolumeUnit(system)
@@ -78,30 +82,19 @@ fun MarketPriceCard(
     val (x0, x1) = data.xRange
     val cents = cents(pv(data.meanDiff))
     val headline = "$cents¢ ${if (data.below) "below" else "above"} average"
-    val sub = "per $unitWord over ${data.fills.size} fill-up${if (data.fills.size == 1) "" else "s"}  ·  " +
+    val sub = "${if (framed) "per $unitWord over " else ""}${data.fills.size} fill-up${if (data.fills.size == 1) "" else "s"}, " +
         "${if (data.below) "saved" else "cost"} about ${UnitFormat.money(data.dollars, 0)}"
 
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .then(
-                if (onClick != null) {
-                    Modifier.clickable(onClickLabel = "Open the Fuel tab", role = Role.Button, onClick = onClick)
-                } else {
-                    Modifier
-                },
-            ),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(12.dp),
-    ) {
-        Column(Modifier.padding(14.dp)) {
+    val body: @Composable () -> Unit = {
+        Column(if (framed) Modifier.padding(14.dp) else modifier.fillMaxWidth()) {
+            if (framed) {
             Text(
                 if (compact) "Price paid" else "Price paid vs market",
                 style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.semantics { heading() },
             )
             Text(
-                if (compact) "Last 12 months  ·  vs the US weekly average" else "Last 52 weeks  ·  US weekly average from EIA",
+                if (compact) "Last 12 months, against the US weekly average" else "Last 52 weeks, US weekly average from EIA",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -118,6 +111,7 @@ fun MarketPriceCard(
                     color = if (data.below) MaterialTheme.ext.good else MaterialTheme.ext.warn,
                     modifier = Modifier.padding(bottom = 3.dp),
                 )
+            }
             }
             Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.height(8.dp))
@@ -145,10 +139,10 @@ fun MarketPriceCard(
                     "Tap a point"
                 } else {
                     val d = pv(f.diff)
-                    "${f.date.format(DAY)} · ${UnitFormat.pricePerVolume(f.pricePerGal, system)} · " +
+                    "${f.date.format(DAY)}, ${UnitFormat.pricePerVolume(f.pricePerGal, system)}, " +
                         "${UnitFormat.volumeGal(f.gallons, system)}\n" +
-                        "US avg that week ${UnitFormat.money(pv(f.marketPrice), 3)} · " +
-                        "${if (d < 0) "−" else "+"}${cents(d)}¢"
+                        "US average that week ${UnitFormat.money(pv(f.marketPrice), 3)}, " +
+                        "you paid ${cents(d)}¢ ${if (d < 0) "less" else "more"}"
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = if (f == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
@@ -163,6 +157,48 @@ fun MarketPriceCard(
                     LegendEntry("Price paid ($perUnit)", accent, LegendGlyph.Dot),
                     LegendEntry("US weekly average", compare, LegendGlyph.Line),
                 ),
+            )
+        }
+    }
+    if (!framed) {
+        body()
+        return
+    }
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(onClickLabel = "Open the Fuel tab", role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier
+                },
+            ),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        shape = RoundedCornerShape(12.dp),
+    ) { body() }
+}
+
+/** "17¢ below the US average" as one line on the Fuel tab; tapping it unfolds the chart. */
+@Composable
+internal fun MarketPriceRow(data: FuelCharts.MarketCompare, open: Boolean, onToggle: () -> Unit, initialSelected: Int = -1) {
+    val system = LocalUnitSystem.current
+    val gap = cents(UnitFormat.pricePerVolumeValue(data.meanDiff, system) ?: data.meanDiff)
+    Column(Modifier.fillMaxWidth()) {
+        FuelRow(
+            icon = Icons.Outlined.Timeline,
+            tint = if (data.below) MaterialTheme.ext.good else MaterialTheme.ext.warn,
+            title = "$gap¢ ${if (data.below) "below" else "above"} the US average",
+            detail = "Price paid per ${if (system == "imperial") "gallon" else "litre"}, last 52 weeks",
+            open = open,
+            onToggle = onToggle,
+        )
+        if (open) {
+            MarketPriceCard(
+                data,
+                modifier = Modifier.padding(start = 20.dp, end = 20.dp, bottom = 14.dp),
+                initialSelected = initialSelected,
+                framed = false,
             )
         }
     }
