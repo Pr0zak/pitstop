@@ -14,6 +14,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Bluetooth
+import androidx.compose.material.icons.outlined.BluetoothConnected
+import androidx.compose.material.icons.outlined.BluetoothSearching
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.PhoneAndroid
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -117,6 +124,31 @@ fun StatusPill(
                 MaterialTheme.typography.labelLarge
             },
         )
+    }
+}
+
+/**
+ * The same status without the pill: a coloured icon and the word. Used in the
+ * top bar, where every screen shows it.
+ */
+@Composable
+fun StatusWord(tone: PillTone, label: String, modifier: Modifier = Modifier, subject: String? = null) {
+    val ext = MaterialTheme.ext
+    val (icon, color) = when (tone) {
+        PillTone.Healthy -> Icons.Outlined.BluetoothConnected to ext.good
+        PillTone.Connecting -> Icons.Outlined.BluetoothSearching to ext.warn
+        PillTone.Degraded -> Icons.Outlined.ErrorOutline to ext.warn
+        PillTone.Offline -> Icons.Outlined.ErrorOutline to ext.bad
+        PillTone.LocalOnly -> Icons.Outlined.PhoneAndroid to ext.info
+        PillTone.Neutral -> Icons.Outlined.Bluetooth to MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    Row(
+        modifier = modifier.clearAndSetSemantics { contentDescription = if (subject != null) "$subject: $label" else label },
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp),
+    ) {
+        Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+        Text(label, color = color, style = MaterialTheme.typography.titleSmall, maxLines = 1)
     }
 }
 

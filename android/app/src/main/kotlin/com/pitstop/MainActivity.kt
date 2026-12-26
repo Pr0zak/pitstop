@@ -8,6 +8,7 @@ import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.systemBars
@@ -49,6 +50,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -424,36 +426,38 @@ private fun PitstopRootBody(
         CompositionLocalProvider(LocalAppBarHost provides appBarHost) {
             Scaffold(
                 bottomBar = {
-                    NavigationBar(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = MaterialTheme.colorScheme.onSurface,
-                    ) {
-                        for (tab in Tab.entries) {
-                            val selected = currentTab == tab.ordinal
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = { goTo(tab) },
-                                icon = {
-                                    // The label below already names the item; a
-                                    // matching contentDescription made TalkBack read
-                                    // "Home, Home".
-                                    Icon(
-                                        if (selected) tab.iconActive else tab.iconInactive,
-                                        contentDescription = null,
-                                    )
-                                },
-                                label = { Text(tab.label) },
-                                // M3 baseline: tonal indicator, not a filled primary
-                                // blob — the coral accent is for the one primary
-                                // action on a screen, not for "you are here".
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                    indicatorColor = MaterialTheme.colorScheme.secondaryContainer,
-                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                ),
-                            )
+                    Column {
+                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+                        NavigationBar(
+                            containerColor = MaterialTheme.colorScheme.surface,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                        ) {
+                            for (tab in Tab.entries) {
+                                val selected = currentTab == tab.ordinal
+                                NavigationBarItem(
+                                    selected = selected,
+                                    onClick = { goTo(tab) },
+                                    icon = {
+                                        // The label below already names the item; a
+                                        // matching contentDescription made TalkBack read
+                                        // "Home, Home".
+                                        Icon(
+                                            if (selected) tab.iconActive else tab.iconInactive,
+                                            contentDescription = null,
+                                        )
+                                    },
+                                    label = { Text(tab.label) },
+                                    // No indicator blob: the current tab is its filled
+                                    // icon and label in the accent colour.
+                                    colors = NavigationBarItemDefaults.colors(
+                                        selectedIconColor = MaterialTheme.colorScheme.primary,
+                                        selectedTextColor = MaterialTheme.colorScheme.primary,
+                                        indicatorColor = androidx.compose.ui.graphics.Color.Transparent,
+                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    ),
+                                )
+                            }
                         }
                     }
                 },

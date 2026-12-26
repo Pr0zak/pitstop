@@ -203,6 +203,7 @@ object Fixtures {
         newestMs = NOW - 14 * 60_000L,
         placardFrontKpa = 241.3,
         placardRearKpa = 241.3,
+        art = com.pitstop.domain.CarArt.Pilot2016,
     )
 
     /** Same values, but the BLE link dropped 95 s ago: the screen still looks live. */

@@ -2,15 +2,17 @@ package com.pitstop.ui.theme
 
 import androidx.compose.material3.Typography
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.unit.sp
+import com.pitstop.R
 
 /**
- * Compose typography matching the web design tokens. Geist isn't bundled
- * in the APK — we lean on system sans-serif (Roboto on Android) which is
- * close enough for cluster-style readability. The display* styles used to
+ * Compose typography in Barlow (SIL Open Font License, bundled in res/font;
+ * licence text in assets/licenses). Glyphs it lacks, such as ▲ and →, fall
+ * back to the system font. The display* styles used to
  * be monospace, which spaced punctuation out ("25 . 2", "$46 . 74"); they
  * are the sans with tabular figures now, so digits still hold still. Every display*,
  * headline* and title* style sets `fontFeatureSettings = "tnum"` (tabular figures):
@@ -18,10 +20,15 @@ import androidx.compose.ui.unit.sp
  * a ticking value (speed, a count-up age) jitter sideways as its width
  * changes. Body/label styles keep proportional figures for prose.
  *
- * Weights stay in the 400..600 band; we never go heavier (the design
- * leans on letter-spacing + line-height for visual heft, not bold).
+ * Weights here stay in the 400..600 band; the 700 cut is bundled for the few
+ * places that ask for bold, so Android never fakes it.
  */
-private val UiSans = FontFamily.SansSerif
+internal val UiSans = FontFamily(
+    Font(R.font.barlow_regular, FontWeight.Normal),
+    Font(R.font.barlow_medium, FontWeight.Medium),
+    Font(R.font.barlow_semibold, FontWeight.SemiBold),
+    Font(R.font.barlow_bold, FontWeight.Bold),
+)
 
 /** OpenType tabular figures — see the class comment. */
 private const val TNUM = "tnum"

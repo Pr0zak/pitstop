@@ -35,7 +35,13 @@ data class OilLife(val pct: Double, val atMs: Long)
  * Web parity: OilLifeCard.vue; thresholds in [VehicleSignals.oilLifeStatus].
  */
 @Composable
-fun OilLifeCard(oil: OilLife, nowMs: Long, modifier: Modifier = Modifier) {
+fun OilLifeCard(
+    oil: OilLife,
+    nowMs: Long,
+    modifier: Modifier = Modifier,
+    /** Home passes its own surface so the card reads as a flat section. */
+    containerColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+) {
     val status = VehicleSignals.oilLifeStatus(oil.pct)
     val color = when (status) {
         VehicleSignals.OilStatus.DUE_NOW -> MaterialTheme.ext.bad
@@ -46,7 +52,10 @@ fun OilLifeCard(oil: OilLife, nowMs: Long, modifier: Modifier = Modifier) {
     val pct = oil.pct.roundToInt()
     val headline = VehicleSignals.oilLifeHeadline(oil.pct)
     val stale = nowMs - oil.atMs > 7L * 86_400_000L
-    Card(modifier = modifier.fillMaxWidth()) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = androidx.compose.material3.CardDefaults.cardColors(containerColor = containerColor),
+    ) {
         Column(
             Modifier
                 .padding(horizontal = 16.dp, vertical = 12.dp)

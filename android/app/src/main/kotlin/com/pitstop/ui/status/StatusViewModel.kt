@@ -52,6 +52,8 @@ data class HomeTires(
     /** Door placard per axle (kPa) from the vehicle; null = none set. */
     val placardFrontKpa: Double? = null,
     val placardRearKpa: Double? = null,
+    /** Which car Home draws; null until the vehicle record has loaded. */
+    val art: com.pitstop.domain.CarArt? = null,
 )
 
 data class LastDrive(
@@ -257,6 +259,7 @@ class StatusViewModel @Inject constructor(
             newestMs = com.pitstop.domain.VehicleSignals.newestPressureMs(merged.mapValues { it.value.second }),
             placardFrontKpa = v?.tirePlacardFrontKpa,
             placardRearKpa = v?.tirePlacardRearKpa,
+            art = v?.let { com.pitstop.domain.CarArt.of(it.make, it.model, it.year) },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

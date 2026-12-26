@@ -14,7 +14,6 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -39,7 +38,6 @@ import androidx.compose.material.icons.outlined.Bluetooth
 import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.CloudOff
-import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Navigation
 import androidx.compose.material.icons.outlined.Place
@@ -69,12 +67,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.StrokeJoin
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -82,9 +75,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.vector.ImageVector
+import com.pitstop.ui.components.LocalAppBarHost
 import androidx.core.net.toUri
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.pitstop.domain.CarArt
 import com.pitstop.domain.DriveSummary
 import com.pitstop.domain.DtcGuide
 import com.pitstop.domain.DueState
@@ -102,7 +99,6 @@ import com.pitstop.ui.components.MpgLifetimeCard
 import com.pitstop.ui.components.MpgYearChart
 import com.pitstop.ui.components.PitstopTopAppBar
 import com.pitstop.ui.components.RangeFormat
-import com.pitstop.ui.components.SeverityChip
 import com.pitstop.ui.components.TrendPage
 import com.pitstop.ui.components.TrendsCarousel
 import com.pitstop.ui.components.SpendYoyChart
@@ -115,7 +111,6 @@ import com.pitstop.ui.fuel.TankMpgCard
 import com.pitstop.domain.RouteShape
 import com.pitstop.ui.components.UploadStatusCard
 import com.pitstop.ui.components.is24HourClock
-import com.pitstop.ui.history.TagChip
 import com.pitstop.ui.theme.LocalUnitSystem
 import com.pitstop.ui.theme.ext
 import com.pitstop.util.DateLabel
@@ -127,12 +122,12 @@ import kotlin.math.roundToInt
 /**
  * Home — the car at a glance. Top to bottom:
  *   1. Finish-setup / pair CTA (only while setup is incomplete)
- *   2. Range hero: miles to empty, fuel bar, "12.2 gal · 62 %", the mpg basis
- *   3. Needs attention: active codes, service due, red insights — the one
- *      place for warnings, only when something needs attention
- *   4. Tires, then Last drive (route sketch, economy vs usual) and Parked
- *   5. A compact KPI row (average economy, gas price, this month)
- *   6. The Trends carousel, the fuel cards, and "Open Live"
+ *   2. Range to empty, big, with the fuel bar
+ *   3. The car from above with its four tires ([HomeCarPanel])
+ *   4. One lighter sheet, its sections split by hairlines instead of boxes:
+ *      Needs attention (codes, service due, red insights; the one place for
+ *      warnings), Last drive, Parked, oil life, three key numbers, Trends,
+ *      the fuel charts and "Open Live"
  *
  * The bridge card moved behind the top-bar logging chip.
  */
@@ -272,174 +267,193 @@ internal fun StatusContent(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .verticalScroll(scroll)
-                    .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                    .verticalScroll(scroll),
             ) {
-                // Fresh install (no server/vehicle) or auto-start without a
-                // paired WiCAN → the setup CTA stays on Home.
-                if (!ui.configured) {
-                    val serverIncomplete = !ui.hasServer || !ui.hasVehicle
-                    if (!serverIncomplete && pairCardCompact) {
-                        // The top-bar pill is the persistent reminder; after
-                        // the first visit this is one line.
-                        WicanLine(state = ui.wican, onAction = onWicanAction)
-                    } else {
-                        if (!serverIncomplete) LaunchedEffect(Unit) { onPairCardShown() }
-                        SetupPromptCard(
-                            hasServer = ui.hasServer,
-                            hasVehicle = ui.hasVehicle,
-                            wican = ui.wican,
-                            onSetUp = if (serverIncomplete) onOpenSettings else onWicanAction,
-                            onCollapse = if (serverIncomplete) null else onCollapsePairCard,
-                        )
+                Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    // Fresh install (no server/vehicle) or auto-start without a
+                    // paired WiCAN → the setup CTA stays on Home.
+                    if (!ui.configured) {
+                        val serverIncomplete = !ui.hasServer || !ui.hasVehicle
+                        if (!serverIncomplete && pairCardCompact) {
+                            // The top bar's status is the persistent reminder; after
+                            // the first visit this is one line.
+                            WicanLine(state = ui.wican, onAction = onWicanAction)
+                        } else {
+                            if (!serverIncomplete) LaunchedEffect(Unit) { onPairCardShown() }
+                            SetupPromptCard(
+                                hasServer = ui.hasServer,
+                                hasVehicle = ui.hasVehicle,
+                                wican = ui.wican,
+                                onSetUp = if (serverIncomplete) onOpenSettings else onWicanAction,
+                                onCollapse = if (serverIncomplete) null else onCollapsePairCard,
+                            )
+                        }
                     }
-                }
-                val waiting = ui.hasServer && ui.hasVehicle && ui.hero == null && ui.range == null
-                // The skeleton gives up after 10 s (or as soon as the refresh
-                // reports why it couldn't load) and names the cause instead.
-                var slow by remember { mutableStateOf(false) }
-                LaunchedEffect(waiting) {
-                    slow = false
+                    val waiting = ui.hasServer && ui.hasVehicle && ui.hero == null && ui.range == null
+                    // The skeleton gives up after 10 s (or as soon as the refresh
+                    // reports why it couldn't load) and names the cause instead.
+                    var slow by remember { mutableStateOf(false) }
+                    LaunchedEffect(waiting) {
+                        slow = false
+                        if (waiting) {
+                            delay(10_000)
+                            slow = true
+                        }
+                    }
                     if (waiting) {
-                        delay(10_000)
-                        slow = true
+                        val problem = ui.loadProblem
+                        if (problem == null && !slow) {
+                            HomeSkeleton()
+                        } else {
+                            HomeLoadProblem(
+                                reason = problem ?: "Slow server response",
+                                onRetry = { coroutineScope.launch { onRefresh() } },
+                                onOpenSettings = onOpenSettings,
+                            )
+                        }
                     }
-                }
-                if (waiting) {
-                    val problem = ui.loadProblem
-                    if (problem == null && !slow) {
-                        HomeSkeleton()
-                    } else {
-                        HomeLoadProblem(
-                            reason = problem ?: "Slow server response",
-                            onRetry = { coroutineScope.launch { onRefresh() } },
-                            onOpenSettings = onOpenSettings,
-                        )
-                    }
+
+                    // Drive-upload state. Renders nothing when the queue is
+                    // empty and no pass has run recently.
+                    UploadStatusCard(
+                        progress = uploadProgress,
+                        pendingCount = pendingDrives,
+                        onSync = onSync,
+                        onCancel = onCancelSync,
+                    )
                 }
 
-                ui.range?.let { RangeHeroCard(it, nowMs = nowMs, stale = ui.hero?.fuelLevelStale == true) }
-
-                // One place for warnings: codes, service due, then red
-                // insights. Insights stay off Home until setup is done.
-                val insightData = insights?.data?.takeIf { ui.hasServer && ui.hasVehicle }
-                HomeAttention(
-                    dtcs = ui.activeDtcs.orEmpty(),
-                    reminders = ui.reminders.orEmpty(),
-                    distInMiles = ui.distInMiles,
-                    badInsights = criticalInsights(insightData),
-                    watchInsights = watchInsightCount(insightData),
-                    onOpenDtc = onOpenDtc,
-                    onOpenService = onOpenService,
-                    onOpenInsight = onOpenInsight,
-                )
-
-                // Drive-upload state. Renders nothing when the queue is
-                // empty and no pass has run recently.
-                UploadStatusCard(
-                    progress = uploadProgress,
-                    pendingCount = pendingDrives,
-                    onSync = onSync,
-                    onCancel = onCancelSync,
-                )
+                ui.range?.let { RangeHero(it, nowMs = nowMs, stale = ui.hero?.fuelLevelStale == true) }
 
                 // TPMS, phone-first (the user lives in this tab).
                 // Always present once a vehicle is picked: last known value
                 // per corner with its age (user requirement 2026-10-22).
                 (ui.tires ?: if (ui.hasVehicle) HomeTires(emptyTiresList(), null) else null)?.let {
-                    com.pitstop.ui.components.TiresCard(
-                        tires = it.tires,
-                        newestMs = it.newestMs,
+                    HomeCarPanel(
+                        tires = it,
+                        art = it.art ?: CarArt.ofName(LocalAppBarHost.current?.state?.vehicleName),
                         nowMs = nowMs,
                         system = system,
-                        placardFrontKpa = it.placardFrontKpa,
-                        placardRearKpa = it.placardRearKpa,
-                        onClick = onOpenTires,
+                        onOpenTires = onOpenTires,
                     )
                 }
 
-                ui.oilLife?.let { com.pitstop.ui.components.OilLifeCard(it, nowMs = nowMs) }
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp)
+                        .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp))
+                        .background(MaterialTheme.colorScheme.surface)
+                        .padding(top = 6.dp),
+                ) {
+                    // One place for warnings: codes, service due, then red
+                    // insights. Insights stay off Home until setup is done.
+                    val insightData = insights?.data?.takeIf { ui.hasServer && ui.hasVehicle }
+                    HomeAttention(
+                        dtcs = ui.activeDtcs.orEmpty(),
+                        reminders = ui.reminders.orEmpty(),
+                        distInMiles = ui.distInMiles,
+                        badInsights = criticalInsights(insightData),
+                        watchInsights = watchInsightCount(insightData),
+                        onOpenDtc = onOpenDtc,
+                        onOpenService = onOpenService,
+                        onOpenInsight = onOpenInsight,
+                    )
 
-                ui.lastDrive?.let { LastDriveCard(it, onOpen = { onOpenTrip(it.trip.id) }) }
-                ui.parked?.let { ParkedCard(it, nowMs = nowMs, onNavigate = { onNavigate(it) }) }
+                    ui.lastDrive?.let { LastDriveRow(it, onOpen = { onOpenTrip(it.trip.id) }); SheetLine() }
+                    ui.parked?.let { ParkedRow(it, nowMs = nowMs, onNavigate = { onNavigate(it) }); SheetLine() }
+                    ui.oilLife?.let {
+                        com.pitstop.ui.components.OilLifeCard(
+                            it, nowMs = nowMs, modifier = Modifier.padding(horizontal = 4.dp),
+                            containerColor = MaterialTheme.colorScheme.surface,
+                        )
+                        SheetLine()
+                    }
+                    ui.hero?.let { HomeKpiRow(it); SheetLine() }
 
-                ui.hero?.let { HomeKpiRow(it) }
+                    // Long-range trends as one swipeable card. Pages only render
+                    // state the ViewModel already loaded.
+                    val trendPages = buildList {
+                        ui.mpgMonthly?.takeIf { it.size >= 2 }?.let { monthly ->
+                            add(
+                                TrendPage(if (system == "imperial") "MPG, last 12 months" else "L/100 km, last 12 months") {
+                                    MpgYearChart(points = monthly, framed = false, onOpen = onOpenMpgHistory)
+                                },
+                            )
+                        }
+                        ui.mpgYearly?.takeIf { it.size >= 2 }?.let { yearly ->
+                            add(
+                                TrendPage(if (system == "imperial") "Lifetime MPG" else "Lifetime L/100 km") {
+                                    MpgLifetimeCard(yearlyPoints = yearly, framed = false)
+                                },
+                            )
+                        }
+                        ui.costPerMile?.takeIf { it.isNotEmpty() }?.let { cost ->
+                            add(
+                                TrendPage(if (system == "imperial") "Cost per mile" else "Cost per km") {
+                                    CostPerMileCard(points = cost, framed = false)
+                                },
+                            )
+                        }
+                        ui.monthlySpend?.takeIf { it.size >= 2 }?.let { spend ->
+                            add(TrendPage("Monthly fuel spend") { MonthlySpendCard(months = spend, framed = false) })
+                        }
+                        ui.spendYoy?.let { yoy ->
+                            add(TrendPage("Fuel spend, ${yoy.year} vs ${yoy.year - 1}") { SpendYoyChart(yoy, framed = false) })
+                        }
+                    }
+                    if (trendPages.isNotEmpty()) {
+                        TrendsCarousel(pages = trendPages, modifier = Modifier.padding(horizontal = 6.dp))
+                        SheetLine()
+                    }
 
-                // Long-range trends as one swipeable card. Pages only render
-                // state the ViewModel already loaded.
-                val trendPages = buildList {
-                    ui.mpgMonthly?.takeIf { it.size >= 2 }?.let { monthly ->
-                        add(
-                            TrendPage(if (system == "imperial") "MPG, last 12 months" else "L/100 km, last 12 months") {
-                                MpgYearChart(points = monthly, framed = false, onOpen = onOpenMpgHistory)
-                            },
+                    // Fuel: what the pump cost against the market and tank-by-tank
+                    // economy — neither is in the Trends carousel. (Recent trips
+                    // moved out: the Trips tab is that list, Last drive stays.)
+                    if (ui.homeMarket != null || ui.tanks != null) {
+                        Text(
+                            "Fuel",
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier
+                                .padding(start = 20.dp, top = 14.dp)
+                                .semantics { heading() },
                         )
                     }
-                    ui.mpgYearly?.takeIf { it.size >= 2 }?.let { yearly ->
-                        add(
-                            TrendPage(if (system == "imperial") "Lifetime MPG" else "Lifetime L/100 km") {
-                                MpgLifetimeCard(yearlyPoints = yearly, framed = false)
-                            },
-                        )
-                    }
-                    ui.costPerMile?.takeIf { it.isNotEmpty() }?.let { cost ->
-                        add(
-                            TrendPage(if (system == "imperial") "Cost per mile" else "Cost per km") {
-                                CostPerMileCard(points = cost, framed = false)
-                            },
-                        )
-                    }
-                    ui.monthlySpend?.takeIf { it.size >= 2 }?.let { spend ->
-                        add(TrendPage("Monthly fuel spend") { MonthlySpendCard(months = spend, framed = false) })
-                    }
-                    ui.spendYoy?.let { yoy ->
-                        add(TrendPage("Fuel spend, ${yoy.year} vs ${yoy.year - 1}") { SpendYoyChart(yoy, framed = false) })
-                    }
-                }
-                TrendsCarousel(pages = trendPages)
+                    ui.homeMarket?.let { MarketPriceCard(it, modifier = Modifier.padding(horizontal = 6.dp), compact = true, onClick = onOpenFuel) }
+                    ui.tanks?.let { TankMpgCard(it, modifier = Modifier.padding(horizontal = 6.dp), onOpenFillup = onOpenFillup, onClick = onOpenFuel) }
 
-                // Fuel: what the pump cost against the market and tank-by-tank
-                // economy — neither is in the Trends carousel. (Recent trips
-                // moved out: the Trips tab is that list, Last drive stays.)
-                if (ui.homeMarket != null || ui.tanks != null) {
+                    Column(
+                        Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                    ui.update?.takeIf { it.isNewer }?.let { info ->
+                        UpdateAvailableCard(
+                            info = info,
+                            // Play, never the GitHub release page — see
+                            // PlayStore's KDoc for why this is a policy matter.
+                            onOpen = { com.pitstop.update.PlayStore.open(context) },
+                        )
+                    }
+
+                    // The native Live screen; the web's Live page is linked from
+                    // Settings → Connection.
+                    OutlinedButton(onClick = onOpenLive, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                        Icon(Icons.Outlined.Speed, contentDescription = null)
+                        Spacer(Modifier.size(8.dp))
+                        Text("Open Live")
+                    }
+
+                    Spacer(Modifier.size(4.dp))
                     Text(
-                        "Fuel",
-                        style = MaterialTheme.typography.titleSmall,
-                        modifier = Modifier
-                            .padding(start = 4.dp, top = 4.dp)
-                            .semantics { heading() },
+                        "pitstop  v${com.pitstop.BuildConfig.VERSION_NAME}  ·  build ${com.pitstop.BuildConfig.VERSION_CODE}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.Center,
                     )
+                    Spacer(Modifier.size(20.dp))
+                    }
                 }
-                ui.homeMarket?.let { MarketPriceCard(it, compact = true, onClick = onOpenFuel) }
-                ui.tanks?.let { TankMpgCard(it, onOpenFillup = onOpenFillup, onClick = onOpenFuel) }
-
-                ui.update?.takeIf { it.isNewer }?.let { info ->
-                    UpdateAvailableCard(
-                        info = info,
-                        // Play, never the GitHub release page — see
-                        // PlayStore's KDoc for why this is a policy matter.
-                        onOpen = { com.pitstop.update.PlayStore.open(context) },
-                    )
-                }
-
-                // The native Live screen; the web's Live page is linked from
-                // Settings → Connection.
-                OutlinedButton(onClick = onOpenLive, modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
-                    Icon(Icons.Outlined.Speed, contentDescription = null)
-                    Spacer(Modifier.size(8.dp))
-                    Text("Open Live")
-                }
-
-                Spacer(Modifier.size(4.dp))
-                Text(
-                    "pitstop  v${com.pitstop.BuildConfig.VERSION_NAME}  ·  build ${com.pitstop.BuildConfig.VERSION_CODE}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.fillMaxWidth(),
-                    textAlign = TextAlign.Center,
-                )
-                Spacer(Modifier.size(20.dp))
             }
         }
     }
@@ -447,63 +461,101 @@ internal fun StatusContent(
 
 // ── Range hero ─────────────────────────────────────────────────────────
 
+/** Hairline between two sections of Home's sheet. */
+@Composable
+private fun SheetLine() = HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+
 /**
- * Range to empty, big. Without an mpg basis (a new vehicle) it shows the
- * fuel left instead of inventing a range.
+ * Range to empty, big, over a full-width fuel bar. Without an mpg basis (a
+ * new vehicle) it shows the fuel left instead of inventing a range.
  */
 @Composable
-private fun RangeHeroCard(range: RangeEstimate, nowMs: Long, stale: Boolean) {
+private fun RangeHero(range: RangeEstimate, nowMs: Long, stale: Boolean) {
     val system = LocalUnitSystem.current
     val pct = range.fuel.pct
+    val muted = MaterialTheme.colorScheme.onSurfaceVariant
     val barColor = when {
         pct == null -> MaterialTheme.colorScheme.outline
         pct < 15 -> MaterialTheme.ext.bad
         pct < 30 || range.low -> MaterialTheme.ext.warn
         else -> MaterialTheme.ext.good
     }
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        shape = RoundedCornerShape(16.dp),
+    val hasRange = range.rangeMi != null
+    val fuel = UnitFormat.Quantity.VolumeGal.format(range.fuel.usGallons, system, 1)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(start = 20.dp, end = 20.dp, top = 8.dp)
+            .semantics(mergeDescendants = true) {},
     ) {
-        Column(
-            modifier = Modifier
+        Text(if (hasRange) "Range" else "Fuel left", style = MaterialTheme.typography.bodyMedium, color = muted)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
+            Row {
+                Text(
+                    if (hasRange) UnitFormat.Quantity.DistanceMi.number(range.rangeMi, system, 0)
+                    else UnitFormat.Quantity.VolumeGal.number(range.fuel.usGallons, system, 1),
+                    style = MaterialTheme.typography.displayLarge.copy(fontSize = 72.sp, lineHeight = 72.sp),
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (range.low) MaterialTheme.ext.warn else MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.alignByBaseline(),
+                )
+                Text(
+                    if (hasRange) { if (system == "imperial") " mi" else " km" } else { if (system == "imperial") " gal" else " L" },
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Normal,
+                    color = muted,
+                    modifier = Modifier.alignByBaseline(),
+                )
+            }
+            Column(
+                Modifier.weight(1f).padding(start = 12.dp, bottom = 8.dp),
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(1.dp),
+            ) {
+                if (hasRange) Text(fuel, style = MaterialTheme.typography.titleLarge, textAlign = TextAlign.End)
+                pct?.let { Text("${it.roundToInt()} % full", style = MaterialTheme.typography.bodyMedium, color = muted, textAlign = TextAlign.End) }
+                range.basis?.let {
+                    Text(
+                        "${UnitFormat.economy(it.mpg, system)}, ${it.source.label}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = muted,
+                        textAlign = TextAlign.End,
+                    )
+                }
+            }
+        }
+        Box(
+            Modifier
+                .padding(top = 6.dp)
                 .fillMaxWidth()
-                .padding(horizontal = 18.dp, vertical = 16.dp)
-                .semantics(mergeDescendants = true) {},
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+                .height(10.dp)
+                .clip(CircleShape)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         ) {
-            Text(
-                if (range.rangeMi != null) "Range to empty" else "Fuel left",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            // Arc gauge, E → F, range in the middle.
-            RangeGauge(range, barColor, Modifier.align(Alignment.CenterHorizontally))
-            val basis = RangeFormat.basisLine(range.basis, system)
-            Text(
-                basis ?: "No range yet. Needs a few drives or fill-ups.",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            // Where the fuel figure came from + its age (server-picked),
-            // stated once: amber when over an hour old, instead of a second
-            // "Fuel reading 9 h old" line repeating the same age.
-            val old = RangeFormat.isOld(range.fuel.readingAtMs, nowMs)
-            range.fuel.caption(nowMs)?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (old) MaterialTheme.ext.warn else MaterialTheme.colorScheme.onSurfaceVariant,
+            if (pct != null) {
+                Box(
+                    Modifier
+                        .fillMaxWidth((pct / 100.0).toFloat().coerceIn(0.02f, 1f))
+                        .height(10.dp)
+                        .clip(CircleShape)
+                        .background(barColor),
                 )
             }
-            if (stale) {
-                Text(
-                    "old estimate",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.ext.warn,
-                )
-            }
+        }
+        // Where the fuel figure came from + its age (server-picked), stated
+        // once: amber when over an hour old.
+        val old = stale || RangeFormat.isOld(range.fuel.readingAtMs, nowMs)
+        listOfNotNull(
+            range.fuel.caption(nowMs)?.let { "Fuel $it" },
+            "old estimate".takeIf { stale },
+            "No range yet. Needs a few drives or fill-ups.".takeIf { range.basis == null },
+        ).forEach {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodyMedium,
+                color = if (old) MaterialTheme.ext.warn else muted,
+                modifier = Modifier.padding(top = 4.dp),
+            )
         }
     }
 }
@@ -511,11 +563,10 @@ private fun RangeHeroCard(range: RangeEstimate, nowMs: Long, stale: Boolean) {
 // ── Needs attention ────────────────────────────────────────────────────
 
 /**
- * Home's one warnings card: active trouble codes with their severity,
+ * Home's one warnings list: active trouble codes with their severity,
  * service that's due soon or overdue, then the red ("bad") insights, each
  * row tappable to its detail. Amber insights are not warnings: they add one
- * "N insights" row (inside this card when it shows, or on its
- * own when nothing else needs attention). Nothing at all → nothing.
+ * "N insights" row, on its own when nothing else needs attention. Nothing at all → nothing.
  */
 @Composable
 internal fun HomeAttention(
@@ -533,133 +584,106 @@ internal fun HomeAttention(
         .filter { it.second != DueState.Ok }
         .sortedBy { if (it.second == DueState.Overdue) 0 else 1 }
     val watchLine = if (watchInsights == 1) "1 insight" else "$watchInsights insights"
-    if (dtcs.isEmpty() && due.isEmpty() && badInsights.isEmpty()) {
-        if (watchInsights > 0) {
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            ) {
-                Column(Modifier.padding(horizontal = 14.dp)) {
-                    AttentionRow(
-                        onClick = { onOpenInsight(null) },
-                        clickLabel = "Open Insights",
-                        icon = { Icon(Icons.Outlined.Insights, contentDescription = null, tint = MaterialTheme.ext.warn) },
-                        title = watchLine,
-                        chip = {},
-                    )
-                }
-            }
-        }
-        return
-    }
+    val alone = dtcs.isEmpty() && due.isEmpty() && badInsights.isEmpty()
+    if (alone && watchInsights == 0) return
     val system = LocalUnitSystem.current
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
+    Column(Modifier.fillMaxWidth()) {
+        if (!alone) {
             Text(
                 "Needs attention",
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                style = MaterialTheme.typography.titleMedium,
                 modifier = Modifier
-                    .padding(vertical = 4.dp)
+                    .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 2.dp)
                     .semantics { heading() },
             )
-            var first = true
-            for (dtc in dtcs) {
-                if (!first) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                first = false
-                val g = DtcGuide.lookup(dtc.code, dtc.description)
-                AttentionRow(
-                    onClick = { onOpenDtc(dtc.code, dtc.vehicleId) },
-                    clickLabel = "Open ${dtc.code}",
-                    icon = { Icon(Icons.Outlined.ErrorOutline, contentDescription = null, tint = com.pitstop.ui.components.severityColors(g.severity).first) },
-                    title = "${dtc.code} · ${g.title}",
-                    chip = { SeverityChip(g.severity) },
-                )
-            }
-            for ((r, state) in due) {
-                if (!first) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                first = false
-                val (fg, bg) = if (state == DueState.Overdue) MaterialTheme.ext.bad to MaterialTheme.ext.badContainer
-                else MaterialTheme.ext.warn to MaterialTheme.ext.warnContainer
-                val left = r.distanceRemaining?.let { d ->
-                    val s = com.pitstop.ui.vehicle.vehicleDistance(abs(d), distInMiles, system)
-                    if (d < 0) "$s over" else "$s left"
-                } ?: r.daysRemaining?.let { d -> if (d < 0) "${-d} d over" else "$d d left" }
-                AttentionRow(
-                    onClick = onOpenService,
-                    clickLabel = "Open service",
-                    icon = { Icon(Icons.Outlined.Build, contentDescription = null, tint = fg) },
-                    title = listOfNotNull(r.title, left).joinToString(" · "),
-                    chip = { TagChip(if (state == DueState.Overdue) "Overdue" else "Due soon", fg, bg) },
-                )
-            }
-            for (c in badInsights) {
-                if (!first) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                first = false
-                AttentionRow(
-                    onClick = { onOpenInsight(c.id) },
-                    clickLabel = "Open ${c.title}",
-                    icon = { Icon(Icons.Outlined.Insights, contentDescription = null, tint = MaterialTheme.ext.bad) },
-                    title = c.headline,
-                    chip = { TagChip(c.title, MaterialTheme.ext.bad, MaterialTheme.ext.badContainer) },
-                )
-            }
-            if (watchInsights > 0) {
-                if (!first) HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                AttentionRow(
-                    onClick = { onOpenInsight(null) },
-                    clickLabel = "Open Insights",
-                    icon = { Icon(Icons.Outlined.Insights, contentDescription = null, tint = MaterialTheme.ext.warn) },
-                    title = watchLine,
-                    chip = {},
-                )
-            }
+        }
+        for (dtc in dtcs) {
+            val g = DtcGuide.lookup(dtc.code, dtc.description)
+            AttentionRow(
+                onClick = { onOpenDtc(dtc.code, dtc.vehicleId) },
+                clickLabel = "Open ${dtc.code}",
+                icon = Icons.Outlined.ErrorOutline,
+                color = com.pitstop.ui.components.severityColors(g.severity).first,
+                title = "${dtc.code}, ${g.title}",
+                state = g.severity.label,
+            )
+        }
+        for ((r, state) in due) {
+            val left = r.distanceRemaining?.let { d ->
+                val s = com.pitstop.ui.vehicle.vehicleDistance(abs(d), distInMiles, system)
+                if (d < 0) "$s over" else "$s left"
+            } ?: r.daysRemaining?.let { d -> if (d < 0) "${-d} d over" else "$d d left" }
+            AttentionRow(
+                onClick = onOpenService,
+                clickLabel = "Open service",
+                icon = Icons.Outlined.Build,
+                color = if (state == DueState.Overdue) MaterialTheme.ext.bad else MaterialTheme.ext.warn,
+                title = listOfNotNull(r.title, left).joinToString(", "),
+                state = if (state == DueState.Overdue) "Overdue" else "Due soon",
+            )
+        }
+        for (c in badInsights) {
+            AttentionRow(
+                onClick = { onOpenInsight(c.id) },
+                clickLabel = "Open ${c.title}",
+                icon = Icons.Outlined.Insights,
+                color = MaterialTheme.ext.bad,
+                title = c.headline,
+                state = c.title,
+            )
+        }
+        if (watchInsights > 0) {
+            AttentionRow(
+                onClick = { onOpenInsight(null) },
+                clickLabel = "Open Insights",
+                icon = Icons.Outlined.Insights,
+                color = MaterialTheme.ext.warn,
+                title = watchLine,
+                state = null,
+            )
         }
     }
 }
 
+/** One warning: a coloured icon, what it is, and its state in the same colour underneath. */
 @Composable
 private fun AttentionRow(
     onClick: () -> Unit,
     clickLabel: String,
-    icon: @Composable () -> Unit,
+    icon: ImageVector,
+    color: Color,
     title: String,
-    chip: @Composable () -> Unit,
+    state: String?,
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .heightIn(min = 48.dp)
+            .heightIn(min = 56.dp)
             .clickable(onClickLabel = clickLabel, onClick = onClick)
-            .padding(vertical = 6.dp),
+            .padding(horizontal = 20.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        icon()
-        // No line cap: a 2-line cap cut the slow-leak warning at "…even
-        // after correcting for", hiding its conclusion ("likely a slow
-        // leak"). A warning is read in full or not at all.
-        Text(
-            title,
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.weight(1f),
-        )
-        chip()
+        Icon(icon, contentDescription = null, tint = color)
+        // No line cap: a 2-line cap once hid a slow-leak warning's
+        // conclusion. A warning is read in full or not at all.
+        Column(Modifier.weight(1f)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            state?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = color) }
+        }
         Icon(
             Icons.AutoMirrored.Filled.KeyboardArrowRight,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
+    SheetLine()
 }
 
 // ── Last drive + parked ────────────────────────────────────────────────
 
 @Composable
-private fun LastDriveCard(d: LastDrive, onOpen: () -> Unit) {
+private fun LastDriveRow(d: LastDrive, onOpen: () -> Unit) {
     val system = LocalUnitSystem.current
     val is24h = is24HourClock()
     val trip = d.trip
@@ -667,13 +691,9 @@ private fun LastDriveCard(d: LastDrive, onOpen: () -> Unit) {
     val mpgDelta = DriveSummary.mpgDeltaPct(trip, d.baseline)
     val durDelta = DriveSummary.durationDeltaPct(trip, d.baseline)
     val shape = d.shape ?: remember(d.route) { RouteShape.of(d.route) }
-    Card(
-        onClick = onOpen,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
+    Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Open the last drive", onClick = onOpen)) {
         Row(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             RouteSketch(shape, Modifier.size(76.dp))
@@ -681,7 +701,7 @@ private fun LastDriveCard(d: LastDrive, onOpen: () -> Unit) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     "Last drive · " + DateLabel.list(trip.startedAt, withTime = true, grouped = false, is24h = is24h),
-                    style = MaterialTheme.typography.labelMedium,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -710,7 +730,7 @@ private fun LastDriveCard(d: LastDrive, onOpen: () -> Unit) {
                         trip.durationS?.let { DriveSummary.durationLabel(it) },
                         durDelta?.let { "${DriveSummary.signedPct(it)} vs usual" },
                     ).joinToString(" · ").ifEmpty { " " },
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -721,20 +741,16 @@ private fun LastDriveCard(d: LastDrive, onOpen: () -> Unit) {
             )
         }
         if (shape?.mph != null) {
-            SpeedLegend(system, Modifier.padding(start = 12.dp, end = 12.dp, bottom = 10.dp))
+            SpeedLegend(system, Modifier.padding(start = 20.dp, end = 20.dp, bottom = 12.dp))
         }
     }
 }
 
 @Composable
-private fun ParkedCard(spot: ParkedSpot, nowMs: Long, onNavigate: () -> Unit) {
+private fun ParkedRow(spot: ParkedSpot, nowMs: Long, onNavigate: () -> Unit) {
     val is24h = is24HourClock()
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+    Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Box(
@@ -748,10 +764,10 @@ private fun ParkedCard(spot: ParkedSpot, nowMs: Long, onNavigate: () -> Unit) {
             }
             Spacer(Modifier.size(12.dp))
             Column(Modifier.weight(1f)) {
-                Text("Parked", style = MaterialTheme.typography.titleSmall)
+                Text("Parked", style = MaterialTheme.typography.titleMedium)
                 Text(
                     parkedSince(spot.sinceMs, nowMs, is24h),
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
@@ -760,7 +776,6 @@ private fun ParkedCard(spot: ParkedSpot, nowMs: Long, onNavigate: () -> Unit) {
                 Spacer(Modifier.size(6.dp))
                 Text("Navigate")
             }
-        }
     }
 }
 
@@ -781,7 +796,7 @@ internal fun parkedSince(sinceMs: Long?, nowMs: Long, is24h: Boolean): String {
 @Composable
 private fun HomeKpiRow(hero: HeroCardData) {
     val system = LocalUnitSystem.current
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Row(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         Kpi(
             title = "Average",
             value = UnitFormat.economyNumber(hero.avgConsumptionMpg, system),
@@ -822,31 +837,22 @@ private fun Kpi(
     modifier: Modifier = Modifier,
     subColor: Color? = null,
 ) {
-    Card(
-        modifier = modifier,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-    ) {
-        Column(
-            modifier = Modifier
-                .padding(horizontal = 12.dp, vertical = 10.dp)
-                .semantics(mergeDescendants = true) {},
-        ) {
-            Text(title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(modifier = modifier.semantics(mergeDescendants = true) {}) {
+            Text(title, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.Bottom) {
                 Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold, maxLines = 1)
                 if (unit.isNotEmpty()) {
                     Spacer(Modifier.size(2.dp))
                     Text(
                         unit,
-                        style = MaterialTheme.typography.labelSmall,
+                        style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 3.dp),
+                        modifier = Modifier.padding(bottom = 1.dp),
                     )
                 }
             }
-            Text(sub, style = MaterialTheme.typography.labelSmall, color = subColor ?: MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+            Text(sub, style = MaterialTheme.typography.bodyMedium, color = subColor ?: MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
         }
-    }
 }
 
 /**

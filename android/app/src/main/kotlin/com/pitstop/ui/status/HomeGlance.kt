@@ -2,13 +2,8 @@ package com.pitstop.ui.status
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,46 +11,26 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.DirectionsCar
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import com.pitstop.domain.ParkedSpot
-import com.pitstop.domain.RangeEstimate
 import com.pitstop.domain.RouteShape
 import com.pitstop.domain.SpeedBand
-import com.pitstop.ui.components.RangeFormat
-import com.pitstop.ui.components.is24HourClock
 import com.pitstop.ui.theme.ChartPalette
-import com.pitstop.ui.theme.LocalUnitSystem
-import com.pitstop.ui.theme.ext
 import com.pitstop.util.DateLabel
-import com.pitstop.util.UnitFormat
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
-import kotlin.math.cos
-import kotlin.math.roundToInt
-import kotlin.math.sin
 
 // ── Parked-time helpers ────────────────────────────────────────────────
 
@@ -80,83 +55,6 @@ internal fun parkedSinceShort(sinceMs: Long, nowMs: Long, is24h: Boolean): Strin
         "since " + Instant.ofEpochMilli(sinceMs).atZone(ZoneId.systemDefault())
             .format(DateTimeFormatter.ofPattern("MMM d", Locale.getDefault()))
     }
-
-// ── Range arc gauge ────────────────────────────────────────────────────
-
-private const val ARC_START = 153f
-private const val ARC_SWEEP = 234f
-
-/**
- * The fuel gauge: an arc from E to F filled to the tank level, with the
- * range in the middle. Colour thresholds match the old bar: bad < 15 %,
- * warn < 30 % (or a low range), good otherwise.
- */
-@Composable
-internal fun RangeGauge(range: RangeEstimate, color: Color, modifier: Modifier = Modifier) {
-    val system = LocalUnitSystem.current
-    val pct = range.fuel.pct
-    val track = MaterialTheme.colorScheme.surfaceContainerHighest
-    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
-    val number: String
-    val unit: String
-    if (range.rangeMi != null) {
-        number = UnitFormat.Quantity.DistanceMi.number(range.rangeMi, system, 0)
-        unit = if (system == "imperial") "miles" else "km"
-    } else {
-        number = UnitFormat.Quantity.VolumeGal.number(range.fuel.usGallons, system, 1)
-        unit = if (system == "imperial") "gal left" else "L left"
-    }
-    val labelPx = with(androidx.compose.ui.platform.LocalDensity.current) { 12.sp.toPx() }
-    Box(
-        modifier = modifier
-            .size(width = 240.dp, height = 176.dp)
-            .semantics {
-                contentDescription = "Fuel ${pct?.roundToInt() ?: "unknown"} percent, " +
-                    if (range.rangeMi != null) "range $number $unit" else "$number $unit"
-            },
-    ) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = 14.dp.toPx()
-            val r = 88.dp.toPx()
-            val c = Offset(size.width / 2, 104.dp.toPx())
-            val tl = Offset(c.x - r, c.y - r)
-            val box = Size(2 * r, 2 * r)
-            drawArc(track, ARC_START, ARC_SWEEP, false, tl, box, style = Stroke(stroke, cap = StrokeCap.Round))
-            if (pct != null) {
-                val f = (pct / 100.0).toFloat().coerceIn(0.02f, 1f)
-                drawArc(color, ARC_START, ARC_SWEEP * f, false, tl, box, style = Stroke(stroke, cap = StrokeCap.Round))
-            }
-            val paint = android.graphics.Paint().apply {
-                this.color = labelColor.toArgb()
-                textSize = labelPx
-                isAntiAlias = true
-                isFakeBoldText = true
-                textAlign = android.graphics.Paint.Align.CENTER
-            }
-            fun at(deg: Float) = Math.toRadians(deg.toDouble()).let { Offset(c.x + r * cos(it).toFloat(), c.y + r * sin(it).toFloat()) }
-            val e = at(ARC_START)
-            val fPt = at(ARC_START + ARC_SWEEP)
-            drawContext.canvas.nativeCanvas.drawText("E", e.x - 4.dp.toPx(), e.y + 24.dp.toPx(), paint)
-            drawContext.canvas.nativeCanvas.drawText("F", fPt.x + 4.dp.toPx(), fPt.y + 24.dp.toPx(), paint)
-        }
-        Column(
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 50.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Text(
-                number,
-                style = MaterialTheme.typography.displayMedium,
-                fontWeight = FontWeight.Bold,
-                color = if (range.low) MaterialTheme.ext.warn else MaterialTheme.colorScheme.onSurface,
-            )
-            Text(unit, style = MaterialTheme.typography.labelLarge, color = labelColor)
-            Spacer(Modifier.height(8.dp))
-            Text(RangeFormat.fuelLine(range, system), style = MaterialTheme.typography.titleSmall)
-        }
-    }
-}
 
 // ── Speed-coloured route sketch ────────────────────────────────────────
 

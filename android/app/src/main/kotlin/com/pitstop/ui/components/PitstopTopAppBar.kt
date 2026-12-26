@@ -137,7 +137,7 @@ fun PitstopTopAppBar(
 
 /**
  * The tab shell's bar: vehicle name ▾ (a switcher when there is more than
- * one vehicle), the logging-status chip that opens the bridge sheet, and
+ * one vehicle), the logging status (icon and word) that opens the bridge sheet, and
  * the Settings gear. Settings left the bottom bar for this gear.
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -161,15 +161,13 @@ private fun AppShellTopBar(
                         .clickable(enabled = canSwitch, onClickLabel = "Switch vehicle") { open = true }
                         .padding(vertical = 4.dp, horizontal = 2.dp),
                 ) {
-                    BrandMark(sizeDp = 20)
-                    Spacer(Modifier.width(8.dp))
                     Text(
                         text = st.vehicleName ?: "pitstop",
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.headlineMedium,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 180.dp),
+                        modifier = Modifier.widthIn(max = 200.dp),
                     )
                     if (canSwitch) {
                         Icon(
@@ -197,16 +195,16 @@ private fun AppShellTopBar(
         },
         actions = {
             actions()
-            // 48 dp touch area around the compact pill.
+            // 48 dp touch area around the status word.
             Box(
                 modifier = Modifier
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(50))
+                    .clip(RoundedCornerShape(8.dp))
                     .clickable(onClickLabel = "Logging status") { host.onOpenStatus() }
-                    .padding(horizontal = 2.dp, vertical = 6.dp),
+                    .padding(horizontal = 6.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                StatusPill(tone = st.loggingTone, label = st.loggingLabel, compact = true, subject = "Logging")
+                StatusWord(tone = st.loggingTone, label = st.loggingLabel, subject = "Logging")
             }
             IconButton(onClick = host.onOpenSettings) {
                 Icon(Icons.Outlined.Settings, contentDescription = "Settings")

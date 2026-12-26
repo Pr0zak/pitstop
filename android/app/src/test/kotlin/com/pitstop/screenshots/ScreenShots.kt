@@ -291,6 +291,27 @@ class ScreenShots {
         }
     }
 
+    /** Home's car: rear corners last heard 16 h ago; all fine; a car with no drawing and no readings; 1.5x text. */
+    @Test fun homeCarStates() = shot("home_car_states") {
+        val old = Fixtures.NOW - 16 * 3_600_000L
+        val rear = setOf(com.pitstop.domain.VehicleSignals.Corner.RL, com.pitstop.domain.VehicleSignals.Corner.RR)
+        val h = Fixtures.homeTires
+        val fine = com.pitstop.domain.VehicleSignals.Corner.entries.map {
+            com.pitstop.domain.VehicleSignals.Tire(it, 248.0, 22.0, low = false, tsMs = Fixtures.NOW - 30_000L)
+        }
+        val none = com.pitstop.domain.VehicleSignals.tpms(emptyMap())
+        val pilot = com.pitstop.domain.CarArt.Pilot2016
+        Column {
+            com.pitstop.ui.status.HomeCarPanel(h.copy(tires = h.tires.map { it.copy(tsMs = if (it.corner in rear) old else Fixtures.NOW) }), pilot, Fixtures.NOW, "imperial", {})
+            com.pitstop.ui.status.HomeCarPanel(h.copy(tires = fine, newestMs = Fixtures.NOW - 30_000L), pilot, Fixtures.NOW, "imperial", {})
+            com.pitstop.ui.status.HomeCarPanel(com.pitstop.ui.status.HomeTires(none, null), com.pitstop.domain.CarArt.Generic, Fixtures.NOW, "imperial", {})
+            val d = androidx.compose.ui.platform.LocalDensity.current
+            CompositionLocalProvider(androidx.compose.ui.platform.LocalDensity provides androidx.compose.ui.unit.Density(d.density, 1.5f)) {
+                com.pitstop.ui.status.HomeCarPanel(h, pilot, Fixtures.NOW, "imperial", {})
+            }
+        }
+    }
+
     /** Metric units: temps in °C, pressures still whole psi (dash parity). */
     @Test fun homeTiresMetric() = shot("home_tires_metric", units = "metric") {
         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {
