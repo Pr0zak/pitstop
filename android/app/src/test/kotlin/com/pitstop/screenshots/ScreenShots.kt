@@ -322,6 +322,73 @@ class ScreenShots {
         }
     }
 
+    /**
+     * Home's car as a photo. The repo ships none, so these need a private one
+     * (data/ is gitignored) and are skipped without it.
+     */
+    private fun carPhoto(): com.pitstop.data.CarPhoto {
+        val dir = generateSequence(java.io.File("").absoluteFile) { it.parentFile }
+            .map { java.io.File(it, "data/design/2026-12-25-car") }.firstOrNull { it.isDirectory }
+        org.junit.Assume.assumeTrue("no private car photo here", dir != null)
+        val bytes = java.io.File(dir, "car.png").readBytes()
+        return com.pitstop.data.CarPhoto(
+            "demo",
+            android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size).asImageBitmap(),
+            kotlinx.serialization.json.Json.decodeFromString(
+                com.pitstop.http.CarPhotoLayoutDto.serializer(), java.io.File(dir, "pilot19.json").readText(),
+            ),
+        )
+    }
+
+    private fun carTires(fl: Double, fr: Double, rl: Double, rr: Double, ageMs: Long = 30_000L): com.pitstop.ui.status.HomeTires {
+        val c = com.pitstop.domain.VehicleSignals.Corner.entries
+        val psi = mapOf(c[0] to fl, c[1] to fr, c[2] to rl, c[3] to rr)
+        return Fixtures.homeTires.copy(
+            tires = com.pitstop.domain.VehicleSignals.tpms(
+                psi.mapValues { it.value / com.pitstop.domain.VehicleSignals.PSI_PER_KPA }, c.associateWith { 22.0 }, 241.3, 241.3,
+                c.associateWith { Fixtures.NOW - ageMs },
+            ),
+            newestMs = Fixtures.NOW - ageMs,
+        )
+    }
+
+    @Composable
+    private fun CarPhotoPanel(p: com.pitstop.data.CarPhoto, t: com.pitstop.ui.status.HomeTires, rest: Double?, live: Double? = null) =
+        com.pitstop.ui.status.HomeCarPanel(
+            t, com.pitstop.domain.CarArt.Pilot2016, Fixtures.NOW, "imperial", {}, photo = p,
+            battery = com.pitstop.domain.CarView.battery(rest, live, Fixtures.NOW, live != null, Fixtures.NOW),
+        )
+
+    @Test fun homeCarPhoto() = carPhoto().let { p ->
+        shot("home_car_photo") {
+            Column {
+                CarPhotoPanel(p, carTires(38.0, 31.0, 37.0, 36.0, ageMs = 6 * 3_600_000L), 12.28)
+                CarPhotoPanel(p, carTires(35.0, 35.0, 36.0, 35.0), 12.6, live = 14.2)
+            }
+        }
+    }
+
+    @Test fun homeCarPhotoBad() = carPhoto().let { p ->
+        shot("home_car_photo_bad") {
+            Column {
+                CarPhotoPanel(p, carTires(24.0, 30.0, 35.0, 35.0), 11.8)
+                CarPhotoPanel(p, carTires(35.0, 35.0, 22.0, 35.0), null)
+            }
+        }
+    }
+
+    @Test fun homeCarPhotoLight() = carPhoto().let { p ->
+        shot("home_car_photo_light", dark = false) { CarPhotoPanel(p, carTires(35.0, 31.0, 35.0, 35.0), 12.28) }
+    }
+
+    @Test fun homeCarPhotoLargeText() = carPhoto().let { p ->
+        shot("home_car_photo_large_text") { LargeText { CarPhotoPanel(p, carTires(35.0, 31.0, 35.0, 35.0), 12.28) } }
+    }
+
+    @Test fun homeWithCarPhoto() = carPhoto().let { p ->
+        shot("home_with_car_photo") { home(Fixtures.home.copy(carPhoto = p)) }
+    }
+
     /** Metric units: temps in °C, pressures still whole psi (dash parity). */
     @Test fun homeTiresMetric() = shot("home_tires_metric", units = "metric") {
         androidx.compose.foundation.layout.Box(androidx.compose.ui.Modifier.padding(16.dp)) {

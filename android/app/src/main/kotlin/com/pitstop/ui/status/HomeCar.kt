@@ -39,7 +39,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.pitstop.data.CarPhoto
 import com.pitstop.domain.CarArt
+import com.pitstop.domain.CarView
 import com.pitstop.domain.VehicleSignals
 import com.pitstop.domain.VehicleSignals.Corner
 import com.pitstop.domain.VehicleSignals.TireStatus
@@ -48,7 +50,8 @@ import com.pitstop.util.UnitFormat
 import kotlin.math.roundToInt
 
 /**
- * Home's centrepiece: the car from above with each tire's pressure and
+ * Home's centrepiece: the owner's photo of the car when their server has
+ * one ([CarPhotoView]), else the car from above with each tire's pressure and
  * temperature beside its wheel. Only a tire that needs attention is lit; the
  * line underneath names it, then gives the door-sticker pressure and the age
  * of the newest reading. The whole panel opens the Tires screen.
@@ -64,6 +67,10 @@ internal fun HomeCarPanel(
     system: String,
     onOpenTires: () -> Unit,
     modifier: Modifier = Modifier,
+    /** The owner's photo, shown in place of the drawing. */
+    photo: CarPhoto? = null,
+    battery: CarView.Battery? = null,
+    onOpenBattery: () -> Unit = {},
 ) {
     val by = tires.tires.associateBy { it.corner }
     val placard = { c: Corner -> VehicleSignals.placardFor(c, tires.placardFrontKpa, tires.placardRearKpa) }
@@ -81,10 +88,16 @@ internal fun HomeCarPanel(
             .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
-            TireColumn(listOf(Corner.FL, Corner.RL), by, last, lit, nowMs, system, end = true, Modifier.weight(1f))
-            CarTopView(art, tireColor, Modifier.padding(horizontal = 10.dp).size(150.dp, 276.dp))
-            TireColumn(listOf(Corner.FR, Corner.RR), by, last, lit, nowMs, system, end = false, Modifier.weight(1f))
+        if (photo != null) {
+            val native = if (photo.layout.faces == "right") CarView.Side.Right else CarView.Side.Left
+            val side = CarView.shownSide(status, by.mapValues { it.value.pressureKpa }, native)
+            CarPhotoView(photo, tireColor, side, battery, onOpenBattery)
+        } else {
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                TireColumn(listOf(Corner.FL, Corner.RL), by, last, lit, nowMs, system, end = true, Modifier.weight(1f))
+                CarTopView(art, tireColor, Modifier.padding(horizontal = 10.dp).size(150.dp, 276.dp))
+                TireColumn(listOf(Corner.FR, Corner.RR), by, last, lit, nowMs, system, end = false, Modifier.weight(1f))
+            }
         }
         val headline = VehicleSignals.tireHeadline(tires.tires, tires.placardFrontKpa, tires.placardRearKpa)
         if (headline != null && headline.first != TireStatus.GOOD) {
@@ -98,6 +111,9 @@ internal fun HomeCarPanel(
                     modifier = Modifier.padding(start = 6.dp),
                 )
             }
+        }
+        if (photo != null) {
+            TireRow(tires, tireColor, last, placard, nowMs, system, Modifier.padding(top = 10.dp, bottom = 4.dp))
         }
         Row(
             Modifier.heightIn(min = 28.dp).padding(top = 2.dp),
@@ -212,7 +228,7 @@ private fun TireColumn(
     }
 }
 
-private val CORNER_NAME = mapOf(
+internal val CORNER_NAME = mapOf(
     Corner.FL to "Front left", Corner.FR to "Front right",
     Corner.RL to "Rear left", Corner.RR to "Rear right",
 )

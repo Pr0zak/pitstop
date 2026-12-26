@@ -34,6 +34,7 @@ from .api import pidlab as pidlab_api
 from .api import settings as settings_api
 from .api import trips as trips_api
 from .api import utils as utils_api
+from .api import vehicle_photo as vehicle_photo_api
 from .api import vehicles as vehicles_api
 from .api import wican_health as wican_health_api
 from .config import settings
@@ -217,6 +218,7 @@ app.add_middleware(GzipRequestMiddleware)
 app.include_router(health.router)
 app.include_router(imports.router)
 app.include_router(vehicles_api.router)
+app.include_router(vehicle_photo_api.router)
 app.include_router(profiles.router)
 app.include_router(readings.router)
 app.include_router(trips_api.router)

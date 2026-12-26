@@ -335,6 +335,15 @@ internal fun StatusContent(
                     HomeCarPanel(
                         tires = it,
                         art = it.art ?: CarArt.ofName(LocalAppBarHost.current?.state?.vehicleName),
+                        photo = ui.carPhoto,
+                        battery = com.pitstop.domain.CarView.battery(
+                            restV = insights?.data?.insights.orEmpty().firstOrNull { c -> c.id == "battery" }?.value,
+                            liveV = ui.liveVolts?.volts,
+                            liveAtMs = ui.liveVolts?.atMs,
+                            engineOn = ui.liveVolts?.engineOn == true,
+                            nowMs = nowMs,
+                        ),
+                        onOpenBattery = { onOpenInsight("battery") },
                         nowMs = nowMs,
                         system = system,
                         onOpenTires = onOpenTires,

@@ -23,6 +23,9 @@ class Settings(BaseSettings):
 
     pid_profiles_dir: str = "/app/pid_profiles"
 
+    # Optional vehicle photos for the phone (api/vehicle_photo.py).
+    car_photos_dir: str = "/app/data/photos/cars"
+
     # WiCAN base URL for the PID Lab (firmware 6.x UDS tool), e.g.
     # http://wican.lan. Blank = the page asks for one.
     wican_url: str = ""

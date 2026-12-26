@@ -332,6 +332,19 @@ interface PitstopApi {
         @Header("Cache-Control") cacheControl: String? = null,
     ): List<VehicleDto>
 
+    /** Where the wheels and hood are in the vehicle's photo; 404 = no photo. */
+    @GET("api/vehicles/{id}/photo/layout")
+    suspend fun getCarPhotoLayout(
+        @retrofit2.http.Path("id") vehicleId: String,
+        @Header("Cache-Control") cacheControl: String? = null,
+    ): CarPhotoLayoutDto
+
+    @GET("api/vehicles/{id}/photo")
+    suspend fun getCarPhoto(
+        @retrofit2.http.Path("id") vehicleId: String,
+        @Header("Cache-Control") cacheControl: String? = null,
+    ): okhttp3.ResponseBody
+
     /**
      * Returns a bare list (not wrapped). Backend returns
      * `[{...}, {...}]` ordered by fillup_date DESC.

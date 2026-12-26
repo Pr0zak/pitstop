@@ -34,6 +34,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
@@ -55,6 +56,9 @@ data class HomeTires(
     /** Which car Home draws; null until the vehicle record has loaded. */
     val art: com.pitstop.domain.CarArt? = null,
 )
+
+/** The car's voltage from the bridge, and whether the engine was turning. */
+data class LiveVolts(val volts: Double, val atMs: Long, val engineOn: Boolean)
 
 data class LastDrive(
     val trip: com.pitstop.http.TripDto,
@@ -135,6 +139,10 @@ data class StatusUiState(
     val tires: HomeTires? = null,
     /** Maintenance Minder oil life; null until the car has reported it. */
     val oilLife: com.pitstop.ui.components.OilLife? = null,
+    /** The vehicle's own photo from the server; null = Home draws the car. */
+    val carPhoto: com.pitstop.data.CarPhoto? = null,
+    /** Live voltage while the bridge is recording this vehicle. */
+    val liveVolts: LiveVolts? = null,
 ) {
     /**
      * The WiCAN needs something from the user: a Bluetooth connection
@@ -172,6 +180,7 @@ class StatusViewModel @Inject constructor(
     private val appPrefs: com.pitstop.data.AppPrefs,
     private val wicanSetup: com.pitstop.companion.WicanSetupTracker,
     private val parkedStore: com.pitstop.drive.ParkedStore,
+    private val carPhotos: com.pitstop.data.CarPhotoStore,
 ) : AndroidViewModel(application) {
 
     private val bridgeStateBus: BridgeStateBus = stateBus
@@ -274,6 +283,17 @@ class StatusViewModel @Inject constructor(
         listOfNotNull(s, l).maxByOrNull { it.atMs }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** Rounded to 0.1 V and 10 s: Home needn't redraw for every sample. */
+    private val liveVolts: kotlinx.coroutines.flow.Flow<LiveVolts?> = liveMetrics.map { live ->
+        live["control_module_voltage"]?.let {
+            LiveVolts(
+                volts = Math.round(it.value * 10) / 10.0,
+                atMs = it.tsMs / 10_000 * 10_000,
+                engineOn = (live["engine_rpm"]?.value ?: 0.0) > 0,
+            )
+        }
+    }.distinctUntilChanged()
+
     /** Read once per ViewModel, so the full pairing card doesn't collapse
      *  while it is on screen; the next visit (tab ViewModels are disposed
      *  on swipe) shows the one-line version. */
@@ -339,6 +359,7 @@ class StatusViewModel @Inject constructor(
         }
         cachedTires.value = runCatching { appPrefs.tireSnapshot(slug) }.getOrDefault(emptyMap())
             .mapValues { it.value.v to it.value.t }
+        carPhotos.showSaved(slug)
         // Resolve slug → UUID once; every other endpoint takes vehicle_id.
         val vehicles = runCatching { directory.refresh(cacheControl) }.getOrElse { exc ->
             logBuffer.warn(
@@ -364,6 +385,7 @@ class StatusViewModel @Inject constructor(
             return
         }
         loadProblem.value = null
+        viewModelScope.launch { carPhotos.refresh(slug, vehicleId) }
 
         // Parallel-fan-out: every fetch lives in its own async{}. They
         // resolve independently so the cards populate as soon as their
@@ -779,6 +801,8 @@ class StatusViewModel @Inject constructor(
             homeTires,
             wicanSetup.state,
             homeOil,
+            carPhotos.photo,
+            liveVolts,
         ) { values ->
             @Suppress("UNCHECKED_CAST")
             val bridge = values[0] as BridgeBundle
@@ -835,6 +859,8 @@ class StatusViewModel @Inject constructor(
                 tanks = fuel.tanks,
                 tires = tires,
                 oilLife = values[16] as com.pitstop.ui.components.OilLife?,
+                carPhoto = values[17] as com.pitstop.data.CarPhoto?,
+                liveVolts = values[18] as LiveVolts?,
                 activeDtcs = dtcs,
                 range = drive.range,
                 lastDrive = drive.lastDrive,
