@@ -326,7 +326,11 @@ internal fun StatusContent(
                     )
                 }
 
-                ui.range?.let { RangeHero(it, nowMs = nowMs, stale = ui.hero?.fuelLevelStale == true) }
+                ui.range?.let {
+                    // The hero knows only the server's figure; a newer dash reading isn't a stale estimate.
+                    val stale = ui.hero?.fuelLevelStale == true && it.fuel.source == com.pitstop.domain.FuelSource.Estimate
+                    RangeHero(it, nowMs = nowMs, stale = stale)
+                }
 
                 // TPMS, phone-first (the user lives in this tab).
                 // Always present once a vehicle is picked: last known value

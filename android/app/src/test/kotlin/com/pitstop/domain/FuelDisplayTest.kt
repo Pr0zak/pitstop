@@ -58,6 +58,36 @@ class FuelDisplayTest {
     }
 
     @Test
+    fun `the phone's newer dash reading beats the server's older one`() {
+        val car = v(displayL = 65.9, source = "cluster", displayAgoMs = 20 * 3_600_000L).copy(fuelFullL = 69.5)
+        val s = RangeMath.fuelSnapshot(car, DashFuel(55.6, now - 20_000L))
+        assertEquals(55.6 * 0.264172, s.usGallons!!, 1e-9)
+        assertEquals(80.0, s.pct!!, 1e-9)
+        assertEquals("Dash reading, live", com.pitstop.ui.components.RangeFormat.fuelSourceLine(s, now))
+        // The raw sensor never replaces it.
+        assertEquals(s, RangeMath.withLiveLevel(s, 91.4, now))
+        // Parked: same reading, now with its age.
+        assertEquals("Dash reading, 2h ago",
+            com.pitstop.ui.components.RangeFormat.fuelSourceLine(s, now + 2 * 3_600_000L))
+    }
+
+    @Test
+    fun `the server's figure stays when it is newer or the dash reading can't be used`() {
+        val car = v(displayL = 65.9, source = "estimate", displayAgoMs = 3_600_000L).copy(fuelFullL = 69.5)
+        val server = RangeMath.fuelSnapshot(car)
+        assertEquals(server, RangeMath.fuelSnapshot(car, null))
+        // A fill-up logged after the drive.
+        assertEquals(server, RangeMath.fuelSnapshot(car, DashFuel(12.5, now - 7_200_000L)))
+        // Bad decodes.
+        assertEquals(server, RangeMath.fuelSnapshot(car, DashFuel(655.35, now)))
+        assertEquals(server, RangeMath.fuelSnapshot(car, DashFuel(-1.0, now)))
+        // Gauge resting at its full mark after a fill to 73 L.
+        val filled = v(displayL = 73.0, source = "estimate", displayAgoMs = 3_600_000L).copy(fuelFullL = 69.5)
+        assertEquals(RangeMath.fuelSnapshot(filled), RangeMath.fuelSnapshot(filled, DashFuel(69.2, now)))
+        assertEquals(60.0 * 0.264172, RangeMath.fuelSnapshot(filled, DashFuel(60.0, now)).usGallons!!, 1e-9)
+    }
+
+    @Test
     fun `estimate pick says estimated`() {
         val s = RangeMath.fuelSnapshot(v(displayL = 30.0, source = "estimate", displayAgoMs = 3 * 3_600_000L))
         assertEquals(FuelSource.Estimate, s.source)

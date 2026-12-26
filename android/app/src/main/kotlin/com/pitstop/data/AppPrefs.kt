@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
@@ -70,6 +71,7 @@ class AppPrefs @Inject constructor(
             stringPreferencesKey("tire_snapshot_$slug"),
         )
         fun fuelSnapshot(slug: String) = stringPreferencesKey("fuel_snapshot_$slug")
+        fun dashFuel(slug: String) = stringPreferencesKey("dash_fuel_$slug")
     }
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -146,6 +148,27 @@ class AppPrefs @Inject constructor(
     suspend fun setFuelSnapshot(slug: String, fuel: CachedFuel) {
         if (slug.isBlank()) return
         context.appPrefsStore.edit { it[Keys.fuelSnapshot(slug)] = json.encodeToString(CachedFuel.serializer(), fuel) }
+    }
+
+    /**
+     * The newest dash fuel reading (litres) this phone took from the car
+     * itself. Kept on disk because the live values are cleared at key-off,
+     * and a Local-only phone may not send the drive for days. Never holds a
+     * WiCAN MQTT value: those can be replays (ADR-025).
+     */
+    fun dashFuel(slug: String): Flow<com.pitstop.domain.DashFuel?> = context.appPrefsStore.data
+        .map { it[Keys.dashFuel(slug)] }
+        .distinctUntilChanged()
+        .map { raw ->
+            raw?.let { runCatching { json.decodeFromString(CachedReading.serializer(), it) }.getOrNull() }
+                ?.let { com.pitstop.domain.DashFuel(it.v, it.t) }
+        }
+
+    suspend fun setDashFuel(slug: String, liters: Double, atMs: Long) {
+        if (slug.isBlank()) return
+        context.appPrefsStore.edit {
+            it[Keys.dashFuel(slug)] = json.encodeToString(CachedReading.serializer(), CachedReading(liters, atMs))
+        }
     }
 
     suspend fun setViewVehicleSlug(slug: String) {

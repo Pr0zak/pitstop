@@ -77,6 +77,7 @@ class PitstopBridgeService : Service() {
     @Inject lateinit var driveSealer: com.pitstop.drive.DriveSealer
     @Inject lateinit var pendingDriveDao: com.pitstop.drive.PendingDriveDao
     @Inject lateinit var widgetRefresher: com.pitstop.widget.WidgetRefresher
+    @Inject lateinit var appPrefs: com.pitstop.data.AppPrefs
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var bleManager: WiCanBleManager? = null
@@ -1756,6 +1757,13 @@ class PitstopBridgeService : Service() {
         // on Android's 30-min `updatePeriodMillis` floor (and Doze can
         // stretch even that). Rate-limited to 1 refresh per 30 s.
         if (name == "fuel_level") widgetRefresher.refreshFuelWidget()
+        if (name == com.pitstop.domain.VehicleSignals.FUEL_LEVEL_L) {
+            // Polled every 30 s. Saved so Home, Fuel and the widgets show the
+            // dash's level before the drive has reached the server.
+            val slug = vehicleSlug
+            val atMs = System.currentTimeMillis()
+            scope.launch { runCatching { appPrefs.setDashFuel(slug, value, atMs) } }
+        }
         if (name.startsWith("tire_pressure_")) widgetRefresher.refreshTireWidget()
         val topic = "bridge/${vehicleSlug}/${name}"
         publishOrBuffer(topic, v2Envelope(value))

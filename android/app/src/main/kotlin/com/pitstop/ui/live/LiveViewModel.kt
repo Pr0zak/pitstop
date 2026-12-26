@@ -11,6 +11,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -25,6 +26,7 @@ class LiveViewModel @Inject constructor(
     private val api: com.pitstop.http.PitstopApi,
     private val activeVehicle: com.pitstop.data.ActiveVehicle,
     private val directory: com.pitstop.data.VehicleDirectory,
+    private val appPrefs: com.pitstop.data.AppPrefs,
 ) : ViewModel() {
 
     /**
@@ -48,7 +50,8 @@ class LiveViewModel @Inject constructor(
     val placards: StateFlow<Pair<Double?, Double?>> = _placards.asStateFlow()
 
     /**
-     * The server's fuel display pick (cluster or estimate, `fuel_display_l`)
+     * The server's fuel display pick (cluster or estimate, `fuel_display_l`),
+     * or this phone's own dash reading when that is newer,
      * and the litres shown as 100 %, so the Live Fuel tiles show the same level as Home
      * and the web instead of the raw sender. Null = the server has no pick.
      */
@@ -66,7 +69,8 @@ class LiveViewModel @Inject constructor(
             _odometerOffsetKm.value = vehicle?.odometerOffsetKm
             _placards.value = vehicle?.tirePlacardFrontKpa to vehicle?.tirePlacardRearKpa
             _fuelFullL.value = vehicle?.let(com.pitstop.domain.RangeMath::fullMarkL)
-            _fuelDisplay.value = vehicle?.let { com.pitstop.domain.RangeMath.fuelSnapshot(it) }
+            val dash = runCatching { appPrefs.dashFuel(slug).first() }.getOrNull()
+            _fuelDisplay.value = vehicle?.let { com.pitstop.domain.RangeMath.fuelSnapshot(it, dash) }
                 ?.takeIf { it.source != com.pitstop.domain.FuelSource.Sensor }
             val id = vehicle?.id ?: return@launch
             val from = java.time.Instant.now().minus(java.time.Duration.ofDays(14)).truncatedTo(java.time.temporal.ChronoUnit.SECONDS)

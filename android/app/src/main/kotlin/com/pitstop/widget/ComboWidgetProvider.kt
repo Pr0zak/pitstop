@@ -36,7 +36,8 @@ import kotlinx.coroutines.withContext
  * wheels. 1×1 is the target size; 2×1 adds range + age; 2×2 scales up.
  *
  * Data, same rules as the two single widgets (which stay):
- *  - fuel: [RangeMath.fuelSnapshot] (the server's fuel_display_* pick, then
+ *  - fuel: [RangeMath.fuelSnapshot] (this phone's dash reading when newest,
+ *    else the server's fuel_display_* pick, then
  *    the estimator, then the raw sensor) and the fuel widget's range;
  *  - tires: [TireReadings.merge] of the persisted snapshot, the server's
  *    latest readings and live samples.
@@ -78,7 +79,8 @@ class ComboWidgetProvider : AppWidgetProvider() {
                     entry.api().getVehicles(cacheControl = "no-cache"), { it.slug },
                     entry.appPrefs().viewVehicleSlug.first(), s.vehicleSlug,
                 ) ?: return@runCatching
-                val snap = RangeMath.fuelSnapshot(vehicle)
+                val dash = runCatching { entry.appPrefs().dashFuel(slug).first() }.getOrNull()
+                val snap = RangeMath.fuelSnapshot(vehicle, dash)
                 val basis = runCatching { entry.rangeRepository().ensureBasis(vehicle) }.getOrNull()
                 val est = RangeMath.estimate(snap, basis)
                 if (snap.pct != null) {

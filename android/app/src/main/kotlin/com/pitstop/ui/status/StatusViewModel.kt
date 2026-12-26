@@ -36,6 +36,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -727,9 +728,17 @@ class StatusViewModel @Inject constructor(
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** The phone's own newest dash fuel reading for the vehicle on screen. */
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    private val dashFuel: kotlinx.coroutines.flow.Flow<com.pitstop.domain.DashFuel?> =
+        vehicle.map { it?.slug }.distinctUntilChanged().flatMapLatest { slug ->
+            slug?.let(appPrefs::dashFuel) ?: kotlinx.coroutines.flow.flowOf(null)
+        }
+
     /**
      * Range, Last drive and Parked, which depend on live bridge state: the
-     * BLE fuel_level overlays a sensor-path reading, and the car is not
+     * phone's dash reading outranks an older server figure, the BLE
+     * fuel_level overlays a sensor-path reading, and the car is not
      * "parked" while a drive is in progress.
      */
     private data class DriveBundle(
@@ -741,22 +750,23 @@ class StatusViewModel @Inject constructor(
     )
 
     private val driveBundle: StateFlow<DriveBundle> = combine(
-        combine(vehicle, rangeBasis, liveMetrics.map { it["fuel_level"] }) { v, b, live ->
-            Triple(v, b, live)
+        combine(vehicle, rangeBasis, liveMetrics.map { it["fuel_level"] }, dashFuel) { v, b, live, dash ->
+            v?.let {
+                val snap = com.pitstop.domain.RangeMath.withLiveLevel(
+                    com.pitstop.domain.RangeMath.fuelSnapshot(it, dash),
+                    live?.value,
+                    live?.tsMs,
+                )
+                it to com.pitstop.domain.RangeMath.estimate(snap, b)
+            }
         },
         lastDrive,
         combine(lastRoute, parkedStore.latest) { r, local -> r to local },
         bridgeStateBus.status,
         reminders,
-    ) { (v, basis, live), ld, (route, local), status, rem ->
-        val range = v?.let {
-            val snap = com.pitstop.domain.RangeMath.withLiveLevel(
-                com.pitstop.domain.RangeMath.fuelSnapshot(it),
-                live?.value,
-                live?.tsMs,
-            )
-            com.pitstop.domain.RangeMath.estimate(snap, basis)
-        }
+    ) { vehicleRange, ld, (route, local), status, rem ->
+        val v = vehicleRange?.first
+        val range = vehicleRange?.second
         val driving = status.phase == com.pitstop.service.BridgePhase.Connected &&
             status.engineState == com.pitstop.service.EngineState.On
         DriveBundle(

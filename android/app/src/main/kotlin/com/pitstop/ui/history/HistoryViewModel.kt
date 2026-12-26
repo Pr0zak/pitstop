@@ -30,7 +30,10 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -223,6 +226,7 @@ class HistoryViewModel @Inject constructor(
     private val directory: com.pitstop.data.VehicleDirectory,
     private val rangeRepository: com.pitstop.data.RangeRepository,
     private val alerts: com.pitstop.notif.VehicleAlerts,
+    private val appPrefs: com.pitstop.data.AppPrefs,
 ) : ViewModel() {
 
     private val _syncConfirm = MutableStateFlow<SyncConfirmPrompt?>(null)
@@ -231,6 +235,28 @@ class HistoryViewModel @Inject constructor(
     private val _ui = MutableStateFlow(HistoryUiState())
 
     val ui: StateFlow<HistoryUiState> = _ui.asStateFlow()
+
+    init {
+        // Keep the Fuel header on the dash's level while driving, between refreshes.
+        @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+        viewModelScope.launch {
+            _ui.map { it.vehicle?.slug }.distinctUntilChanged()
+                .flatMapLatest { slug -> slug?.let(appPrefs::dashFuel) ?: kotlinx.coroutines.flow.flowOf(null) }
+                .collect { dash ->
+                    _ui.update { s ->
+                        val v = s.vehicle ?: return@update s
+                        val r = s.range ?: return@update s
+                        s.copy(range = fuelRange(v, dash, r.basis))
+                    }
+                }
+        }
+    }
+
+    private fun fuelRange(
+        v: com.pitstop.http.VehicleDto,
+        dash: com.pitstop.domain.DashFuel?,
+        basis: com.pitstop.domain.RangeBasis?,
+    ) = com.pitstop.domain.RangeMath.estimate(com.pitstop.domain.RangeMath.fuelSnapshot(v, dash), basis)
 
     /**
      * Live upload state, straight off the process-wide bus. Not owned
@@ -893,14 +919,8 @@ class HistoryViewModel @Inject constructor(
                 }
                 // Range for the Fuel hub header: cached basis unless stale.
                 val basis = runCatching { rangeRepository.ensureBasis(vehicle) }.getOrNull()
-                _ui.update {
-                    it.copy(
-                        range = com.pitstop.domain.RangeMath.estimate(
-                            com.pitstop.domain.RangeMath.fuelSnapshot(vehicle),
-                            basis,
-                        ),
-                    )
-                }
+                val dash = runCatching { appPrefs.dashFuel(vehicle.slug).first() }.getOrNull()
+                _ui.update { it.copy(range = fuelRange(vehicle, dash, basis)) }
             }
         }
     }

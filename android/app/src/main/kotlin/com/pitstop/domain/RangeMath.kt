@@ -42,6 +42,9 @@ data class FuelSnapshot(
     ).joinToString(" · ").ifEmpty { null }
 }
 
+/** The dash's own litres as this phone read them from the car, and when. */
+data class DashFuel(val liters: Double, val atMs: Long)
+
 /** Where "fuel in tank" came from; the server picks Cluster vs Estimate. */
 enum class FuelSource(val label: String?) {
     /** Instrument-cluster litres (the dash gauge's own figure). */
@@ -77,6 +80,9 @@ object RangeMath {
     const val FILLUP_BASIS_COUNT = 3
 
     private const val L_TO_US_GAL = 0.264172
+
+    /** Within this much of its full mark the gauge counts as pinned (server: CLUSTER_PIN_MARGIN_L). */
+    private const val DASH_PIN_MARGIN_L = 1.0
     private const val UK_GAL_TO_US_GAL = 1.20095
     private const val KM_TO_MI = 0.621371
 
@@ -151,6 +157,35 @@ object RangeMath {
             usGallons = if (pct != null && tankGal != null) tankGal * pct / 100.0 else null,
             tankUsGallons = tankGal,
             readingAtMs = sensor?.time?.let(::isoToMs),
+        )
+    }
+
+    /**
+     * [fuelSnapshot] with this phone's own newest dash reading ([dash]) laid
+     * over it. The phone may hold hours of driving the server has not been
+     * sent (Local-only), so the newer of the two wins. The exceptions are the
+     * server's own (`services/fuel_state.py`, fuel_display): a value outside
+     * the tank is a bad decode, and a gauge resting at its full mark can't
+     * contradict a higher figure from a fill-up.
+     */
+    fun fuelSnapshot(v: VehicleDto, dash: DashFuel?): FuelSnapshot {
+        val server = fuelSnapshot(v)
+        if (dash == null) return server
+        if (server.readingAtMs != null && dash.atMs <= server.readingAtMs) return server
+        val tankL = v.tankCapacityL?.takeIf { it > 0 }
+        if (dash.liters < 0.0 || (tankL != null && dash.liters > tankL * 1.05)) return server
+        val gal = dash.liters * L_TO_US_GAL
+        // A full mark equal to the tank size is the fallback, not a known ceiling.
+        val ceilingL = v.fuelFullL?.takeIf { it > 0 && (tankL == null || it < tankL) }
+        val pinned = ceilingL != null && dash.liters >= ceilingL - DASH_PIN_MARGIN_L
+        if (pinned && server.isEstimate && (server.usGallons ?: 0.0) > gal) return server
+        return FuelSnapshot(
+            pct = fullMarkL(v)?.let { (dash.liters / it * 100.0).coerceIn(0.0, 100.0) } ?: server.pct,
+            usGallons = gal,
+            tankUsGallons = server.tankUsGallons,
+            readingAtMs = dash.atMs,
+            isEstimate = true,
+            source = FuelSource.Cluster,
         )
     }
 

@@ -142,7 +142,8 @@ class FuelWidgetProvider : AppWidgetProvider() {
             ?: return WidgetData(null, "no vehicle")
         // Same fuel rules as Home (estimator first, sensor fallback) — the
         // shared RangeMath, so the widget and the app agree.
-        val fuel = com.pitstop.domain.RangeMath.fuelSnapshot(vehicle)
+        val dash = runCatching { entry.appPrefs().dashFuel(slug).first() }.getOrNull()
+        val fuel = com.pitstop.domain.RangeMath.fuelSnapshot(vehicle, dash)
         val basis = runCatching { entry.rangeRepository().ensureBasis(vehicle) }.getOrNull()
         val est = com.pitstop.domain.RangeMath.estimate(fuel, basis)
         val system = secrets.settings.unitSystem
