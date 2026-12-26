@@ -46,14 +46,9 @@ import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.LocalGasStation
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LocalGasStation
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -426,40 +421,13 @@ private fun PitstopRootBody(
         CompositionLocalProvider(LocalAppBarHost provides appBarHost) {
             Scaffold(
                 bottomBar = {
-                    Column {
-                        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
-                        NavigationBar(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ) {
-                            for (tab in Tab.entries) {
-                                val selected = currentTab == tab.ordinal
-                                NavigationBarItem(
-                                    selected = selected,
-                                    onClick = { goTo(tab) },
-                                    icon = {
-                                        // The label below already names the item; a
-                                        // matching contentDescription made TalkBack read
-                                        // "Home, Home".
-                                        Icon(
-                                            if (selected) tab.iconActive else tab.iconInactive,
-                                            contentDescription = null,
-                                        )
-                                    },
-                                    label = { Text(tab.label) },
-                                    // No indicator blob: the current tab is its filled
-                                    // icon and label in the accent colour.
-                                    colors = NavigationBarItemDefaults.colors(
-                                        selectedIconColor = MaterialTheme.colorScheme.primary,
-                                        selectedTextColor = MaterialTheme.colorScheme.primary,
-                                        indicatorColor = androidx.compose.ui.graphics.Color.Transparent,
-                                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    ),
-                                )
-                            }
-                        }
-                    }
+                    com.pitstop.ui.components.BottomTabBar(
+                        tabs = Tab.entries.map {
+                            com.pitstop.ui.components.BottomTab(it.label, it.iconInactive, it.iconActive)
+                        },
+                        selected = currentTab,
+                        onSelect = { goTo(Tab.entries[it]) },
+                    )
                 },
             ) { padding ->
                 // One tab at a time, as before: the bottom bar switches tabs
